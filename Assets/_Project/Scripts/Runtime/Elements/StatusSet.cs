@@ -98,7 +98,6 @@ namespace BuyucuArena.Elements
             }
         }
 
-        /// <summary>Applies a single flag status kind. Active locks and immunity reject any new lock.</summary>
         /// <summary>
         /// True if a control-locking status could be applied at <paramref name="tick"/>: no lock is live
         /// and no immunity window is running. Does not change any state.
@@ -121,6 +120,7 @@ namespace BuyucuArena.Elements
             return !(_hasImmunity && unchecked(t - _immunityStartedAt) < _controlImmunityTicks);
         }
 
+        /// <summary>Applies a single flag status kind. Active locks and immunity reject any new lock.</summary>
         public bool TryApply(StatusKind kind, int applierClientId, uint tick)
         {
             tick = Advance(tick);
