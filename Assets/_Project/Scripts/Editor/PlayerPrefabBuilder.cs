@@ -1,6 +1,7 @@
 using BuyucuArena.Combat;
 using BuyucuArena.Movement;
 using BuyucuArena.Player;
+using BuyucuArena.Spells;
 using FishNet.Object;
 using UnityEditor;
 using UnityEngine;
@@ -46,6 +47,10 @@ namespace BuyucuArena.Editor
             var motor = root.AddComponent<NetworkPlayerMotor>();
             var combat = root.AddComponent<PlayerCombat>();
             var cameraBinder = root.AddComponent<PlayerCameraBinder>();
+            root.AddComponent<PlayerAim>();
+            root.AddComponent<SpellLoadout>();
+            var caster = root.AddComponent<PlayerCaster>();
+            SetField(caster, "catalog", p => p.objectReferenceValue = AssetDatabase.LoadAssetAtPath<SpellCatalog>("Assets/_Project/Spells/SpellCatalog.asset"));
 
             SetField(networkObject, "_enablePrediction", p => p.boolValue = true);
             SetField(networkObject, "_graphicalObject", p => p.objectReferenceValue = graphics);
@@ -53,6 +58,7 @@ namespace BuyucuArena.Editor
             SetField(motor, "settings", p => p.objectReferenceValue = settings);
             SetField(combat, "settings", p => p.objectReferenceValue = combatSettings);
             SetField(cameraBinder, "cameraTarget", p => p.objectReferenceValue = cameraTarget);
+            FeedbackAssetBuilder.ConfigurePlayer(root);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
@@ -100,3 +106,4 @@ namespace BuyucuArena.Editor
         }
     }
 }
+

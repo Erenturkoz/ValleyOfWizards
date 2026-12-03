@@ -1,7 +1,9 @@
 using System.Linq;
+using System.Reflection;
 using BuyucuArena.Combat;
 using BuyucuArena.Networking;
 using BuyucuArena.Steam;
+using BuyucuArena.Spells;
 using FishNet.Managing;
 using FishNet.Managing.Transporting;
 using FishNet.Object;
@@ -10,6 +12,7 @@ using FishNet.Transporting.Tugboat;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace BuyucuArena.Editor
 {
@@ -27,6 +30,8 @@ namespace BuyucuArena.Editor
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
+            SpellAssetBuilder.Build();
+            FeedbackAssetBuilder.Build();
             var playerPrefab = PlayerPrefabBuilder.Build();
 
             CreateGround();
@@ -35,8 +40,12 @@ namespace BuyucuArena.Editor
             CreateThirdPersonCamera();
             var networkManager = CreateNetworkManager(playerPrefab.GetComponent<NetworkObject>(), spawnPoints);
             CreateBootstrap(networkManager);
+            BuyucuArena.Editor.HudSetup.ConfigureScene();
 
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            // FishNet needs the saved scene path before it can assign scene object IDs.
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                throw new System.InvalidOperationException($"Could not save {ScenePath}.");
+            AssignSceneIdsAndSave(scene);
             AddSceneToBuildSettingsFirst(ScenePath);
             Debug.Log($"[ArenaDevSceneBuilder] Saved {ScenePath}");
         }
@@ -46,6 +55,31 @@ namespace BuyucuArena.Editor
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Ground";
             ground.transform.localScale = new Vector3(ArenaHalfSize / 5f, 1f, ArenaHalfSize / 5f);
+        }
+
+        private static void AssignSceneIdsAndSave(Scene scene)
+        {
+            var createSceneId = typeof(NetworkObject).GetMethod("CreateSceneId",
+                BindingFlags.Static | BindingFlags.NonPublic, null,
+                new[] { typeof(Scene), typeof(bool), typeof(int).MakeByRefType() }, null)
+                ?? throw new System.MissingMethodException(typeof(NetworkObject).FullName, "CreateSceneId");
+            object[] arguments = { scene, true, 0 };
+            createSceneId.Invoke(null, arguments);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                throw new System.InvalidOperationException($"Could not save scene IDs in {ScenePath}.");
+
+            var sceneId = typeof(NetworkObject).GetField("SceneId", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new System.MissingFieldException(typeof(NetworkObject).FullName, "SceneId");
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var networkObject in root.GetComponentsInChildren<NetworkObject>(true))
+                {
+                    if ((ulong)sceneId.GetValue(networkObject) == 0UL)
+                        throw new System.InvalidOperationException(
+                            $"NetworkObject '{networkObject.name}' in {scene.path} still has SceneId 0 after saving.");
+                }
+            }
         }
 
         private static void CreateObstacles()
@@ -94,6 +128,7 @@ namespace BuyucuArena.Editor
             follow.VerticalArmLength = 0.3f;
             follow.CameraDistance = 4.5f;
             follow.CameraSide = 1f;
+            FeedbackAssetBuilder.ConfigureCamera(vcam);
         }
 
         /// <summary>
@@ -122,6 +157,12 @@ namespace BuyucuArena.Editor
             var eventsObject = new GameObject("MatchEvents");
             eventsObject.AddComponent<NetworkObject>();
             var matchEvents = eventsObject.AddComponent<MatchEvents>();
+            var spellsObject = new GameObject("SpellWorld");
+            spellsObject.AddComponent<NetworkObject>();
+            var spellWorld = spellsObject.AddComponent<SpellWorld>();
+            var spellsSerialized = new SerializedObject(spellWorld);
+            spellsSerialized.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<SpellCatalog>("Assets/_Project/Spells/SpellCatalog.asset");
+            spellsSerialized.ApplyModifiedPropertiesWithoutUndo();
             var serialized = new SerializedObject(spawner);
             serialized.FindProperty("playerPrefab").objectReferenceValue = playerPrefab;
             serialized.FindProperty("combatSettings").objectReferenceValue = PlayerPrefabBuilder.LoadOrCreateCombatSettings();
@@ -158,3 +199,4 @@ namespace BuyucuArena.Editor
         }
     }
 }
+
