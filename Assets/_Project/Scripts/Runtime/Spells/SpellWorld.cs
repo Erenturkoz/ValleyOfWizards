@@ -1,0 +1,366 @@
+using System.Collections.Generic;
+using BuyucuArena.Combat;
+using BuyucuArena.Common;
+using BuyucuArena.Player;
+using FishNet.Object;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace BuyucuArena.Spells
+{
+    public sealed class SpellWorld : NetworkBehaviour
+    {
+        [SerializeField] private SpellCatalog catalog;
+        [SerializeField] private LayerMask hitMask = Physics.DefaultRaycastLayers;
+        public static SpellWorld Instance { get; private set; }
+
+        private sealed class Projectile
+        {
+            public ushort Id;
+            public int Attacker;
+            public SpellDefinition Spell;
+            public Vector3 Origin, Direction, Position;
+            public float Seconds;
+        }
+
+        private sealed class Area
+        {
+            public int Attacker;
+            public SpellDefinition Spell;
+            public Vector3 Point;
+            public uint StartTick, DelayTicks;
+        }
+
+        private sealed class VisualEntry
+        {
+            public SpellDefinition Spell;
+            public ProjectileVisual Visual;
+            public float Expires;
+        }
+
+        private sealed class AreaVisual
+        {
+            public byte SpellId;
+            public Vector3 Point;
+            public GameObject Visual;
+            public bool Predicted;
+            public float Expires;
+        }
+
+        private readonly List<Projectile> _projectiles = new();
+        private readonly List<Area> _areas = new();
+        private readonly Dictionary<ushort, VisualEntry> _visuals = new();
+        private readonly Dictionary<(int, byte), VisualEntry> _predicted = new();
+        private readonly List<AreaVisual> _areaVisuals = new();
+        private readonly List<(int, byte)> _expiredPredictions = new();
+        private readonly List<GameObject> _impacts = new();
+        private ushort _nextProjectileId;
+        private Material _projectileMaterial, _discMaterial;
+
+        private void Awake() => Instance = this;
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            TimeManager.OnTick += OnServerTick;
+        }
+
+        public override void OnStopServer()
+        {
+            TimeManager.OnTick -= OnServerTick;
+            _projectiles.Clear();
+            _areas.Clear();
+            base.OnStopServer();
+        }
+
+        public override void OnStopClient()
+        {
+            ClearVisuals();
+            base.OnStopClient();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            ClearVisuals();
+            if (_projectileMaterial != null) Destroy(_projectileMaterial);
+            if (_discMaterial != null) Destroy(_discMaterial);
+        }
+
+        private void ClearVisuals()
+        {
+            foreach (var entry in _visuals.Values)
+                if (entry.Visual != null) Destroy(entry.Visual.gameObject);
+            foreach (var entry in _predicted.Values)
+                if (entry.Visual != null) Destroy(entry.Visual.gameObject);
+            foreach (var area in _areaVisuals)
+                if (area.Visual != null) Destroy(area.Visual);
+            foreach (var impact in _impacts)
+                if (impact != null) Destroy(impact);
+            _visuals.Clear();
+            _predicted.Clear();
+            _areaVisuals.Clear();
+            _impacts.Clear();
+        }
+
+        public void PlayLocalCast(PlayerCaster caster, SpellDefinition spell, Vector3 origin, Vector3 aimPoint, byte castSequence)
+        {
+            if (!IsClientStarted) return;
+            if (spell.Kind == SpellKind.GroundArea)
+            {
+                AddAreaVisual(spell, GroundPoint(aimPoint), true, spell.DelaySeconds + 2f);
+                return;
+            }
+            if (!AimMath.TryGetDirection(origin, aimPoint, out var direction)) return;
+            var key = (caster.Owner.ClientId, castSequence);
+            if (_predicted.TryGetValue(key, out var old) && old.Visual != null) Destroy(old.Visual.gameObject);
+            _predicted[key] = new VisualEntry { Spell = spell, Visual = CreateProjectile(spell, origin, direction, 0f),
+                Expires = Time.time + (spell.Speed > 0f ? spell.Range / spell.Speed : 0f) + 10f };
+        }
+
+        [Server]
+        public void ServerCast(PlayerCaster caster, SpellDefinition spell, Vector3 origin, Vector3 aimPoint, byte castSequence)
+        {
+            if (!AimMath.TryGetDirection(origin, aimPoint, out var direction)) return;
+            int attacker = caster.Owner.ClientId;
+            if (spell.Kind == SpellKind.GroundArea)
+            {
+                Vector3 point = GroundPoint(aimPoint);
+                uint delay = (uint)Mathf.Max(0, TickMath.SecondsToTicks(spell.DelaySeconds, (float)TimeManager.TickDelta));
+                _areas.Add(new Area { Attacker = attacker, Spell = spell, Point = point, StartTick = TimeManager.LocalTick, DelayTicks = delay });
+                RpcAreaTelegraph(spell.Id, point, unchecked(TimeManager.Tick + delay));
+                return;
+            }
+            // Never reuse an ID while its authoritative projectile is still alive.
+            ushort id = 0;
+            bool available = false;
+            for (int attempt = 0; attempt <= ushort.MaxValue; attempt++)
+            {
+                id = _nextProjectileId++;
+                bool used = false;
+                foreach (var active in _projectiles)
+                    if (active.Id == id) { used = true; break; }
+                if (!used) { available = true; break; }
+            }
+            if (!available) return;
+            _projectiles.Add(new Projectile { Id = id, Attacker = attacker, Spell = spell, Origin = origin, Position = origin, Direction = direction });
+            RpcProjectileSpawned(id, spell.Id, origin, direction, TimeManager.Tick, attacker, castSequence);
+        }
+
+        private Vector3 GroundPoint(Vector3 point)
+        {
+            return Physics.Raycast(point + Vector3.up * 2f, Vector3.down, out var hit, Mathf.Infinity, hitMask, QueryTriggerInteraction.Ignore)
+                ? hit.point : point;
+        }
+
+        private void OnServerTick()
+        {
+            if (!IsServerStarted) return;
+            float delta = (float)TimeManager.TickDelta;
+            for (int i = _projectiles.Count - 1; i >= 0; i--)
+            {
+                var projectile = _projectiles[i];
+                var spell = projectile.Spell;
+                projectile.Seconds += delta;
+                float seconds = spell.Speed > 0f ? Mathf.Min(projectile.Seconds, spell.Range / spell.Speed) : 0f;
+                Vector3 next = ProjectileMath.PositionAt(projectile.Origin, projectile.Direction, spell.Speed, seconds);
+                Vector3 step = next - projectile.Position;
+                bool collided = false;
+                float nearest = float.PositiveInfinity;
+                Vector3 end = next;
+                PlayerCombat victim = null;
+                // SphereCast ignores initial overlaps, so check the starting volume as well.
+                foreach (var collider in Physics.OverlapSphere(projectile.Position, spell.Radius, hitMask, QueryTriggerInteraction.Ignore))
+                {
+                    var combat = collider.GetComponentInParent<PlayerCombat>();
+                    if (combat != null && combat.Owner.ClientId == projectile.Attacker) continue;
+                    collided = true;
+                    nearest = 0f;
+                    end = projectile.Position;
+                    victim = combat;
+                    break;
+                }
+                if (!collided && step.sqrMagnitude > 0f)
+                {
+                    foreach (var hit in Physics.SphereCastAll(projectile.Position, spell.Radius, step.normalized, step.magnitude, hitMask, QueryTriggerInteraction.Ignore))
+                    {
+                        var combat = hit.collider.GetComponentInParent<PlayerCombat>();
+                        if ((combat != null && combat.Owner.ClientId == projectile.Attacker) || hit.distance >= nearest) continue;
+                        collided = true;
+                        nearest = hit.distance;
+                        end = hit.point;
+                        victim = combat;
+                    }
+                }
+                if (collided || spell.Speed <= 0f || ProjectileMath.IsExpired(projectile.Seconds, spell.Speed, spell.Range))
+                {
+                    _projectiles.RemoveAt(i);
+                    if (victim != null) ApplyHit(victim, projectile.Attacker, spell, projectile.Origin);
+                    RpcProjectileEnded(projectile.Id, end, victim != null);
+                }
+                else projectile.Position = next;
+            }
+            for (int i = _areas.Count - 1; i >= 0; i--)
+            {
+                var area = _areas[i];
+                if (unchecked(TimeManager.LocalTick - area.StartTick) < area.DelayTicks) continue;
+                _areas.RemoveAt(i);
+                var victims = new HashSet<PlayerCombat>();
+                foreach (var collider in Physics.OverlapSphere(area.Point, area.Spell.Radius, hitMask, QueryTriggerInteraction.Ignore))
+                {
+                    var victim = collider.GetComponentInParent<PlayerCombat>();
+                    if (victim != null && victim.Owner.ClientId != area.Attacker) victims.Add(victim);
+                }
+                foreach (var victim in victims)
+                    if (victim != null && victim.IsServerStarted) ApplyHit(victim, area.Attacker, area.Spell, area.Point);
+                RpcAreaDetonated(area.Spell.Id, area.Point);
+            }
+        }
+
+        private static void ApplyHit(PlayerCombat victim, int attacker, SpellDefinition spell, Vector3 from)
+        {
+            victim.ServerApplyHit(new HitInfo(attacker, spell.Damage,
+                KnockbackMath.Impulse(from, victim.transform.position, spell.KnockbackStrength), spell.Id));
+        }
+
+        [ObserversRpc]
+        private void RpcProjectileSpawned(ushort projectileId, byte spellId, Vector3 origin, Vector3 direction, uint serverTick, int casterClientId, byte castSequence)
+        {
+            if (catalog == null || !catalog.TryGet(spellId, out var spell)) return;
+            var key = (casterClientId, castSequence);
+            VisualEntry entry;
+            if (_predicted.TryGetValue(key, out entry))
+                _predicted.Remove(key);
+            else
+            {
+                float ahead = Mathf.Max(0, unchecked((int)(TimeManager.Tick - serverTick))) * (float)TimeManager.TickDelta;
+                entry = new VisualEntry { Spell = spell, Visual = CreateProjectile(spell, origin, direction, ahead) };
+            }
+            if (_visuals.TryGetValue(projectileId, out var old) && old.Visual != null) Destroy(old.Visual.gameObject);
+            _visuals[projectileId] = entry;
+        }
+
+        [ObserversRpc]
+        private void RpcProjectileEnded(ushort projectileId, Vector3 point, bool hitPlayer)
+        {
+            // An observer may join after spawn, or the cosmetic projectile may have expired.
+            if (!_visuals.TryGetValue(projectileId, out var entry)) return;
+            _visuals.Remove(projectileId);
+            if (entry.Visual != null) entry.Visual.End(point);
+            PlayImpact(entry.Spell, point);
+        }
+
+        [ObserversRpc]
+        private void RpcAreaTelegraph(byte spellId, Vector3 point, uint detonateTick)
+        {
+            if (catalog == null || !catalog.TryGet(spellId, out var spell)) return;
+            // This RPC has no cast identity; match only nearby, unconfirmed local telegraphs.
+            for (int i = 0; i < _areaVisuals.Count; i++)
+            {
+                var area = _areaVisuals[i];
+                if (!area.Predicted || area.SpellId != spellId || (area.Point - point).sqrMagnitude > 1f) continue;
+                if (area.Visual != null) Destroy(area.Visual);
+                _areaVisuals.RemoveAt(i);
+                break;
+            }
+            float remaining = Mathf.Max(0, unchecked((int)(detonateTick - TimeManager.Tick))) * (float)TimeManager.TickDelta;
+            AddAreaVisual(spell, point, false, remaining + 2f);
+        }
+
+        [ObserversRpc]
+        private void RpcAreaDetonated(byte spellId, Vector3 point)
+        {
+            for (int i = 0; i < _areaVisuals.Count; i++)
+            {
+                var area = _areaVisuals[i];
+                if (area.SpellId != spellId || (area.Point - point).sqrMagnitude > 0.01f) continue;
+                if (area.Visual != null) Destroy(area.Visual);
+                _areaVisuals.RemoveAt(i);
+                break;
+            }
+            if (catalog != null && catalog.TryGet(spellId, out var spell)) PlayImpact(spell, point);
+        }
+
+        private ProjectileVisual CreateProjectile(SpellDefinition spell, Vector3 origin, Vector3 direction, float ahead)
+        {
+            var go = spell.ProjectileVisual != null ? Instantiate(spell.ProjectileVisual) : Placeholder(false);
+            var visual = go.GetComponent<ProjectileVisual>();
+            if (visual == null) visual = go.AddComponent<ProjectileVisual>();
+            visual.Init(origin, direction, spell.Speed, spell.Range, ahead);
+            return visual;
+        }
+
+        private void AddAreaVisual(SpellDefinition spell, Vector3 point, bool predicted, float lifetime)
+        {
+            var go = spell.TelegraphVisual != null ? Instantiate(spell.TelegraphVisual) : Placeholder(true);
+            go.transform.position = point + Vector3.up * 0.015f;
+            go.transform.localScale = new Vector3(spell.Radius, go.transform.localScale.y, spell.Radius);
+            _areaVisuals.Add(new AreaVisual { SpellId = spell.Id, Point = point, Visual = go, Predicted = predicted, Expires = Time.time + lifetime });
+        }
+
+        private void PlayImpact(SpellDefinition spell, Vector3 point)
+        {
+            var go = spell.ImpactVisual != null ? Instantiate(spell.ImpactVisual, point, Quaternion.identity) : Placeholder(false);
+            go.transform.position = point;
+            _impacts.Add(go);
+            Destroy(go, 2f);
+        }
+
+        private GameObject Placeholder(bool disc)
+        {
+            var go = GameObject.CreatePrimitive(disc ? PrimitiveType.Cylinder : PrimitiveType.Sphere);
+            go.name = disc ? "Spell Telegraph" : "Spell Projectile";
+            var collider = go.GetComponent<Collider>();
+            collider.enabled = false;
+            Destroy(collider);
+            go.transform.localScale = disc ? new Vector3(1f, 0.015f, 1f) : Vector3.one * 0.25f;
+            // Unity's cylinder has radius 0.5; use a child so the root remains authored at radius 1.
+            if (disc)
+            {
+                var root = new GameObject("Spell Telegraph");
+                go.transform.SetParent(root.transform, false);
+                go.transform.localScale = new Vector3(2f, 0.015f, 2f);
+                go = root;
+            }
+            if (_projectileMaterial == null) _projectileMaterial = CreateMaterial(false);
+            if (_discMaterial == null) _discMaterial = CreateMaterial(true);
+            go.GetComponentInChildren<Renderer>().sharedMaterial = disc ? _discMaterial : _projectileMaterial;
+            return go;
+        }
+
+        private static Material CreateMaterial(bool transparent)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var material = new Material(shader);
+            material.SetColor("_BaseColor", new Color(1f, 0.35f, 0.05f, transparent ? 0.3f : 1f));
+            if (transparent)
+            {
+                material.SetFloat("_Surface", 1f);
+                material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                material.SetFloat("_ZWrite", 0f);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.SetOverrideTag("RenderType", "Transparent");
+                material.renderQueue = (int)RenderQueue.Transparent;
+            }
+            return material;
+        }
+
+        private void Update()
+        {
+            _expiredPredictions.Clear();
+            foreach (var pair in _predicted)
+                if (Time.time >= pair.Value.Expires) _expiredPredictions.Add(pair.Key);
+            foreach (var key in _expiredPredictions) _predicted.Remove(key);
+            // Preserve acknowledged spell metadata until the end RPC, even after visual expiry.
+            for (int i = _areaVisuals.Count - 1; i >= 0; i--)
+            {
+                if (Time.time < _areaVisuals[i].Expires) continue;
+                if (_areaVisuals[i].Visual != null) Destroy(_areaVisuals[i].Visual);
+                _areaVisuals.RemoveAt(i);
+            }
+            _impacts.RemoveAll(impact => impact == null);
+        }
+    }
+}
+

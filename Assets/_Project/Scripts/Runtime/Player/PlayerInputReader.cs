@@ -16,6 +16,9 @@ namespace BuyucuArena.Player
         private InputAction _look;
         private InputAction _dodge;
         private bool _dodgeQueued;
+        private InputAction _cast0;
+        private InputAction _cast1;
+        private readonly bool[] _castQueued = new bool[2];
 
         public Vector2 Move => _move.ReadValue<Vector2>();
         public Vector2 Look => _look.ReadValue<Vector2>();
@@ -37,11 +40,15 @@ namespace BuyucuArena.Player
             _move = _map.FindAction("Move", throwIfNotFound: true);
             _look = _map.FindAction("Look", throwIfNotFound: true);
             _dodge = _map.FindAction("Dodge", throwIfNotFound: true);
+            _cast0 = _map.FindAction("Cast0", throwIfNotFound: true);
+            _cast1 = _map.FindAction("Cast1", throwIfNotFound: true);
         }
 
         private void OnEnable()
         {
             _dodge.performed += QueueDodge;
+            _cast0.performed += QueueCast0;
+            _cast1.performed += QueueCast1;
             _map.Enable();
         }
 
@@ -49,6 +56,9 @@ namespace BuyucuArena.Player
         {
             _map.Disable();
             _dodge.performed -= QueueDodge;
+            _cast0.performed -= QueueCast0;
+            _cast1.performed -= QueueCast1;
+            _castQueued[0] = _castQueued[1] = false;
             _dodgeQueued = false;
         }
 
@@ -60,6 +70,19 @@ namespace BuyucuArena.Player
             return pressed;
         }
 
+        public bool ConsumeCastPressed(int slot)
+        {
+            if (slot < 0 || slot >= _castQueued.Length)
+                return false;
+            bool pressed = _castQueued[slot];
+            _castQueued[slot] = false;
+            return pressed;
+        }
+
+        private void QueueCast0(InputAction.CallbackContext _) => _castQueued[0] = true;
+        private void QueueCast1(InputAction.CallbackContext _) => _castQueued[1] = true;
+
         private void QueueDodge(InputAction.CallbackContext _) => _dodgeQueued = true;
     }
 }
+
