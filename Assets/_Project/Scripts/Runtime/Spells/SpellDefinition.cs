@@ -1,3 +1,4 @@
+using BuyucuArena.Elements;
 using UnityEngine;
 
 namespace BuyucuArena.Spells
@@ -11,6 +12,16 @@ namespace BuyucuArena.Spells
     [CreateAssetMenu(menuName = "Buyucu Arena/Spell Definition", fileName = "SpellDefinition")]
     public sealed class SpellDefinition : ScriptableObject
     {
+        [SerializeField] private ElementKind element;
+        [SerializeField] private StatusKind appliesStatus;
+        [SerializeField] private SpellTags tags;
+        [SerializeField] private ZoneDefinition leavesZone;
+
+        public ElementKind Element => element;
+        public StatusKind AppliesStatus => appliesStatus;
+        public SpellTags Tags => tags;
+        public ZoneDefinition LeavesZone => leavesZone;
+
         public byte Id;
         public string DisplayName;
         public SpellKind Kind;

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e65f2e800dee85248822f8b218eef704, type: 3}
+  m_Name: Freeze
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Elements.ReactionDefinition
+  id: 3
+  displayName: Dondurma
+  target: 0
+  requiredStatus: 4
+  requiredZoneKind: 0
+  triggerElement: 2
+  requiredTags: 0
+  bonusDamage: 0
+  knockbackStrength: 0
+  consumesStatus: 4
+  resultStatus: 8
+  areaRadius: 0
+  areaDamage: 0
+  areaStatus: 0
+  resultZoneKind: 0
+  zoneRadiusMultiplier: 1
+  visual: {fileID: 0}

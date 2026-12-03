@@ -15,3 +15,8 @@ MonoBehaviour:
   spells:
   - {fileID: 11400000, guid: ef71b419b6b09a44f98641ac36ce9663, type: 2}
   - {fileID: 11400000, guid: 3922f7894f6d08e4c86fd4844a2d6ec5, type: 2}
+  - {fileID: 11400000, guid: 547ccc2bfabcf9d4d8471daa48710d28, type: 2}
+  - {fileID: 11400000, guid: 7f013e94bc76d684583983ffb455db48, type: 2}
+  - {fileID: 11400000, guid: 0838a33f594c533479a313813385c09f, type: 2}
+  - {fileID: 11400000, guid: 622c2bc7a69c35940a9bf0d26038a47a, type: 2}
+  - {fileID: 11400000, guid: 45fed250c06ad0044adbd44febb93191, type: 2}

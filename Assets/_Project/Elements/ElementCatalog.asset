@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e77922b099174c409c82e3f3e65ece3, type: 3}
+  m_Name: ElementCatalog
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Elements.ElementCatalog
+  statuses:
+  - {fileID: 11400000, guid: 5aad9036765a6564c8dbdc0711852903, type: 2}
+  - {fileID: 11400000, guid: 69d53662ebc3f794a9400b1e60f5681b, type: 2}
+  - {fileID: 11400000, guid: 76109e16600690a46ae9f4470427f7d3, type: 2}
+  - {fileID: 11400000, guid: ec9628a970dc15c488b8b16ab5f9e1ac, type: 2}
+  - {fileID: 11400000, guid: bf3624ad4071b9642a9711db192b54ce, type: 2}
+  reactions:
+  - {fileID: 11400000, guid: 37e4e59622c207b4891fb93399a65f90, type: 2}
+  - {fileID: 11400000, guid: 850bbc1ebd2acae4bb799a4ecca5d12b, type: 2}
+  - {fileID: 11400000, guid: 3b8c65f746aa7ad4eaf9a198ee5dc5e4, type: 2}
+  - {fileID: 11400000, guid: 5ec0a2716ffc9764aab16d7a43f3b033, type: 2}
+  - {fileID: 11400000, guid: da776972332cdfe46b321301b06dc5d0, type: 2}
+  - {fileID: 11400000, guid: dede5a447cd8a1541b394910a283486b, type: 2}
+  zones:
+  - {fileID: 11400000, guid: df4779c71d487a341825267696d056d8, type: 2}
+  - {fileID: 11400000, guid: a60197beb373eb2458e3a532f78fbb1a, type: 2}
+  controlImmunitySeconds: 1
