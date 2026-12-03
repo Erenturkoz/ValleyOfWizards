@@ -1,4 +1,4 @@
-﻿using BuyucuArena.Common;
+using BuyucuArena.Common;
 using BuyucuArena.Spells;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -7,6 +7,7 @@ using UnityEngine;
 namespace BuyucuArena.Player
 {
     [RequireComponent(typeof(PlayerInputReader), typeof(PlayerAim), typeof(SpellLoadout))]
+    [RequireComponent(typeof(PlayerStatus))]
     public sealed class PlayerCaster : NetworkBehaviour
     {
         private const int FixedSlotCount = 3;
@@ -33,16 +34,19 @@ namespace BuyucuArena.Player
         private PlayerCombat _combat;
         private PlayerStatus _status;
         private KitState[] _kits;
-        private KitState _serverKit;
-        private KitState _localKit;
+        private byte? _pendingInitialKit;
+        private byte _pendingKit;
+        private bool _hasPendingKit;
+        private double _pendingKitDeadline;
         private byte _sequence;
 
+        private KitState LocalKit => GetKit(Kit.Value);
         public Vector3 CastOrigin => transform.position + transform.forward * 0.6f + Vector3.up * 1.4f;
         public int SlotCount => FixedSlotCount;
-        public string KitName => HasKit(Kit.Value) ? _kits[Kit.Value].Name : "";
+        public string KitName => LocalKit?.Name ?? "";
         public string SlotName(int slot)
         {
-            var state = IsOwner ? _localKit : GetKit(Kit.Value);
+            var state = LocalKit;
             return ValidSlot(state, slot) ? state.Spells[slot].DisplayName ?? "" : "";
         }
 
@@ -54,7 +58,7 @@ namespace BuyucuArena.Player
             _combat = GetComponent<PlayerCombat>();
             _status = GetComponent<PlayerStatus>();
             var kits = GetComponent<SpellLoadout>().Kits;
-            _serverKit = _localKit = null;
+            _hasPendingKit = false;
             _kits = null;
             Kit.OnChange += OnKitChanged;
             if (catalog == null || kits == null || _combat == null)
@@ -88,22 +92,20 @@ namespace BuyucuArena.Player
                 state.LocalCooldowns = new SpellCooldowns(cooldowns, tickDelta, 0);
                 _kits[kit] = state;
             }
-            _serverKit = GetKit(Kit.Value);
-            _localKit = GetKit(Kit.Value);
         }
 
-        public override void OnStartClient()
+        public override void OnStartServer()
         {
-            base.OnStartClient();
-            // Initial SyncVars can arrive before OnStartNetwork, including for a late joiner.
-            _localKit = GetKit(Kit.Value);
+            base.OnStartServer();
+            SetKit(_pendingInitialKit ?? Kit.Value, false);
+            _pendingInitialKit = null;
         }
 
         public override void OnStopNetwork()
         {
             Kit.OnChange -= OnKitChanged;
             _kits = null;
-            _serverKit = _localKit = null;
+            _hasPendingKit = false;
             base.OnStopNetwork();
         }
 
@@ -118,30 +120,33 @@ namespace BuyucuArena.Player
 
         private void OnKitChanged(byte previous, byte next, bool asServer)
         {
-            // Lock a host owner immediately on the server change. Its later client callback
-            // must not restart the cosmetic timer or restore an older, coalesced kit value.
+            // Only confirmation of an owner's selection starts its cosmetic lock.
+            // Initial kit replication must not lock slots; a host's client echo must not relock them.
             if (!IsOwner || (!asServer && IsServerStarted)) return;
-            _localKit = GetKit(next);
-            if (_localKit == null) return;
+            if (!_hasPendingKit || Kit.Value != _pendingKit) return;
+            _hasPendingKit = false;
+            var state = LocalKit;
+            if (state == null) return;
             uint until = KitLockEndTick();
-            _localKit.LocalCooldowns.LockAll(until);
-            _localKit.LocalLockedUntilTick = until;
-            _localKit.LocalHasLock = true;
+            state.LocalCooldowns.LockAll(until);
+            state.LocalLockedUntilTick = until;
+            state.LocalHasLock = true;
         }
 
         public float CooldownRemaining(int slot)
         {
-            if (!IsOwner || !IsClientStarted || !ValidSlot(_localKit, slot)) return 0f;
+            var state = LocalKit;
+            if (!IsOwner || !IsClientStarted || !ValidSlot(state, slot)) return 0f;
             uint now = TimeManager.LocalTick;
             float remaining = 0f;
-            if (_localKit.LocalHasCast[slot])
+            if (state.LocalHasCast[slot])
             {
-                float elapsed = (float)((now - _localKit.LocalCastTicks[slot]) * TimeManager.TickDelta);
-                remaining = Mathf.Max(0f, _localKit.Spells[slot].CooldownSeconds - elapsed);
+                float elapsed = (float)((now - state.LocalCastTicks[slot]) * TimeManager.TickDelta);
+                remaining = Mathf.Max(0f, state.Spells[slot].CooldownSeconds - elapsed);
             }
-            if (_localKit.LocalHasLock)
+            if (state.LocalHasLock)
             {
-                int ticks = unchecked((int)(_localKit.LocalLockedUntilTick - now));
+                int ticks = unchecked((int)(state.LocalLockedUntilTick - now));
                 if (ticks > 0) remaining = Mathf.Max(remaining, (float)(ticks * TimeManager.TickDelta));
             }
             return remaining;
@@ -150,32 +155,40 @@ namespace BuyucuArena.Player
         private void Update()
         {
             if (!IsClientStarted || !IsOwner || _input == null) return;
+            if (_hasPendingKit && (Kit.Value == _pendingKit ||
+                Time.realtimeSinceStartupAsDouble >= _pendingKitDeadline))
+                _hasPendingKit = false;
             bool canAct = _combat != null && _combat.Health.Value > 0 && !IsControlLocked &&
                           Cursor.lockState == CursorLockMode.Locked;
             bool changingKit = false;
             // Always consume presses, even when dead, locked, or missing spell data.
             if (_input.ConsumeKitPressed(out int kit) && canAct && HasKit(kit) && kit != Kit.Value)
             {
+                // Set before the RPC: a host can acknowledge the change synchronously.
+                _pendingKit = (byte)kit;
+                _pendingKitDeadline = Time.realtimeSinceStartupAsDouble + 1d;
+                _hasPendingKit = true;
                 SelectKit((byte)kit);
                 changingKit = true;
             }
 
             var world = SpellWorld.Instance;
+            var state = LocalKit;
             for (int slot = 0; slot < FixedSlotCount; slot++)
             {
-                if (!_input.ConsumeCastPressed(slot) || !canAct || changingKit || !ValidSlot(_localKit, slot) ||
+                if (!_input.ConsumeCastPressed(slot) || !canAct || changingKit || _hasPendingKit || !ValidSlot(state, slot) ||
                     world == null || !world.IsClientStarted)
                     continue;
                 uint now = TimeManager.LocalTick;
-                if (!_localKit.LocalCooldowns.CanCast(slot, now)) continue;
-                var spell = _localKit.Spells[slot];
+                if (!state.LocalCooldowns.CanCast(slot, now)) continue;
+                var spell = state.Spells[slot];
                 Vector3 aim = _aim.AimPoint;
                 if (!AimMath.IsFinite(aim)) continue;
                 Vector3 clamped = AimMath.ClampToRange(CastOrigin, aim, spell.Range);
                 if (!AimMath.TryGetDirection(CastOrigin, clamped, out _)) continue;
-                _localKit.LocalCooldowns.Record(slot, now);
-                _localKit.LocalCastTicks[slot] = now;
-                _localKit.LocalHasCast[slot] = true;
+                state.LocalCooldowns.Record(slot, now);
+                state.LocalCastTicks[slot] = now;
+                state.LocalHasCast[slot] = true;
                 byte sequence = _sequence++;
                 world.PlayLocalCast(this, spell, CastOrigin, clamped, sequence);
                 CastRequest((byte)slot, aim, sequence);
@@ -187,25 +200,47 @@ namespace BuyucuArena.Player
         {
             if (_combat == null || _combat.Health.Value <= 0 || IsControlLocked ||
                 kit == Kit.Value || !HasKit(kit)) return;
-            _serverKit = _kits[kit];
-            _serverKit.ServerCooldowns.LockAll(KitLockEndTick());
+            SetKit(kit, true);
+        }
+
+        /// <summary>Prepares a respawn kit before Spawn, or sets it on an initialized server object, without a switch lock.</summary>
+        // No [Server] attribute: before Spawn the object has no NetworkManager yet, so FishNet's
+        // guard would silently skip the call. Only server code (PlayerSpawner) calls this.
+        public void ServerSetInitialKit(byte kit)
+        {
+            // OnStartNetwork builds the kit states before OnStartServer applies a pre-spawn value.
+            if (!IsServerInitialized)
+                _pendingInitialKit = kit;
+            else
+                SetKit(kit, false);
+        }
+
+        [Server]
+        private void SetKit(byte kit, bool lockSlots)
+        {
+            if (!HasKit(kit)) kit = 0;
+            var state = GetKit(kit);
+            if (lockSlots && state != null)
+                state.ServerCooldowns.LockAll(KitLockEndTick());
+            if (!lockSlots) _hasPendingKit = false;
             Kit.Value = kit;
         }
 
         [ServerRpc]
         private void CastRequest(byte slot, Vector3 aimPoint, byte castSequence)
         {
-            if (!ValidSlot(_serverKit, slot) || _combat == null || _combat.Health.Value <= 0 ||
+            var state = GetKit(Kit.Value);
+            if (!ValidSlot(state, slot) || _combat == null || _combat.Health.Value <= 0 ||
                 IsControlLocked || !AimMath.IsFinite(aimPoint)) return;
             var world = SpellWorld.Instance;
             if (world == null || !world.IsServerStarted) return;
             uint now = TimeManager.LocalTick;
-            if (!_serverKit.ServerCooldowns.CanCast(slot, now)) return;
-            var spell = _serverKit.Spells[slot];
+            if (!state.ServerCooldowns.CanCast(slot, now)) return;
+            var spell = state.Spells[slot];
             Vector3 origin = CastOrigin;
             Vector3 clamped = AimMath.ClampToRange(origin, aimPoint, spell.Range);
             if (!AimMath.TryGetDirection(origin, clamped, out _)) return;
-            _serverKit.ServerCooldowns.Record(slot, now);
+            state.ServerCooldowns.Record(slot, now);
             world.ServerCast(this, spell, origin, clamped, castSequence);
         }
     }
