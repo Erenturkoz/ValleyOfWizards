@@ -54,6 +54,11 @@ namespace BuyucuArena.Spells
         private readonly List<AreaVisual> _areaVisuals = new();
         private readonly List<(int, byte)> _expiredPredictions = new();
         private readonly List<GameObject> _impacts = new();
+        private const int PhysicsBufferSize = 16;
+        private readonly Collider[] _overlapHits = new Collider[PhysicsBufferSize];
+        private readonly RaycastHit[] _sweepHits = new RaycastHit[PhysicsBufferSize];
+        private readonly RaycastHit[] _groundHits = new RaycastHit[PhysicsBufferSize];
+        private readonly HashSet<PlayerCombat> _areaVictims = new(PhysicsBufferSize);
         private ushort _nextProjectileId;
         private Material _projectileMaterial, _discMaterial;
 
@@ -149,8 +154,19 @@ namespace BuyucuArena.Spells
 
         private Vector3 GroundPoint(Vector3 point)
         {
-            return Physics.Raycast(point + Vector3.up * 2f, Vector3.down, out var hit, Mathf.Infinity, hitMask, QueryTriggerInteraction.Ignore)
-                ? hit.point : point;
+            int count = Physics.RaycastNonAlloc(point + Vector3.up * 2f, Vector3.down,
+                _groundHits, Mathf.Infinity, hitMask, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            Vector3 ground = point;
+            // NonAlloc results are unordered; choose the nearest non-player surface.
+            for (int i = 0; i < count; i++)
+            {
+                var hit = _groundHits[i];
+                if (hit.distance >= nearest || hit.collider.GetComponentInParent<PlayerCombat>() != null) continue;
+                nearest = hit.distance;
+                ground = hit.point;
+            }
+            return ground;
         }
 
         private void OnServerTick()
@@ -170,20 +186,25 @@ namespace BuyucuArena.Spells
                 Vector3 end = next;
                 PlayerCombat victim = null;
                 // SphereCast ignores initial overlaps, so check the starting volume as well.
-                foreach (var collider in Physics.OverlapSphere(projectile.Position, spell.Radius, hitMask, QueryTriggerInteraction.Ignore))
+                int overlapCount = Physics.OverlapSphereNonAlloc(projectile.Position, spell.Radius,
+                    _overlapHits, hitMask, QueryTriggerInteraction.Ignore);
+                for (int j = 0; j < overlapCount; j++)
                 {
-                    var combat = collider.GetComponentInParent<PlayerCombat>();
+                    var combat = _overlapHits[j].GetComponentInParent<PlayerCombat>();
                     if (combat != null && combat.Owner.ClientId == projectile.Attacker) continue;
                     collided = true;
                     nearest = 0f;
                     end = projectile.Position;
-                    victim = combat;
-                    break;
+                    // Keep scanning: an overlapping player takes precedence over a wall.
+                    if (victim == null && combat != null) victim = combat;
                 }
                 if (!collided && step.sqrMagnitude > 0f)
                 {
-                    foreach (var hit in Physics.SphereCastAll(projectile.Position, spell.Radius, step.normalized, step.magnitude, hitMask, QueryTriggerInteraction.Ignore))
+                    int sweepCount = Physics.SphereCastNonAlloc(projectile.Position, spell.Radius, step.normalized,
+                        _sweepHits, step.magnitude, hitMask, QueryTriggerInteraction.Ignore);
+                    for (int j = 0; j < sweepCount; j++)
                     {
+                        var hit = _sweepHits[j];
                         var combat = hit.collider.GetComponentInParent<PlayerCombat>();
                         if ((combat != null && combat.Owner.ClientId == projectile.Attacker) || hit.distance >= nearest) continue;
                         collided = true;
@@ -205,14 +226,17 @@ namespace BuyucuArena.Spells
                 var area = _areas[i];
                 if (unchecked(TimeManager.LocalTick - area.StartTick) < area.DelayTicks) continue;
                 _areas.RemoveAt(i);
-                var victims = new HashSet<PlayerCombat>();
-                foreach (var collider in Physics.OverlapSphere(area.Point, area.Spell.Radius, hitMask, QueryTriggerInteraction.Ignore))
+                _areaVictims.Clear();
+                int overlapCount = Physics.OverlapSphereNonAlloc(area.Point, area.Spell.Radius,
+                    _overlapHits, hitMask, QueryTriggerInteraction.Ignore);
+                for (int j = 0; j < overlapCount; j++)
                 {
-                    var victim = collider.GetComponentInParent<PlayerCombat>();
-                    if (victim != null && victim.Owner.ClientId != area.Attacker) victims.Add(victim);
+                    var victim = _overlapHits[j].GetComponentInParent<PlayerCombat>();
+                    if (victim != null && victim.Owner.ClientId != area.Attacker) _areaVictims.Add(victim);
                 }
-                foreach (var victim in victims)
+                foreach (var victim in _areaVictims)
                     if (victim != null && victim.IsServerStarted) ApplyHit(victim, area.Attacker, area.Spell, area.Point);
+                _areaVictims.Clear();
                 RpcAreaDetonated(area.Spell.Id, area.Point);
             }
         }
@@ -324,16 +348,20 @@ namespace BuyucuArena.Spells
             }
             if (_projectileMaterial == null) _projectileMaterial = CreateMaterial(false);
             if (_discMaterial == null) _discMaterial = CreateMaterial(true);
-            go.GetComponentInChildren<Renderer>().sharedMaterial = disc ? _discMaterial : _projectileMaterial;
+            var material = disc ? _discMaterial : _projectileMaterial;
+            if (material != null) go.GetComponentInChildren<Renderer>().sharedMaterial = material;
             return go;
         }
 
         private static Material CreateMaterial(bool transparent)
         {
             var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            bool useUrp = shader != null;
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader == null) return null;
             var material = new Material(shader);
-            material.SetColor("_BaseColor", new Color(1f, 0.35f, 0.05f, transparent ? 0.3f : 1f));
-            if (transparent)
+            material.SetColor(useUrp ? "_BaseColor" : "_Color", new Color(1f, 0.35f, 0.05f, transparent ? 0.3f : 1f));
+            if (transparent && useUrp)
             {
                 material.SetFloat("_Surface", 1f);
                 material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);

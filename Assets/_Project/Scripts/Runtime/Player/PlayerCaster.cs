@@ -7,6 +7,7 @@ namespace BuyucuArena.Player
     [RequireComponent(typeof(PlayerInputReader), typeof(PlayerAim), typeof(SpellLoadout))]
     public sealed class PlayerCaster : NetworkBehaviour
     {
+        private const uint ServerCooldownToleranceTicks = 6;
         [SerializeField] private SpellCatalog catalog;
         private PlayerInputReader _input;
         private PlayerAim _aim;
@@ -44,7 +45,7 @@ namespace BuyucuArena.Player
             _spells = new SpellDefinition[ids.Length];
             for (int i = 0; i < ids.Length; i++) catalog.TryGet(ids[i], out _spells[i]);
             float[] cooldowns = catalog.CooldownsFor(ids);
-            _serverCooldowns = new SpellCooldowns(cooldowns, (float)TimeManager.TickDelta, 0);
+            _serverCooldowns = new SpellCooldowns(cooldowns, (float)TimeManager.TickDelta, ServerCooldownToleranceTicks);
             _localCooldowns = new SpellCooldowns(cooldowns, (float)TimeManager.TickDelta, 0);
             _localCastTicks = new uint[ids.Length];
             _localHasCast = new bool[ids.Length];
