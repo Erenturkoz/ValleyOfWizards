@@ -27,6 +27,10 @@ namespace BuyucuArena.Editor
             var settings = LoadOrCreateSettings();
             var combatSettings = LoadOrCreateCombatSettings();
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
+            const string elementCatalogPath = "Assets/_Project/Elements/ElementCatalog.asset";
+            var elementCatalog = AssetDatabase.LoadAssetAtPath<ElementCatalog>(elementCatalogPath);
+            if (elementCatalog == null)
+                throw new System.InvalidOperationException($"Missing element catalog: {elementCatalogPath}. Run SpellAssetBuilder first.");
 
             var root = new GameObject("Player");
             var controller = root.AddComponent<CharacterController>();
@@ -48,8 +52,7 @@ namespace BuyucuArena.Editor
             var motor = root.AddComponent<NetworkPlayerMotor>();
             var combat = root.AddComponent<PlayerCombat>();
             var status = root.AddComponent<PlayerStatus>();
-            SetField(status, "catalog", p => p.objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<ElementCatalog>("Assets/_Project/Elements/ElementCatalog.asset"));
+            SetField(status, "catalog", p => p.objectReferenceValue = elementCatalog);
             var cameraBinder = root.AddComponent<PlayerCameraBinder>();
             root.AddComponent<PlayerAim>();
             root.AddComponent<SpellLoadout>();

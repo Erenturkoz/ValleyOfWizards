@@ -18,6 +18,7 @@ namespace BuyucuArena.Combat
         public byte SpellId { get; }
         public ElementKind Element { get; }
         public SpellTags Tags { get; }
+        /// <summary>Requested status, or the source status for periodic hits (never applied by ServerApplyHit).</summary>
         public StatusKind AppliesStatus { get; }
         public byte ReactionId { get; }
         public bool IsPeriodic { get; }
@@ -25,7 +26,7 @@ namespace BuyucuArena.Combat
         // kind identifies the source status, not a status to refresh on each pulse.
         public static HitInfo Periodic(int applier, int damage, StatusKind kind) =>
             new HitInfo(applier, damage, Vector3.zero, 0, ElementKind.None,
-                SpellTags.None, StatusKind.None, 0, true);
+                SpellTags.None, kind, 0, true);
 
         public static HitInfo Environmental(int damage, Vector3 knockback, byte spellId) =>
             new HitInfo(NoAttacker, damage, knockback, spellId);

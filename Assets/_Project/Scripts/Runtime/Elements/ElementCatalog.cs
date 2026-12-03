@@ -13,6 +13,10 @@ namespace BuyucuArena.Elements
         [SerializeField] private List<ZoneDefinition> zones = new List<ZoneDefinition>();
         [SerializeField] private float controlImmunitySeconds = 1f;
 
+        private float _builtTickDelta;
+        private bool _rulesBuilt;
+
+        // Built rules are server-only. Clients must use the TryGet* definition lookups.
         public IReadOnlyList<StatusRule> StatusRules { get; private set; } = Array.Empty<StatusRule>();
         public IReadOnlyList<ReactionRule> ReactionRules { get; private set; } = Array.Empty<ReactionRule>();
         public IReadOnlyList<ZoneRule> ZoneRules { get; private set; } = Array.Empty<ZoneRule>();
@@ -21,22 +25,27 @@ namespace BuyucuArena.Elements
         public void SetStatuses(IEnumerable<StatusDefinition> statuses)
         {
             this.statuses = new List<StatusDefinition>(statuses ?? throw new ArgumentNullException(nameof(statuses)));
+            _rulesBuilt = false;
         }
 
         public void SetReactions(IEnumerable<ReactionDefinition> reactions)
         {
             this.reactions = new List<ReactionDefinition>(reactions ?? throw new ArgumentNullException(nameof(reactions)));
+            _rulesBuilt = false;
         }
 
         public void SetZones(IEnumerable<ZoneDefinition> zones)
         {
             this.zones = new List<ZoneDefinition>(zones ?? throw new ArgumentNullException(nameof(zones)));
+            _rulesBuilt = false;
         }
 
+        /// <summary>Builds server rules once for the current tick delta and catalog data.</summary>
         public void BuildRules(float tickDelta)
         {
             if (float.IsNaN(tickDelta) || float.IsInfinity(tickDelta) || tickDelta <= 0f)
                 throw new ArgumentOutOfRangeException(nameof(tickDelta));
+            if (_rulesBuilt && _builtTickDelta == tickDelta) return;
 
             var statusRules = new List<StatusRule>(statuses.Count);
             foreach (var definition in statuses)
@@ -82,6 +91,8 @@ namespace BuyucuArena.Elements
             StatusRules = statusRules.AsReadOnly();
             ReactionRules = reactionRules.AsReadOnly();
             ZoneRules = zoneRules.AsReadOnly();
+            _builtTickDelta = tickDelta;
+            _rulesBuilt = true;
         }
 
         private static uint Ticks(float seconds, float tickDelta, UnityEngine.Object owner)

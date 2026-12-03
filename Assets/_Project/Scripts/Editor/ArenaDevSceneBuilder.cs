@@ -42,6 +42,7 @@ namespace BuyucuArena.Editor
             var networkManager = CreateNetworkManager(playerPrefab.GetComponent<NetworkObject>(), spawnPoints);
             CreateBootstrap(networkManager);
             BuyucuArena.Editor.HudSetup.ConfigureScene();
+            FeedbackAssetBuilder.ConfigureScene();
 
             // FishNet needs the saved scene path before it can assign scene object IDs.
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -161,6 +162,17 @@ namespace BuyucuArena.Editor
             var reactionsObject = new GameObject("ReactionEvents");
             reactionsObject.AddComponent<NetworkObject>();
             var reactionEvents = reactionsObject.AddComponent<ReactionEvents>();
+            const string elementCatalogPath = "Assets/_Project/Elements/ElementCatalog.asset";
+            var elementCatalog = AssetDatabase.LoadAssetAtPath<ElementCatalog>(elementCatalogPath);
+            if (elementCatalog == null)
+                throw new System.InvalidOperationException($"Missing element catalog: {elementCatalogPath}.");
+            var zonesObject = new GameObject("ZoneWorld");
+            zonesObject.AddComponent<NetworkObject>();
+            var zoneWorld = zonesObject.AddComponent<ZoneWorld>();
+            var zonesSerialized = new SerializedObject(zoneWorld);
+            zonesSerialized.FindProperty("catalog").objectReferenceValue = elementCatalog;
+            zonesSerialized.FindProperty("spawner").objectReferenceValue = spawner;
+            zonesSerialized.ApplyModifiedPropertiesWithoutUndo();
             var spellsObject = new GameObject("SpellWorld");
             spellsObject.AddComponent<NetworkObject>();
             var spellWorld = spellsObject.AddComponent<SpellWorld>();

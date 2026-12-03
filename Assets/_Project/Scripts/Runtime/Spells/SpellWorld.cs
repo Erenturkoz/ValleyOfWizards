@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BuyucuArena.Combat;
 using BuyucuArena.Common;
+using BuyucuArena.Elements;
 using BuyucuArena.Player;
 using FishNet.Object;
 using UnityEngine;
@@ -13,6 +14,8 @@ namespace BuyucuArena.Spells
         [SerializeField] private SpellCatalog catalog;
         [SerializeField] private LayerMask hitMask = Physics.DefaultRaycastLayers;
         public static SpellWorld Instance { get; private set; }
+        /// <summary>Shared collision mask for spell hits and secondary reaction hits.</summary>
+        public static int PlayerHitMask => Instance != null ? (int)Instance.hitMask : Physics.DefaultRaycastLayers;
 
         private sealed class Projectile
         {
@@ -228,6 +231,13 @@ namespace BuyucuArena.Spells
                 var area = _areas[i];
                 if (unchecked(TimeManager.LocalTick - area.StartTick) < area.DelayTicks) continue;
                 _areas.RemoveAt(i);
+                var zones = ZoneWorld.Instance;
+                if (zones != null)
+                {
+                    zones.ServerTryReact(area.Point, area.Spell.Element, area.Spell.Tags, area.Attacker);
+                    if (area.Spell.LeavesZone != null)
+                        zones.ServerAdd(area.Spell.LeavesZone.Kind, area.Point, area.Attacker);
+                }
                 _areaVictims.Clear();
                 int overlapCount = Physics.OverlapSphereNonAlloc(area.Point, area.Spell.Radius,
                     _overlapHits, hitMask, QueryTriggerInteraction.Ignore);

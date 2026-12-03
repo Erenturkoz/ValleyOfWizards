@@ -24,11 +24,12 @@ namespace BuyucuArena.Networking
 
         private NetworkManager _networkManager;
         private MatchRoster _roster;
-        private AssistTracker _assists;
+        private AssistTracker _assists = new(0);
         private readonly List<int> _assistSnapshot = new(32);
         private int[] _uses;
         private readonly Dictionary<NetworkConnection, PlayerCombat> _players = new();
         private readonly Dictionary<NetworkConnection, Coroutine> _respawns = new();
+        private readonly Dictionary<NetworkConnection, byte> _kits = new();
 
         private void Awake()
         {
@@ -59,18 +60,27 @@ namespace BuyucuArena.Networking
             StopAllCoroutines();
             _respawns.Clear();
             _players.Clear();
+            _kits.Clear();
             _roster = new MatchRoster(combatSettings.Stocks);
-            _assists = _networkManager != null && _networkManager.TimeManager != null
-                ? new AssistTracker((uint)TickMath.SecondsToTicks(10f,
-                    (float)_networkManager.TimeManager.TickDelta)) : null;
+            _assists = new AssistTracker(0);
+            if (_networkManager != null && _networkManager.ServerManager.Started)
+                InitializeAssists();
             _assistSnapshot.Clear();
             _uses = new int[spawnPoints.Length];
         }
 
         private void OnServerConnectionState(ServerConnectionStateArgs args)
         {
+            if (args.ConnectionState == LocalConnectionState.Started)
+                InitializeAssists();
             if (args.ConnectionState == LocalConnectionState.Stopped && !_networkManager.ServerManager.Started)
                 ResetMatch();
+        }
+
+        private void InitializeAssists()
+        {
+            _assists = new AssistTracker((uint)TickMath.SecondsToTicks(10f,
+                (float)_networkManager.TimeManager.TickDelta));
         }
 
         private void OnRemoteConnectionState(NetworkConnection connection, RemoteConnectionStateArgs args)
@@ -83,7 +93,8 @@ namespace BuyucuArena.Networking
                 _respawns.Remove(connection);
             }
             _players.Remove(connection);
-            _assists?.ClearVictim(connection.ClientId);
+            _kits.Remove(connection);
+            _assists.ClearVictim(connection.ClientId);
             _roster.Leave(connection.ClientId);
         }
 
@@ -94,6 +105,7 @@ namespace BuyucuArena.Networking
             _roster.Join(connection.ClientId);
             if (_roster.IsEliminated(connection.ClientId))
             {
+                _kits.Remove(connection);
                 matchEvents.RpcLocalDied(connection, 0f, true, 0);
                 return;
             }
@@ -112,6 +124,8 @@ namespace BuyucuArena.Networking
             var combat = player.GetComponent<PlayerCombat>();
             combat.PrepareServerSpawn(this, _roster.StocksOf(connection.ClientId));
             _players.Add(connection, combat);
+            var caster = player.GetComponent<PlayerCaster>();
+            caster.ServerSetInitialKit(_kits.TryGetValue(connection, out byte kit) ? kit : (byte)0);
             _networkManager.ServerManager.Spawn(player, connection);
         }
 
@@ -119,13 +133,13 @@ namespace BuyucuArena.Networking
         {
             if (_networkManager == null || !_networkManager.ServerManager.Started ||
                 attacker < 0 || attacker == victim) return;
-            _assists?.RecordDamage(victim, attacker, _networkManager.TimeManager.LocalTick);
+            _assists.RecordDamage(victim, attacker, _networkManager.TimeManager.LocalTick);
         }
 
         public void ServerRecordConsumedStatus(int victim, int applier)
         {
             if (_networkManager == null || !_networkManager.ServerManager.Started) return;
-            _assists?.RecordConsumedStatus(victim, applier, _networkManager.TimeManager.LocalTick);
+            _assists.RecordConsumedStatus(victim, applier, _networkManager.TimeManager.LocalTick);
         }
 
         public void ServerNotifyReaction(byte reactionId, Vector3 point, int triggerer, int target)
@@ -156,12 +170,19 @@ namespace BuyucuArena.Networking
             _assists.ClearVictim(connection.ClientId);
             _roster.RecordKill(hit.AttackerClientId, connection.ClientId);
             bool eliminated = _roster.LoseStock(connection.ClientId);
+            if (eliminated)
+                _kits.Remove(connection);
+            else
+                _kits[connection] = victim.GetComponent<PlayerCaster>().Kit.Value;
             int remainingStocks = _roster.StocksOf(connection.ClientId);
             victim.Stocks.Value = remainingStocks;
             float delay = Mathf.Max(0f, combatSettings.RespawnSeconds);
             _networkManager.ServerManager.Despawn(victim.NetworkObject);
             if (!connection.IsActive)
+            {
+                _kits.Remove(connection);
                 return;
+            }
             // Schedule the next life before notification code can fail.
             if (!eliminated)
                 _respawns.Add(connection, StartCoroutine(RespawnAfter(connection, delay)));

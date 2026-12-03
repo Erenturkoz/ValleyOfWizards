@@ -60,10 +60,10 @@ namespace BuyucuArena.Player
         private void OnServerPreTick()
         {
             if (!IsServerStarted || _statuses == null) return;
-            StatusKind before = _statuses.Active;
+            bool wasLocked = _statuses.IsControlLocked;
             _periodicHits.Clear();
             _statuses.Tick(TimeManager.LocalTick, _periodicHits);
-            PublishAndClearRemoved(before);
+            PublishMovementEffects(wasLocked);
         }
 
         private void OnServerTick()
@@ -72,7 +72,7 @@ namespace BuyucuArena.Player
             for (int i = 0; i < _periodicHits.Count; i++)
             {
                 var pulse = _periodicHits[i];
-                if (Owner == null || pulse.ApplierClientId == Owner.ClientId) continue;
+                if (!_statuses.Has(pulse.Kind) || Owner == null || pulse.ApplierClientId == Owner.ClientId) continue;
                 _combat.ServerApplyHit(HitInfo.Periodic(pulse.ApplierClientId, pulse.Damage, pulse.Kind));
                 if (this == null || !IsServerStarted || _combat == null || !_combat.CanReceiveServerHit) break;
             }
@@ -85,37 +85,48 @@ namespace BuyucuArena.Player
             if (_statuses == null || _combat == null || !_combat.CanReceiveServerHit ||
                 Owner == null || applier == Owner.ClientId) return false;
             uint tick = TimeManager.LocalTick;
-            if (!_statuses.TryApply(kind, applier, tick)) return false;
-            Active.Value = _statuses.Active;
-            float seconds = _statuses.RemainingTicks(kind, tick) * (float)TimeManager.TickDelta;
-            if (_motor != null)
-            {
-                if ((kind & Locks) != 0) _motor.ServerSetControlLock(seconds);
-                if (kind == StatusKind.Chilled) _motor.ServerSetSlow(seconds, 0.7f);
-            }
-            return true;
+            bool wasLocked = _statuses.IsControlLocked;
+            bool applied = _statuses.TryApply(kind, applier, tick);
+            PublishMovementEffects(wasLocked);
+            return applied;
         }
 
         [Server]
         public void ServerRemove(StatusKind kind)
         {
             if (_statuses == null) return;
-            StatusKind before = _statuses.Active;
+            bool wasLocked = _statuses.IsControlLocked;
             _statuses.Remove(kind, TimeManager.LocalTick);
-            PublishAndClearRemoved(before);
+            PublishMovementEffects(wasLocked);
         }
 
         [Server]
         public int ApplierOf(StatusKind kind) => _statuses?.ApplierOf(kind) ?? HitInfo.NoAttacker;
 
-        private void PublishAndClearRemoved(StatusKind before)
+        private void PublishMovementEffects(bool wasLocked)
         {
-            StatusKind after = _statuses.Active;
-            Active.Value = after;
+            Active.Value = _statuses.Active;
             if (_motor == null) return;
-            if ((before & Locks) != 0 && (after & Locks) == 0) _motor.ServerClearControlLock();
-            if ((before & StatusKind.Chilled) != 0 && (after & StatusKind.Chilled) == 0)
-                _motor.ServerSetSlow(0f, 1f);
+            float multiplier = _statuses.MoveMultiplier;
+            uint slowTicks = 0;
+            uint lockTicks = 0;
+            uint tick = TimeManager.LocalTick;
+            for (int i = 0; i < catalog.StatusRules.Count; i++)
+            {
+                var rule = catalog.StatusRules[i];
+                if (!_statuses.Has(rule.Kind)) continue;
+                uint remaining = _statuses.RemainingTicks(rule.Kind, tick);
+                // Equal-strength slows last until the last matching status expires.
+                if (multiplier < 1f && rule.MoveMultiplier == multiplier && remaining > slowTicks)
+                    slowTicks = remaining;
+                if (rule.LocksControl && remaining > lockTicks) lockTicks = remaining;
+            }
+            float delta = (float)TimeManager.TickDelta;
+            _motor.ServerSetSlow(slowTicks * delta, multiplier);
+            if (_statuses.IsControlLocked)
+                _motor.ServerSetControlLock(lockTicks * delta);
+            else if (wasLocked)
+                _motor.ServerClearControlLock();
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using BuyucuArena.Combat;
 using BuyucuArena.Elements;
 using BuyucuArena.Networking;
+using BuyucuArena.Spells;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
@@ -74,6 +75,7 @@ namespace BuyucuArena.Player
         [Server]
         public DamageResult ServerApplyHit(HitInfo hit)
         {
+            // 1. Reject self hits and unavailable/protected targets.
             if (!CanReceiveServerHit || Owner == null || hit.AttackerClientId == Owner.ClientId)
                 return DamageResult.Ignored;
 
@@ -81,41 +83,26 @@ namespace BuyucuArena.Player
             int damage = hit.Damage;
             Vector3 knockback = hit.IsPeriodic ? Vector3.zero : hit.Knockback;
             byte reactionId = hit.ReactionId;
-            ReactionRule reaction = default;
-            bool reacted = !hit.IsPeriodic && hit.ReactionId == 0 && _status != null &&
-                _status.Catalog != null && ReactionResolver.TryResolveStatus(
-                    _status.Catalog.ReactionRules, _status.Active.Value, hit.Element, hit.Tags, out reaction);
-            if (reacted)
-            {
-                reactionId = reaction.Id;
-                damage += reaction.BonusDamage;
-                if (reaction.KnockbackStrength > 0f)
-                    // Catalog strength is the resulting impulse (Shatter: 14), not a bonus of 14.
-                    knockback = hit.Knockback.normalized * reaction.KnockbackStrength;
-                // Credit each consumed flag before removing it. Rejected result locks do not undo reactions.
-                for (int flag = 1; flag <= (int)StatusKind.Stunned; flag <<= 1)
-                {
-                    var kind = (StatusKind)flag;
-                    if ((reaction.ConsumesStatus & kind) == 0) continue;
-                    int applier = _status.ApplierOf(kind);
-                    if (applier != hit.AttackerClientId && _spawner != null)
-                        _spawner.ServerRecordConsumedStatus(victimId, applier);
-                }
-                _status.ServerRemove(reaction.ConsumesStatus);
-                _status.ServerTryApply(reaction.ResultStatus, hit.AttackerClientId);
-            }
+            // 2. Resolve and consume at most one status reaction.
+            bool reacted = TryApplyStatusReaction(hit, victimId, ref damage, ref knockback,
+                out ReactionRule reaction, out StatusKind appliedStatus);
+            if (reacted) reactionId = reaction.Id;
 
+            // 3. Apply damage and record attribution.
             DamageResult result = _health.ApplyDamage(damage, TimeManager.LocalTick);
             Health.Value = _health.Current;
             if (result != DamageResult.Ignored && hit.AttackerClientId >= 0 && _spawner != null)
                 _spawner.ServerRecordDamage(victimId, hit.AttackerClientId);
             if (_motor != null && !hit.IsPeriodic) _motor.ServerApplyKnockback(knockback);
-            if (!reacted && _status != null)
-                _status.ServerTryApply(hit.AppliesStatus, hit.AttackerClientId);
+            // 4. Apply the spell status only without a reaction. Periodic source metadata never applies.
+            if (!reacted && !hit.IsPeriodic && _status != null &&
+                _status.ServerTryApply(hit.AppliesStatus, hit.AttackerClientId))
+                appliedStatus = hit.AppliesStatus;
 
+            // 5. Publish the actual outcome, then finish secondary hits and death handling.
             // Send primitive fields because HitInfo is immutable.
             RpcHit(hit.AttackerClientId, damage, knockback, hit.SpellId,
-                hit.Element, hit.Tags, hit.AppliesStatus, reactionId, hit.IsPeriodic, result);
+                hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic, result);
             if (reacted)
             {
                 if (_spawner != null)
@@ -124,15 +111,44 @@ namespace BuyucuArena.Player
             }
             if (result == DamageResult.Killed && _spawner != null)
                 _spawner.ServerHandleDeath(this, new HitInfo(hit.AttackerClientId, damage, knockback,
-                    hit.SpellId, hit.Element, hit.Tags, hit.AppliesStatus, reactionId, hit.IsPeriodic));
+                    hit.SpellId, hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic));
             return result;
+        }
+
+        private bool TryApplyStatusReaction(HitInfo hit, int victimId, ref int damage,
+            ref Vector3 knockback, out ReactionRule reaction, out StatusKind appliedStatus)
+        {
+            reaction = default;
+            appliedStatus = StatusKind.None;
+            if (hit.IsPeriodic || hit.ReactionId != 0 || _status == null ||
+                _status.Catalog == null || !ReactionResolver.TryResolveStatus(
+                    _status.Catalog.ReactionRules, _status.Active.Value, hit.Element, hit.Tags, out reaction))
+                return false;
+
+            damage += reaction.BonusDamage;
+            if (reaction.KnockbackStrength > 0f)
+                // Catalog strength is the resulting impulse (Shatter: 14), not a bonus of 14.
+                knockback = hit.Knockback.normalized * reaction.KnockbackStrength;
+            // Credit each consumed flag before removing it. Rejected result locks do not undo reactions.
+            for (int i = 0; i < _status.Catalog.StatusRules.Count; i++)
+            {
+                var rule = _status.Catalog.StatusRules[i];
+                if ((reaction.ConsumesStatus & rule.Kind) == 0) continue;
+                int applier = _status.ApplierOf(rule.Kind);
+                if (applier != hit.AttackerClientId && _spawner != null)
+                    _spawner.ServerRecordConsumedStatus(victimId, applier);
+            }
+            _status.ServerRemove(reaction.ConsumesStatus);
+            if (_status.ServerTryApply(reaction.ResultStatus, hit.AttackerClientId))
+                appliedStatus = reaction.ResultStatus;
+            return true;
         }
 
         private void ApplyReactionArea(ReactionRule reaction, int triggerer, byte spellId)
         {
             if (reaction.AreaRadius <= 0f) return;
             int count = Physics.OverlapSphereNonAlloc(transform.position, reaction.AreaRadius,
-                _reactionHits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                _reactionHits, SpellWorld.PlayerHitMask, QueryTriggerInteraction.Ignore);
             int victims = 0;
             for (int i = 0; i < count; i++)
             {
