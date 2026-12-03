@@ -87,6 +87,7 @@ GameObject:
   - component: {fileID: 7825074152828662452}
   - component: {fileID: 2006339049562596908}
   - component: {fileID: 7053458582740255087}
+  - component: {fileID: 3987584291566518485}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -429,6 +430,33 @@ MonoBehaviour:
   flashSeconds: 0.08
   hitStopSeconds: 0.06
   killHitStopSeconds: 0.12
+  reactionShakeMultiplier: 1.8
+  reactionMinShake: 0.2
+  reactionAttackerShakeScale: 0.75
+  reactionMaxShake: 0.6
+  reactionHitStopSeconds: 0.1
+  reactionFlashSeconds: 0.1
+  periodicFlashSeconds: 0.04
+--- !u!114 &3987584291566518485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3321227032216181459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 129cd1adf97c5af4badba0173434a1e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Feedback.StatusVisuals
+  status: {fileID: 7314772620311813121}
+  catalog: {fileID: 11400000, guid: 3be7ec200052b044998c3556c43b08a4, type: 2}
+  anchor: {fileID: 1520914646475791660}
+  tintRenderers:
+  - {fileID: 5870799848041245878}
+  - {fileID: 1961773377766374814}
+  tintedStatuses: 12
+  tintStrength: 1
 --- !u!1 &5466362927180996346
 GameObject:
   m_ObjectHideFlags: 0

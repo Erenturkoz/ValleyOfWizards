@@ -28,4 +28,4 @@ MonoBehaviour:
   areaStatus: 0
   resultZoneKind: 0
   zoneRadiusMultiplier: 1
-  visual: {fileID: 0}
+  visual: {fileID: 8096631950747839918, guid: 9348edd5f4895614bb8355ae51495d3a, type: 3}
