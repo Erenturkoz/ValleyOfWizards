@@ -31,6 +31,17 @@ The development build uses Valve's test App ID 480 ("Spacewar"), so no Steam sto
 
 If Steam is not running the game falls back to local mode (host/join by IP). In the editor the game always uses local mode so Multiplayer Play Mode works; tick **Use Steam In Editor** on the `Bootstrap` object to test Steam there.
 
+## Controls
+
+| Input | Action |
+|---|---|
+| WASD | Move |
+| Mouse | Camera |
+| Space / Shift | Dodge |
+| Left click | "Ateş Topu" (Fireball) |
+| Right click / Q | "Patlama" (Blast) |
+| Esc | Release the cursor |
+
 ## Running the tests
 
 Close the Unity Editor, then:
