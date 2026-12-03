@@ -64,6 +64,10 @@ namespace BuyucuArena.Tests.Combat
             Assert.That(tracker.AssistsFor(victim: 1, killer: 9, tick: 150), Is.Empty);
             Assert.That(tracker.AssistsFor(victim: 2, killer: 9, tick: 150),
                 Is.EquivalentTo(new[] { 10 }));
+            tracker.RecordDamage(victim: 1, attacker: 11, tick: 160);
+            Assert.That(tracker.AssistsFor(victim: 1, killer: 9, tick: 170),
+                Is.EquivalentTo(new[] { 11 }));
+            tracker.ClearVictim(victim: 3);
         }
     }
 }

@@ -47,7 +47,11 @@ namespace BuyucuArena.Elements
         }
     }
 
-    /// <summary>Tracks zone ownership, upgrades, planar queries, and timed pulses.</summary>
+    /// <summary>
+    /// Tracks zone ownership, upgrades, planar queries, and timed pulses.
+    /// Queries use the current tick last supplied to Add, Upgrade, or Tick, in chronological order.
+    /// Call Tick each simulation tick to emit pulses and collect expired zone ids.
+    /// </summary>
     public sealed class ZoneSet
     {
         private struct Entry
@@ -61,6 +65,7 @@ namespace BuyucuArena.Elements
         private readonly ZoneRule[] _rules;
         private readonly List<Entry> _zones = new List<Entry>();
         private int _nextId = 1;
+        private uint _currentTick;
 
         public ZoneSet(IReadOnlyList<ZoneRule> rules)
         {
@@ -68,12 +73,23 @@ namespace BuyucuArena.Elements
                 throw new ArgumentNullException(nameof(rules));
             _rules = new ZoneRule[rules.Count];
             for (int i = 0; i < rules.Count; i++)
+            {
+                var rule = rules[i];
+                if (rule.Kind == 0 || rule.DurationTicks == 0 ||
+                    !IsFinite(rule.Radius) || rule.Radius <= 0f ||
+                    (rule.AppliesStatus != StatusKind.None && !IsSingleStatus(rule.AppliesStatus)))
+                    throw new ArgumentException("Zone rules require nonzero kinds, positive duration and finite positive radius, and a single flag applied status or None.", nameof(rules));
+                for (int j = 0; j < i; j++)
+                    if (_rules[j].Kind == rule.Kind)
+                        throw new ArgumentException("Zone rule kinds must be unique.", nameof(rules));
                 _rules[i] = rules[i];
+            }
         }
 
         // Invalid or unknown kinds return -1 and leave the set unchanged.
         public int Add(byte kind, Vector3 center, int ownerClientId, uint tick)
         {
+            _currentTick = tick;
             if (!TryRule(kind, out var rule) || !IsFinite(center.x) ||
                 !IsFinite(center.y) || !IsFinite(center.z) || _nextId == int.MaxValue)
                 return -1;
@@ -94,7 +110,7 @@ namespace BuyucuArena.Elements
             for (int i = _zones.Count - 1; i >= 0; i--)
             {
                 var state = _zones[i].State;
-                if (state.Kind != kind)
+                if (state.Kind != kind || !IsLive(_zones[i]))
                     continue;
                 double x = (double)point.x - state.Center.x;
                 double z = (double)point.z - state.Center.z;
@@ -110,12 +126,13 @@ namespace BuyucuArena.Elements
 
         public void Upgrade(int zoneId, byte newKind, int newOwner, float radiusMultiplier, uint tick)
         {
+            _currentTick = tick;
             if (!TryRule(newKind, out var rule) || !IsFinite(radiusMultiplier) || radiusMultiplier <= 0f)
                 return;
             for (int i = 0; i < _zones.Count; i++)
             {
                 var state = _zones[i].State;
-                if (state.Id != zoneId)
+                if (state.Id != zoneId || !IsLive(_zones[i]))
                     continue;
                 float radius = state.Radius * radiusMultiplier;
                 if (!IsFinite(radius))
@@ -138,6 +155,7 @@ namespace BuyucuArena.Elements
                 throw new ArgumentNullException(nameof(pulsesOut));
             if (expiredOut == null)
                 throw new ArgumentNullException(nameof(expiredOut));
+            _currentTick = tick;
             for (int i = _zones.Count - 1; i >= 0; i--)
             {
                 var entry = _zones[i];
@@ -170,7 +188,7 @@ namespace BuyucuArena.Elements
         {
             for (int i = 0; i < _zones.Count; i++)
             {
-                if (_zones[i].State.Id != zoneId)
+                if (_zones[i].State.Id != zoneId || !IsLive(_zones[i]))
                     continue;
                 state = _zones[i].State;
                 return true;
@@ -196,5 +214,12 @@ namespace BuyucuArena.Elements
         }
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
+        private bool IsLive(Entry entry) =>
+            unchecked(_currentTick - entry.StartedAt) < entry.Rule.DurationTicks;
+
+        private static bool IsSingleStatus(StatusKind kind) => kind == StatusKind.Burning ||
+            kind == StatusKind.Wet || kind == StatusKind.Chilled ||
+            kind == StatusKind.Frozen || kind == StatusKind.Stunned;
     }
 }

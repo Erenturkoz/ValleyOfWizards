@@ -8,6 +8,120 @@ namespace BuyucuArena.Tests.Elements
 {
     public class StatusSetTests
     {
+        [TestCase(StatusKind.Stunned)]
+        [TestCase(StatusKind.Frozen)]
+        public void ActiveControlLock_RejectsAnyLockIncludingRefresh(StatusKind attempted)
+        {
+            var statuses = ElementTestRules.NewStatusSet();
+            Assert.That(statuses.TryApply(StatusKind.Frozen, 7, 0), Is.True);
+            Assert.That(statuses.TryApply(attempted, 9, 80), Is.False);
+            Assert.That(statuses.Active, Is.EqualTo(StatusKind.Frozen));
+            Assert.That(statuses.RemainingTicks(StatusKind.Frozen, 80), Is.EqualTo(10u));
+            Assert.That(statuses.ApplierOf(StatusKind.Frozen), Is.EqualTo(7));
+        }
+
+        [Test]
+        public void TwoAttackers_CannotRefreshOrChainControlLocks()
+        {
+            var statuses = ElementTestRules.NewStatusSet();
+            Assert.That(statuses.TryApply(StatusKind.Frozen, 7, 0), Is.True);
+            Assert.That(statuses.TryApply(StatusKind.Frozen, 9, 48), Is.False);
+            statuses.Tick(90, new List<PeriodicHit>());
+            Assert.That(statuses.IsControlLocked, Is.False);
+            Assert.That(statuses.TryApply(StatusKind.Stunned, 9, 120), Is.False);
+            Assert.That(statuses.TryApply(StatusKind.Stunned, 9, 150), Is.True);
+        }
+
+        [Test]
+        public void Refresh_Burning_PreservesPhaseAndCreditsLatestApplier()
+        {
+            var statuses = ElementTestRules.NewStatusSet();
+            var hits = new List<PeriodicHit>();
+            statuses.TryApply(StatusKind.Burning, 7, 0);
+            for (uint tick = 1; tick <= 230; tick++)
+            {
+                if (tick == 25 || tick == 50)
+                    Assert.That(statuses.TryApply(StatusKind.Burning, (int)tick, tick), Is.True);
+                hits.Clear();
+                statuses.Tick(tick, hits);
+                Assert.That(hits.Count, Is.EqualTo(tick % 30 == 0 ? 1 : 0), $"Tick {tick}");
+                if (hits.Count > 0)
+                    Assert.That(hits[0].ApplierClientId, Is.EqualTo(tick < 50 ? 25 : 50));
+            }
+            Assert.That(statuses.Has(StatusKind.Burning), Is.False);
+        }
+
+        [Test]
+        public void ReapplyExpiredBurning_StartsFreshPeriodicPhase()
+        {
+            var statuses = ElementTestRules.NewStatusSet();
+            var hits = new List<PeriodicHit>();
+            statuses.TryApply(StatusKind.Burning, 7, 0);
+            statuses.TryApply(StatusKind.Burning, 9, 200);
+            statuses.Tick(229, hits);
+            Assert.That(hits, Is.Empty);
+            statuses.Tick(230, hits);
+            Assert.That(hits.Count, Is.EqualTo(1));
+            Assert.That(hits[0].ApplierClientId, Is.EqualTo(9));
+        }
+
+        [Test]
+        public void HidingExpiredBurning_DoesNotDiscardFinalDueHit()
+        {
+            var statuses = ElementTestRules.NewStatusSet();
+            var hits = new List<PeriodicHit>();
+            statuses.TryApply(StatusKind.Burning, 7, 0);
+            statuses.Tick(179, hits);
+            hits.Clear();
+            statuses.Remove(StatusKind.None, 180);
+            Assert.That(statuses.Has(StatusKind.Burning), Is.False);
+            statuses.Tick(180, hits);
+            Assert.That(hits.Count, Is.EqualTo(1));
+            Assert.That(hits[0].ApplierClientId, Is.EqualTo(7));
+        }
+
+        [Test]
+        public void Queries_HideExpiredStateAtLatestObservedTick_WithoutApplying()
+        {
+            var statuses = ElementTestRules.NewStatusSet();
+            statuses.TryApply(StatusKind.Wet, 7, 0);
+            statuses.Tick(299, new List<PeriodicHit>());
+            Assert.That(statuses.Has(StatusKind.Wet), Is.True);
+            statuses.Remove(StatusKind.None, 300);
+            Assert.That(statuses.Has(StatusKind.Wet), Is.False);
+            Assert.That(statuses.Active, Is.EqualTo(StatusKind.None));
+            Assert.That(statuses.ApplierOf(StatusKind.Wet), Is.EqualTo(HitInfo.NoAttacker));
+            Assert.That(statuses.RemainingTicks(StatusKind.Wet, 300), Is.Zero);
+        }
+
+        [Test]
+        public void Queries_HideExpiredLockAndSlow_BeforeTickProcessesExpiry()
+        {
+            var statuses = ElementTestRules.NewStatusSet();
+            statuses.TryApply(StatusKind.Frozen, 7, 0);
+            statuses.TryApply(StatusKind.Chilled, 7, 0);
+            statuses.TryApply(StatusKind.Wet, 9, 180);
+            Assert.That(statuses.IsControlLocked, Is.False);
+            Assert.That(statuses.MoveMultiplier, Is.EqualTo(1f));
+            Assert.That(statuses.Active, Is.EqualTo(StatusKind.Wet));
+        }
+
+        [Test]
+        public void Constructor_RejectsDuplicateKinds()
+        {
+            var rule = ElementTestRules.StatusRules()[0];
+            Assert.Throws<System.ArgumentException>(() => new StatusSet(new[] { rule, rule }, 60));
+        }
+
+        [TestCase(StatusKind.Wet, 0u)]
+        [TestCase(StatusKind.Burning | StatusKind.Wet, 300u)]
+        [TestCase(StatusKind.None, 300u)]
+        public void Constructor_RejectsInvalidRules(StatusKind kind, uint duration)
+        {
+            var rule = new StatusRule(kind, duration, 0, 0, 1f, false);
+            Assert.Throws<System.ArgumentException>(() => new StatusSet(new[] { rule }, 60));
+        }
+
         [Test]
         public void TryApply_SetsActiveAndApplier()
         {

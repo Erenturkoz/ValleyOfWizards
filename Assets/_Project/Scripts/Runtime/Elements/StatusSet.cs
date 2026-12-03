@@ -19,7 +19,11 @@ namespace BuyucuArena.Elements
         }
     }
 
-    /// <summary>Tracks refreshed statuses, periodic damage, and control immunity.</summary>
+    /// <summary>
+    /// Tracks refreshed statuses, periodic damage, and control immunity without per-tick allocations.
+    /// Queries without a tick use the current tick last supplied to TryApply, Remove, or Tick.
+    /// Supply ticks in chronological order; call Tick each simulation tick to emit periodic hits.
+    /// </summary>
     public sealed class StatusSet
     {
         private struct Entry
@@ -28,6 +32,7 @@ namespace BuyucuArena.Elements
             public bool Active;
             public int Applier;
             public uint StartedAt;
+            public uint RefreshedAt;
             public uint EmittedPeriods;
         }
 
@@ -35,6 +40,7 @@ namespace BuyucuArena.Elements
         private readonly uint _controlImmunityTicks;
         private bool _hasImmunity;
         private uint _immunityStartedAt;
+        private uint _currentTick;
 
         public StatusSet(IReadOnlyList<StatusRule> rules, uint controlImmunityTicks)
         {
@@ -45,9 +51,11 @@ namespace BuyucuArena.Elements
             {
                 var rule = rules[i];
                 int index = IndexOf(rule.Kind);
-                if (index >= 0 && rule.DurationTicks > 0 &&
-                    rule.MoveMultiplier >= 0f && !float.IsInfinity(rule.MoveMultiplier))
-                    _entries[index].Rule = rule;
+                if (index < 0 || rule.DurationTicks == 0 ||
+                    !(rule.MoveMultiplier >= 0f) || float.IsInfinity(rule.MoveMultiplier) ||
+                    _entries[index].Rule.DurationTicks != 0)
+                    throw new ArgumentException("Status rules require unique single flag kinds, positive durations, and finite nonnegative movement multipliers.", nameof(rules));
+                _entries[index].Rule = rule;
             }
         }
 
@@ -57,20 +65,21 @@ namespace BuyucuArena.Elements
             {
                 StatusKind active = StatusKind.None;
                 for (int i = 0; i < _entries.Length; i++)
-                    if (_entries[i].Active)
+                    if (IsLive(_entries[i]))
                         active |= _entries[i].Rule.Kind;
                 return active;
             }
         }
 
-        public bool Has(StatusKind kind) => kind != StatusKind.None && (Active & kind) == kind;
+        /// <summary>Checks a single flag status kind at the current tick; invalid kinds return false.</summary>
+        public bool Has(StatusKind kind) => IndexOf(kind) >= 0 && (Active & kind) == kind;
 
         public bool IsControlLocked
         {
             get
             {
                 for (int i = 0; i < _entries.Length; i++)
-                    if (_entries[i].Active && _entries[i].Rule.LocksControl)
+                    if (IsLive(_entries[i]) && _entries[i].Rule.LocksControl)
                         return true;
                 return false;
             }
@@ -82,14 +91,16 @@ namespace BuyucuArena.Elements
             {
                 float multiplier = 1f;
                 for (int i = 0; i < _entries.Length; i++)
-                    if (_entries[i].Active)
+                    if (IsLive(_entries[i]))
                         multiplier = Math.Min(multiplier, _entries[i].Rule.MoveMultiplier);
                 return multiplier;
             }
         }
 
+        /// <summary>Applies a single flag status kind. Active locks and immunity reject any new lock.</summary>
         public bool TryApply(StatusKind kind, int applierClientId, uint tick)
         {
+            _currentTick = tick;
             int index = IndexOf(kind);
             if (index < 0 || _entries[index].Rule.DurationTicks == 0)
                 return false;
@@ -99,49 +110,59 @@ namespace BuyucuArena.Elements
             {
                 var entry = _entries[i];
                 if (entry.Active && entry.Rule.LocksControl &&
-                    unchecked(tick - entry.StartedAt) >= entry.Rule.DurationTicks)
-                    End(i, unchecked(entry.StartedAt + entry.Rule.DurationTicks));
+                    !IsLive(entry))
+                    End(i, unchecked(entry.RefreshedAt + entry.Rule.DurationTicks));
             }
 
             var rule = _entries[index].Rule;
-            if (rule.LocksControl && _hasImmunity &&
-                unchecked(tick - _immunityStartedAt) < _controlImmunityTicks)
+            if (rule.LocksControl && (IsControlLocked || (_hasImmunity &&
+                unchecked(tick - _immunityStartedAt) < _controlImmunityTicks)))
                 return false;
 
-            _entries[index] = new Entry
+            var applied = _entries[index];
+            if (!IsLive(applied))
             {
-                Rule = rule, Active = true, Applier = applierClientId, StartedAt = tick
-            };
+                applied.StartedAt = tick;
+                applied.EmittedPeriods = 0;
+            }
+            applied.Active = true;
+            applied.Applier = applierClientId;
+            applied.RefreshedAt = tick;
+            _entries[index] = applied;
             return true;
         }
 
+        /// <summary>Removes a single flag or combined status flags, and advances the current tick.</summary>
         public void Remove(StatusKind kind, uint tick)
         {
+            _currentTick = tick;
             for (int i = 0; i < _entries.Length; i++)
             {
                 var entry = _entries[i];
                 if (!entry.Active || (entry.Rule.Kind & kind) == 0)
                     continue;
-                uint endedAt = unchecked(tick - entry.StartedAt) >= entry.Rule.DurationTicks
-                    ? unchecked(entry.StartedAt + entry.Rule.DurationTicks) : tick;
+                uint endedAt = !IsLive(entry)
+                    ? unchecked(entry.RefreshedAt + entry.Rule.DurationTicks) : tick;
                 End(i, endedAt);
             }
         }
 
+        /// <summary>Returns the applier of a single flag status kind, or NoAttacker when absent.</summary>
         public int ApplierOf(StatusKind kind)
         {
             int index = IndexOf(kind);
-            return index >= 0 && _entries[index].Active
+            return index >= 0 && IsLive(_entries[index])
                 ? _entries[index].Applier : HitInfo.NoAttacker;
         }
 
+        /// <summary>Returns the remaining duration of a single flag status kind at the queried tick.</summary>
         public uint RemainingTicks(StatusKind kind, uint tick)
         {
             int index = IndexOf(kind);
             if (index < 0 || !_entries[index].Active)
                 return 0;
             var entry = _entries[index];
-            uint elapsed = unchecked(tick - entry.StartedAt);
+            uint elapsed = unchecked(tick - entry.RefreshedAt);
             return elapsed >= entry.Rule.DurationTicks ? 0 : entry.Rule.DurationTicks - elapsed;
         }
 
@@ -150,13 +171,15 @@ namespace BuyucuArena.Elements
         {
             if (hitsOut == null)
                 throw new ArgumentNullException(nameof(hitsOut));
+            _currentTick = tick;
             for (int i = 0; i < _entries.Length; i++)
             {
                 var entry = _entries[i];
                 if (!entry.Active)
                     continue;
-                uint elapsed = unchecked(tick - entry.StartedAt);
-                uint bounded = Math.Min(elapsed, entry.Rule.DurationTicks);
+                uint elapsed = unchecked(tick - entry.RefreshedAt);
+                uint end = unchecked(entry.RefreshedAt + entry.Rule.DurationTicks);
+                uint bounded = unchecked((elapsed >= entry.Rule.DurationTicks ? end : tick) - entry.StartedAt);
                 if (entry.Rule.PeriodTicks > 0 && entry.Rule.PeriodicDamage > 0)
                 {
                     uint due = bounded / entry.Rule.PeriodTicks;
@@ -170,9 +193,12 @@ namespace BuyucuArena.Elements
                 _entries[i] = entry;
                 // Emit the final due hit before removing a status at its end tick.
                 if (elapsed >= entry.Rule.DurationTicks)
-                    End(i, unchecked(entry.StartedAt + entry.Rule.DurationTicks));
+                    End(i, end);
             }
         }
+
+        private bool IsLive(Entry entry) => entry.Active &&
+            unchecked(_currentTick - entry.RefreshedAt) < entry.Rule.DurationTicks;
 
         private void End(int index, uint tick)
         {

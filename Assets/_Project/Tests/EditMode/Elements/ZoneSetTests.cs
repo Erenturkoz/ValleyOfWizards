@@ -55,6 +55,9 @@ namespace BuyucuArena.Tests.Elements
             pulses.Clear();
             expired.Clear();
             zones.Tick(240, pulses, expired);
+            Assert.That(pulses.Count, Is.EqualTo(1), "Eighth pulse at tick 240");
+            Assert.That(pulses[0].ZoneId, Is.EqualTo(id));
+            Assert.That(pulses[0].Damage, Is.EqualTo(3));
             Assert.That(expired, Is.EqualTo(new[] { id }));
             Assert.That(zones.TryGet(id, out _), Is.False);
             Assert.That(zones.TryFindAt(center, 1, out _), Is.False);
@@ -63,6 +66,62 @@ namespace BuyucuArena.Tests.Elements
             zones.Tick(270, pulses, expired);
             Assert.That(pulses, Is.Empty);
             Assert.That(expired, Is.Empty);
+        }
+
+        [Test]
+        public void Upgrade_StartsFreshPulsePhaseAtUpgradeTick()
+        {
+            var zones = new ZoneSet(ElementTestRules.ZoneRules());
+            int id = zones.Add(1, Vector3.zero, 7, 0);
+            var pulses = new List<ZonePulse>();
+            var expired = new List<int>();
+            zones.Tick(100, pulses, expired);
+            pulses.Clear();
+            zones.Upgrade(id, 2, 9, 1.5f, 100);
+            for (uint tick = 100; tick < 130; tick++)
+                zones.Tick(tick, pulses, expired);
+            Assert.That(pulses, Is.Empty);
+            zones.Tick(130, pulses, expired);
+            Assert.That(pulses.Count, Is.EqualTo(1));
+            Assert.That(pulses[0].Owner, Is.EqualTo(9));
+            Assert.That(pulses[0].Damage, Is.EqualTo(6));
+        }
+
+        [Test]
+        public void TryFindAt_HidesExpiredZoneBeforeTickProcessesExpiry()
+        {
+            var zones = new ZoneSet(ElementTestRules.ZoneRules());
+            zones.Add(1, Vector3.zero, 7, 0);
+            zones.Tick(239, new List<ZonePulse>(), new List<int>());
+            Assert.That(zones.TryFindAt(Vector3.zero, 1, out _), Is.True);
+            zones.Add(2, new Vector3(20f, 0f, 0f), 9, 240);
+            Assert.That(zones.TryFindAt(Vector3.zero, 1, out _), Is.False);
+        }
+
+        [Test]
+        public void Constructor_RejectsDuplicateKinds()
+        {
+            var rule = ElementTestRules.ZoneRules()[0];
+            Assert.Throws<System.ArgumentException>(() => new ZoneSet(new[] { rule, rule }));
+        }
+
+        [TestCase(3f, 0u)]
+        [TestCase(0f, 240u)]
+        [TestCase(-1f, 240u)]
+        [TestCase(float.NaN, 240u)]
+        [TestCase(float.PositiveInfinity, 240u)]
+        [TestCase(float.NegativeInfinity, 240u)]
+        public void Constructor_RejectsInvalidRules(float radius, uint duration)
+        {
+            var rule = new ZoneRule(1, radius, duration, 3, 30, StatusKind.Burning);
+            Assert.Throws<System.ArgumentException>(() => new ZoneSet(new[] { rule }));
+        }
+
+        [Test]
+        public void Constructor_RejectsCombinedAppliedStatusFlags()
+        {
+            var rule = new ZoneRule(1, 3f, 240, 3, 30, StatusKind.Burning | StatusKind.Wet);
+            Assert.Throws<System.ArgumentException>(() => new ZoneSet(new[] { rule }));
         }
 
         [Test]

@@ -41,7 +41,11 @@ namespace BuyucuArena.Combat
             return _assists;
         }
 
-        public void ClearVictim(int victim) => _victims.Remove(victim);
+        public void ClearVictim(int victim)
+        {
+            if (_victims.TryGetValue(victim, out var contributions))
+                contributions.Clear();
+        }
 
         private void Record(int victim, int clientId, uint tick)
         {
