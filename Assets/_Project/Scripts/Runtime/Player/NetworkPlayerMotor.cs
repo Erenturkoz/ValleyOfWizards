@@ -62,12 +62,15 @@ namespace BuyucuArena.Player
 
         private const float GroundedStickVelocity = -1f;
         private const float MaxFallSpeed = -40f;
+        // ~100 ms at 60 Hz: covers honest jitter between the client's and the server's tick clocks.
+        private const uint ServerDodgeToleranceTicks = 6;
 
         [SerializeField] private MovementSettings settings;
 
         private CharacterController _controller;
         private PlayerInputReader _input;
         private DodgeState _dodge;
+        private ServerDodgeGate _serverDodgeGate;
         private float _verticalVelocity;
         private MoveData _lastTickedMoveData;
 
@@ -81,7 +84,9 @@ namespace BuyucuArena.Player
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
-            _dodge = new DodgeState(settings.DodgeDuration, settings.DodgeCooldown, (float)TimeManager.TickDelta);
+            float tickDelta = (float)TimeManager.TickDelta;
+            _dodge = new DodgeState(settings.DodgeDuration, settings.DodgeCooldown, tickDelta);
+            _serverDodgeGate = new ServerDodgeGate(settings.DodgeCooldown, tickDelta, ServerDodgeToleranceTicks);
         }
 
         public override void OnStartClient()
@@ -116,9 +121,16 @@ namespace BuyucuArena.Player
             uint tick = data.GetTick();
             float delta = (float)TimeManager.TickDelta;
 
+            // The tick in a remote client's data is client-supplied, so the server also checks
+            // the cooldown against its own clock before trusting a dodge.
+            bool serverChecksDodge = IsServerStarted && !IsOwner && state.ContainsTicked();
+            if (data.Dodge && serverChecksDodge && !_serverDodgeGate.CanAccept(TimeManager.LocalTick))
+                data.Dodge = false;
+
             Vector3 planar = MovementMath.PlanarVelocity(data.Move, data.CameraYaw, settings.MoveSpeed);
-            if (data.Dodge)
-                _dodge.TryStart(planar.sqrMagnitude > 0f ? planar : transform.forward, tick);
+            bool dodgeStarted = data.Dodge && _dodge.TryStart(planar.sqrMagnitude > 0f ? planar : transform.forward, tick);
+            if (dodgeStarted && serverChecksDodge)
+                _serverDodgeGate.Record(TimeManager.LocalTick);
 
             Vector3 horizontal = _dodge.IsActive(tick) ? _dodge.DodgeVelocity(tick, settings.DodgeDistance) : planar;
             if (horizontal.sqrMagnitude > 0f)

@@ -29,9 +29,11 @@ namespace BuyucuArena.Steam
                 }
                 IsReady = SteamAPI.Init();
             }
-            catch (DllNotFoundException e)
+            catch (Exception e)
             {
-                Debug.LogWarning($"[Steam] steam_api64.dll could not be loaded: {e.Message}");
+                // DllNotFound, EntryPointNotFound, BadImageFormat (missing or mismatched steam_api64.dll)
+                // must not stop the game from starting in local mode.
+                Debug.LogWarning($"[Steam] Steam API could not be loaded: {e.GetType().Name}: {e.Message}");
                 IsReady = false;
             }
 

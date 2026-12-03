@@ -98,11 +98,12 @@ namespace BuyucuArena.Steam
 
         private void HandleLobbyEntered(LobbyEnter_t entered)
         {
-            // The host also receives this for its own lobby; it is already connected.
-            if (_networkManager.IsServerStarted)
-                return;
-
             var lobby = new CSteamID(entered.m_ulSteamIDLobby);
+
+            // The host also receives this for its own lobby. Check ownership rather than server state:
+            // Steam does not guarantee LobbyCreated_t (which starts the server) arrives first.
+            if (SteamMatchmaking.GetLobbyOwner(lobby) == SteamUser.GetSteamID())
+                return;
             if (entered.m_EChatRoomEnterResponse != (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess)
             {
                 OnError?.Invoke("Lobiye katılınamadı");

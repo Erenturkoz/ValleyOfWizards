@@ -49,6 +49,27 @@ namespace BuyucuArena.Tests.Movement
         }
 
         [Test]
+        public void NaNInput_ReturnsZero()
+        {
+            var v = MovementMath.PlanarVelocity(new Vector2(float.NaN, 1f), 0f, Speed);
+            Assert.That(v, Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
+        public void InfiniteInput_ReturnsZero()
+        {
+            var v = MovementMath.PlanarVelocity(new Vector2(0f, float.PositiveInfinity), 0f, Speed);
+            Assert.That(v, Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
+        public void NonFiniteYaw_ReturnsZero()
+        {
+            Assert.That(MovementMath.PlanarVelocity(new Vector2(0f, 1f), float.NaN, Speed), Is.EqualTo(Vector3.zero));
+            Assert.That(MovementMath.PlanarVelocity(new Vector2(0f, 1f), float.NegativeInfinity, Speed), Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
         public void NoInput_ReturnsZero()
         {
             Assert.That(MovementMath.PlanarVelocity(Vector2.zero, 45f, Speed), Is.EqualTo(Vector3.zero));
