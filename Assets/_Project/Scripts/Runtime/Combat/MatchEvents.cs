@@ -8,7 +8,7 @@ namespace BuyucuArena.Combat
     /// <summary>Scene-owned notifications which survive a player's despawn.</summary>
     public sealed class MatchEvents : NetworkBehaviour
     {
-        public static event Action<float> OnLocalDied;
+        public static event Action<float, int> OnLocalDied;
         public static event Action OnLocalEliminated;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -19,9 +19,9 @@ namespace BuyucuArena.Combat
         }
 
         [TargetRpc]
-        public void RpcLocalDied(NetworkConnection conn, float respawnSeconds, bool eliminated)
+        public void RpcLocalDied(NetworkConnection conn, float respawnSeconds, bool eliminated, int remainingStocks)
         {
-            OnLocalDied?.Invoke(respawnSeconds);
+            OnLocalDied?.Invoke(respawnSeconds, remainingStocks);
             if (eliminated)
             {
                 Debug.Log("Elendin");

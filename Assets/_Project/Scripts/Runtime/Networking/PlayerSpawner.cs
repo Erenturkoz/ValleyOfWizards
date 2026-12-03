@@ -113,20 +113,23 @@ namespace BuyucuArena.Networking
             _players.Remove(connection);
             _roster.RecordKill(hit.AttackerClientId, connection.ClientId);
             bool eliminated = _roster.LoseStock(connection.ClientId);
-            victim.Stocks.Value = _roster.StocksOf(connection.ClientId);
+            int remainingStocks = _roster.StocksOf(connection.ClientId);
+            victim.Stocks.Value = remainingStocks;
             float delay = Mathf.Max(0f, combatSettings.RespawnSeconds);
             _networkManager.ServerManager.Despawn(victim.NetworkObject);
             if (!connection.IsActive)
                 return;
-            matchEvents.RpcLocalDied(connection, eliminated ? 0f : delay, eliminated);
+            // Schedule the next life before notification code can fail.
             if (!eliminated)
                 _respawns.Add(connection, StartCoroutine(RespawnAfter(connection, delay)));
+            // The despawned player's final SyncVar writes may never reach the owner.
+            matchEvents.RpcLocalDied(connection, eliminated ? 0f : delay, eliminated, remainingStocks);
         }
 
         private IEnumerator RespawnAfter(NetworkConnection connection, float delay)
         {
             // Always yield, even with a zero delay, before removing the pending entry.
-            yield return new WaitForSeconds(delay);
+            yield return new WaitForSecondsRealtime(delay);
             _respawns.Remove(connection);
             SpawnPlayer(connection);
         }

@@ -14,7 +14,7 @@ namespace BuyucuArena.Dev
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Initialize()
         {
-            var go = new GameObject("DevCheats") { hideFlags = HideFlags.DontSave };
+            var go = new GameObject("DevCheats") { hideFlags = HideFlags.HideInHierarchy };
             DontDestroyOnLoad(go);
             go.AddComponent<DevCheats>();
         }
