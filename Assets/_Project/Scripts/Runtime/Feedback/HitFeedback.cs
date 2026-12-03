@@ -12,6 +12,8 @@ namespace BuyucuArena.Feedback
     /// (victim) player and, only on the victim's and the attacker's screens, plays a camera shake
     /// scaled by damage (lighter for the attacker), a white flash and a short visual hit-stop of
     /// the victim's model. Spectators see nothing extra. Nothing here affects gameplay.
+    /// Reaction hits (<see cref="HitInfo.ReactionId"/> != 0) feel like combo finishers: a stronger
+    /// shake and a longer hit-stop. Periodic hits (burning, zones) only get a light flash.
     /// </summary>
     [RequireComponent(typeof(PlayerCombat))]
     public sealed class HitFeedback : MonoBehaviour
@@ -34,6 +36,18 @@ namespace BuyucuArena.Feedback
         [SerializeField, Min(0f)] private float flashSeconds = 0.08f;
         [SerializeField, Min(0f)] private float hitStopSeconds = 0.06f;
         [SerializeField, Min(0f)] private float killHitStopSeconds = 0.12f;
+
+        [Header("Reaction (combo finisher)")]
+        [SerializeField, Min(1f)] private float reactionShakeMultiplier = 1.8f;
+        [Tooltip("Reactions always shake at least this much, even with little damage (Freeze has none).")]
+        [SerializeField, Min(0f)] private float reactionMinShake = 0.2f;
+        [SerializeField, Range(0f, 1f)] private float reactionAttackerShakeScale = 0.75f;
+        [SerializeField, Min(0f)] private float reactionMaxShake = 0.6f;
+        [SerializeField, Min(0f)] private float reactionHitStopSeconds = 0.1f;
+        [SerializeField, Min(0f)] private float reactionFlashSeconds = 0.1f;
+
+        [Header("Periodic (burning, ground zones)")]
+        [SerializeField, Min(0f)] private float periodicFlashSeconds = 0.04f;
 
         private void Awake()
         {
@@ -68,11 +82,28 @@ namespace BuyucuArena.Feedback
                 return;
 
             bool killed = result == DamageResult.Killed;
+            bool reaction = hit.ReactionId != 0;
+
+            // Periodic ticks: no shake and no freeze, only a light flash (a kill still leaves a stand-in).
+            if (hit.IsPeriodic)
+            {
+                if (killed)
+                    SpawnKillStandIn();
+                else if (damageFlash != null)
+                    damageFlash.Play(periodicFlashSeconds);
+                return;
+            }
 
             float shake = Mathf.Max(0, hit.Damage) * shakePerDamage;
+            float cap = maxShake;
+            if (reaction)
+            {
+                shake = Mathf.Max(shake * reactionShakeMultiplier, reactionMinShake);
+                cap = reactionMaxShake;
+            }
             if (killed) shake *= killShakeMultiplier;
-            if (isAttacker) shake *= attackerShakeScale;
-            Shake(Mathf.Min(shake, maxShake));
+            if (isAttacker) shake *= reaction ? reactionAttackerShakeScale : attackerShakeScale;
+            Shake(Mathf.Min(shake, cap));
 
             if (killed)
             {
@@ -83,9 +114,9 @@ namespace BuyucuArena.Feedback
             }
 
             if (damageFlash != null)
-                damageFlash.Play(flashSeconds);
+                damageFlash.Play(reaction ? reactionFlashSeconds : flashSeconds);
             if (hitStop != null)
-                hitStop.Play(hitStopSeconds);
+                hitStop.Play(reaction ? reactionHitStopSeconds : hitStopSeconds);
         }
 
         /// <summary>

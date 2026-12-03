@@ -18,8 +18,9 @@ namespace BuyucuArena.Editor
     /// - <see cref="ConfigurePlayer"/> / <see cref="ConfigureCamera"/> are called by the player prefab and
     ///   scene builders to add local hit feedback (flash, hit-stop, camera impulse).
     /// Menu: Buyucu Arena → Build Feedback Assets.
+    /// Element visuals (statuses, zones, reactions, the newer spells) live in ElementVisualsBuilder.cs.
     /// </summary>
-    public static class FeedbackAssetBuilder
+    public static partial class FeedbackAssetBuilder
     {
         public const string EffectsFolder = "Assets/_Project/Effects";
         private const string MaterialsFolder = EffectsFolder + "/Materials";
@@ -102,6 +103,8 @@ namespace BuyucuArena.Editor
             blastDef.TelegraphVisual = telegraphPrefab;
             EditorUtility.SetDirty(blastDef);
 
+            BuildElementVisuals(additive, smoke, trail, shockwave, softDot, telegraphTex);
+
             AssetDatabase.SaveAssets();
             Debug.Log("[FeedbackAssetBuilder] Effect prefabs built and assigned to spell definitions.");
         }
@@ -175,6 +178,8 @@ namespace BuyucuArena.Editor
             SetField(feedback, "damageFlash", p => p.objectReferenceValue = flash);
             SetField(feedback, "hitStop", p => p.objectReferenceValue = hitStop);
             SetField(feedback, "modelPivot", p => p.objectReferenceValue = model);
+
+            ConfigureStatusVisuals(playerRoot, graphics, renderers);
         }
 
         /// <summary>Adds an impulse listener so the local camera reacts to hit shakes.</summary>
