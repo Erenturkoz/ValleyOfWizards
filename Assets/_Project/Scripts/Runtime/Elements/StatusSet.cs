@@ -41,6 +41,7 @@ namespace BuyucuArena.Elements
         private bool _hasImmunity;
         private uint _immunityStartedAt;
         private uint _currentTick;
+        private bool _hasTick;
 
         public StatusSet(IReadOnlyList<StatusRule> rules, uint controlImmunityTicks)
         {
@@ -100,7 +101,7 @@ namespace BuyucuArena.Elements
         /// <summary>Applies a single flag status kind. Active locks and immunity reject any new lock.</summary>
         public bool TryApply(StatusKind kind, int applierClientId, uint tick)
         {
-            _currentTick = tick;
+            tick = Advance(tick);
             int index = IndexOf(kind);
             if (index < 0 || _entries[index].Rule.DurationTicks == 0)
                 return false;
@@ -135,7 +136,7 @@ namespace BuyucuArena.Elements
         /// <summary>Removes a single flag or combined status flags, and advances the current tick.</summary>
         public void Remove(StatusKind kind, uint tick)
         {
-            _currentTick = tick;
+            tick = Advance(tick);
             for (int i = 0; i < _entries.Length; i++)
             {
                 var entry = _entries[i];
@@ -171,7 +172,7 @@ namespace BuyucuArena.Elements
         {
             if (hitsOut == null)
                 throw new ArgumentNullException(nameof(hitsOut));
-            _currentTick = tick;
+            tick = Advance(tick);
             for (int i = 0; i < _entries.Length; i++)
             {
                 var entry = _entries[i];
@@ -195,6 +196,18 @@ namespace BuyucuArena.Elements
                 if (elapsed >= entry.Rule.DurationTicks)
                     End(i, end);
             }
+        }
+
+        // Time only moves forward: an older tick is clamped to the latest one seen, so a stray
+        // out-of-order caller cannot make live entries look expired (or bypass the lock guard).
+        private uint Advance(uint tick)
+        {
+            if (!_hasTick || unchecked((int)(tick - _currentTick)) > 0)
+            {
+                _currentTick = tick;
+                _hasTick = true;
+            }
+            return _currentTick;
         }
 
         private bool IsLive(Entry entry) => entry.Active &&

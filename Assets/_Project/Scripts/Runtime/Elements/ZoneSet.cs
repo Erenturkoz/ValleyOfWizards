@@ -66,6 +66,7 @@ namespace BuyucuArena.Elements
         private readonly List<Entry> _zones = new List<Entry>();
         private int _nextId = 1;
         private uint _currentTick;
+        private bool _hasTick;
 
         public ZoneSet(IReadOnlyList<ZoneRule> rules)
         {
@@ -89,7 +90,7 @@ namespace BuyucuArena.Elements
         // Invalid or unknown kinds return -1 and leave the set unchanged.
         public int Add(byte kind, Vector3 center, int ownerClientId, uint tick)
         {
-            _currentTick = tick;
+            tick = Advance(tick);
             if (!TryRule(kind, out var rule) || !IsFinite(center.x) ||
                 !IsFinite(center.y) || !IsFinite(center.z) || _nextId == int.MaxValue)
                 return -1;
@@ -126,7 +127,7 @@ namespace BuyucuArena.Elements
 
         public void Upgrade(int zoneId, byte newKind, int newOwner, float radiusMultiplier, uint tick)
         {
-            _currentTick = tick;
+            tick = Advance(tick);
             if (!TryRule(newKind, out var rule) || !IsFinite(radiusMultiplier) || radiusMultiplier <= 0f)
                 return;
             for (int i = 0; i < _zones.Count; i++)
@@ -155,7 +156,7 @@ namespace BuyucuArena.Elements
                 throw new ArgumentNullException(nameof(pulsesOut));
             if (expiredOut == null)
                 throw new ArgumentNullException(nameof(expiredOut));
-            _currentTick = tick;
+            tick = Advance(tick);
             for (int i = _zones.Count - 1; i >= 0; i--)
             {
                 var entry = _zones[i];
@@ -214,6 +215,18 @@ namespace BuyucuArena.Elements
         }
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
+        // Time only moves forward: an older tick is clamped to the latest one seen, so a stray
+        // out-of-order caller cannot make live entries look expired (or bypass the lock guard).
+        private uint Advance(uint tick)
+        {
+            if (!_hasTick || unchecked((int)(tick - _currentTick)) > 0)
+            {
+                _currentTick = tick;
+                _hasTick = true;
+            }
+            return _currentTick;
+        }
 
         private bool IsLive(Entry entry) =>
             unchecked(_currentTick - entry.StartedAt) < entry.Rule.DurationTicks;

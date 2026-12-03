@@ -44,9 +44,9 @@ namespace BuyucuArena.Elements
                 if (definition == null)
                     continue;
                 statusRules.Add(new StatusRule(definition.Kind,
-                    (uint)TickMath.SecondsToTicks(definition.DurationSeconds, tickDelta),
+                    Ticks(definition.DurationSeconds, tickDelta, definition),
                     definition.PeriodicDamage,
-                    (uint)TickMath.SecondsToTicks(definition.PeriodSeconds, tickDelta),
+                    Ticks(definition.PeriodSeconds, tickDelta, definition),
                     definition.MoveMultiplier, definition.LocksControl));
             }
 
@@ -55,6 +55,9 @@ namespace BuyucuArena.Elements
             {
                 if (definition == null)
                     continue;
+                for (int i = 0; i < reactionRules.Count; i++)
+                    if (reactionRules[i].Id == definition.Id)
+                        throw new InvalidOperationException($"Duplicate reaction id {definition.Id} in {name} ({definition.name}).");
                 reactionRules.Add(new ReactionRule(definition.Id, definition.Target,
                     definition.RequiredStatus, definition.RequiredZoneKind,
                     definition.TriggerElement, definition.RequiredTags,
@@ -70,15 +73,22 @@ namespace BuyucuArena.Elements
                 if (definition == null)
                     continue;
                 zoneRules.Add(new ZoneRule(definition.Kind, definition.Radius,
-                    (uint)TickMath.SecondsToTicks(definition.DurationSeconds, tickDelta),
+                    Ticks(definition.DurationSeconds, tickDelta, definition),
                     definition.DamagePerHit,
-                    (uint)TickMath.SecondsToTicks(definition.PeriodSeconds, tickDelta),
+                    Ticks(definition.PeriodSeconds, tickDelta, definition),
                     definition.AppliesStatus));
             }
 
             StatusRules = statusRules.AsReadOnly();
             ReactionRules = reactionRules.AsReadOnly();
             ZoneRules = zoneRules.AsReadOnly();
+        }
+
+        private static uint Ticks(float seconds, float tickDelta, UnityEngine.Object owner)
+        {
+            if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0f)
+                throw new InvalidOperationException($"{owner.name}: duration must be a finite, non-negative number of seconds (got {seconds}).");
+            return (uint)TickMath.SecondsToTicks(seconds, tickDelta);
         }
 
         public bool TryGetStatus(StatusKind kind, out StatusDefinition definition)

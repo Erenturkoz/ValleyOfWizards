@@ -230,6 +230,17 @@ namespace BuyucuArena.Tests.Elements
             Assert.That(statuses.TryApply(StatusKind.Stunned, 9, 70), Is.True);
             Assert.That(statuses.IsControlLocked, Is.True);
         }
+
+        [Test]
+        public void OlderTick_IsClampedToLatest_LockGuardStillHolds()
+        {
+            var statuses = ElementTestRules.NewStatusSet();
+            Assert.That(statuses.TryApply(StatusKind.Frozen, 7, 100), Is.True);
+            Assert.That(statuses.TryApply(StatusKind.Stunned, 9, 99), Is.False);
+            Assert.That(statuses.IsControlLocked, Is.True);
+            statuses.Tick(99, new List<PeriodicHit>());
+            Assert.That(statuses.Has(StatusKind.Frozen), Is.True);
+        }
     }
 
     internal static class ElementTestRules
