@@ -1,7 +1,11 @@
 {
     "name": "BuyucuArena.Runtime",
     "rootNamespace": "BuyucuArena",
-    "references": [],
+    "references": [
+        "FishNet.Runtime",
+        "Unity.InputSystem",
+        "Unity.Cinemachine"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

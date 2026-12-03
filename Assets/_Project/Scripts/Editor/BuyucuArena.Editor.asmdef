@@ -1,0 +1,19 @@
+{
+    "name": "BuyucuArena.Editor",
+    "rootNamespace": "BuyucuArena.Editor",
+    "references": [
+        "BuyucuArena.Runtime",
+        "FishNet.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

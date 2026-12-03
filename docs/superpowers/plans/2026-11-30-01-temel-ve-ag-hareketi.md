@@ -43,7 +43,7 @@ Her plan bir önceki bittikten sonra, o anki koda bakılarak yazılır.
 
 ---
 
-### Görev 1: Proje kurulumu, sürüm kontrolü ve test altyapısı
+### Task 1: Proje kurulumu, sürüm kontrolü ve test altyapısı
 
 Bu görevin bir kısmını kullanıcı Unity arayüzünde elle yapar. Claude her adımda hangi menüye tıklanacağını söyler.
 
@@ -77,7 +77,7 @@ Bu görevin bir kısmını kullanıcı Unity arayüzünde elle yapar. Claude her
 
 ---
 
-### Görev 2: Ağ paketleri ve bağlantı sahnesi
+### Task 2: Ağ paketleri ve bağlantı sahnesi
 
 **Dosyalar:**
 - Değiştir: `Packages/manifest.json`. Eklenecekler: `com.unity.inputsystem`, `com.unity.cinemachine` (3.x), `com.unity.multiplayer.playmode`, Fish-Networking (Asset Store'dan ücretsiz, ya da `https://github.com/FirstGearGames/FishNet.git?path=Assets/FishNet` git URL'si; kurulan sürüm README'ye yazılır).
@@ -99,7 +99,7 @@ Bu görevin bir kısmını kullanıcı Unity arayüzünde elle yapar. Claude her
 
 ---
 
-### Görev 3: Hareket ve dodge mantığı (saf C#, testli)
+### Task 3: Hareket ve dodge mantığı (saf C#, testli)
 
 **Dosyalar:**
 - Oluştur: `Assets/_Project/Scripts/Runtime/Movement/MovementSettings.cs` (ScriptableObject)
@@ -156,7 +156,7 @@ Bu görevin bir kısmını kullanıcı Unity arayüzünde elle yapar. Claude her
 
 ---
 
-### Görev 4: Ağda tahminli oyuncu hareketi ve kamera
+### Task 4: Ağda tahminli oyuncu hareketi ve kamera
 
 **Dosyalar:**
 - Oluştur: `Assets/_Project/Input/PlayerControls.inputactions` (Move: WASD, Look: fare, Dodge: Space ve Shift)
@@ -196,7 +196,7 @@ Bu görevin bir kısmını kullanıcı Unity arayüzünde elle yapar. Claude her
 
 ---
 
-### Görev 5: Steam ile arkadaşlarla bağlantı
+### Task 5: Steam ile arkadaşlarla bağlantı
 
 **Dosyalar:**
 - Değiştir: `Packages/manifest.json`. Eklenecek: Steamworks.NET (`https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net`)

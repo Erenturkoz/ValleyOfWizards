@@ -1,0 +1,92 @@
+using System.Linq;
+using BuyucuArena.Networking;
+using FishNet.Managing;
+using FishNet.Transporting.Tugboat;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace BuyucuArena.Editor
+{
+    /// <summary>
+    /// Builds the development arena scene from code so it can be regenerated at any time.
+    /// Menu: Buyucu Arena → Build Arena_Dev Scene. Batch: -executeMethod BuyucuArena.Editor.ArenaDevSceneBuilder.Build
+    /// </summary>
+    public static class ArenaDevSceneBuilder
+    {
+        public const string ScenePath = "Assets/_Project/Scenes/Arena_Dev.unity";
+        private const float ArenaHalfSize = 20f;
+
+        [MenuItem("Buyucu Arena/Build Arena_Dev Scene")]
+        public static void Build()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
+            CreateGround();
+            CreateObstacles();
+            CreateSpawnPoints();
+            CreateNetworkManager();
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddSceneToBuildSettingsFirst(ScenePath);
+            Debug.Log($"[ArenaDevSceneBuilder] Saved {ScenePath}");
+        }
+
+        private static void CreateGround()
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "Ground";
+            ground.transform.localScale = new Vector3(ArenaHalfSize / 5f, 1f, ArenaHalfSize / 5f);
+        }
+
+        private static void CreateObstacles()
+        {
+            var parent = new GameObject("Obstacles").transform;
+            Vector3[] positions =
+            {
+                new(6f, 1f, 6f), new(-6f, 1f, 6f), new(6f, 1f, -6f), new(-6f, 1f, -6f), new(0f, 1.5f, 0f),
+            };
+            foreach (var position in positions)
+            {
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.name = "Obstacle";
+                cube.transform.SetParent(parent);
+                cube.transform.position = position;
+                cube.transform.localScale = new Vector3(2f, position.y * 2f, 2f);
+            }
+        }
+
+        private static void CreateSpawnPoints()
+        {
+            var parent = new GameObject("SpawnPoints").transform;
+            const float distance = ArenaHalfSize * 0.75f;
+            Vector3[] positions =
+            {
+                new(distance, 0f, 0f), new(-distance, 0f, 0f), new(0f, 0f, distance), new(0f, 0f, -distance),
+            };
+            for (int i = 0; i < positions.Length; i++)
+            {
+                var point = new GameObject($"SpawnPoint_{i + 1}").transform;
+                point.SetParent(parent);
+                point.position = positions[i];
+                point.LookAt(Vector3.zero);
+            }
+        }
+
+        private static void CreateNetworkManager()
+        {
+            var go = new GameObject("NetworkManager");
+            go.AddComponent<NetworkManager>();
+            go.AddComponent<Tugboat>();
+            go.AddComponent<ConnectionMenu>();
+            go.AddComponent<DisconnectHandler>();
+        }
+
+        private static void AddSceneToBuildSettingsFirst(string path)
+        {
+            var scenes = EditorBuildSettings.scenes.Where(s => s.path != path).ToList();
+            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+    }
+}
