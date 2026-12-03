@@ -1,0 +1,87 @@
+using BuyucuArena.Movement;
+using BuyucuArena.Player;
+using FishNet.Object;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BuyucuArena.Editor
+{
+    /// <summary>
+    /// Builds the placeholder player prefab (capsule + facing marker) and its movement settings asset.
+    /// Menu: Buyucu Arena → Build Player Prefab.
+    /// </summary>
+    public static class PlayerPrefabBuilder
+    {
+        public const string PrefabPath = "Assets/_Project/Prefabs/Player.prefab";
+        public const string SettingsPath = "Assets/_Project/Settings/MovementSettings.asset";
+        private const string InputActionsPath = "Assets/_Project/Input/PlayerControls.inputactions";
+
+        [MenuItem("Buyucu Arena/Build Player Prefab")]
+        public static GameObject Build()
+        {
+            var settings = LoadOrCreateSettings();
+            var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
+
+            var root = new GameObject("Player");
+            var controller = root.AddComponent<CharacterController>();
+            controller.height = 2f;
+            controller.radius = 0.4f;
+            controller.center = new Vector3(0f, 1f, 0f);
+
+            var graphics = new GameObject("Graphics").transform;
+            graphics.SetParent(root.transform, false);
+            CreateVisual(PrimitiveType.Capsule, "Body", graphics, new Vector3(0f, 1f, 0f), new Vector3(0.8f, 1f, 0.8f));
+            CreateVisual(PrimitiveType.Cube, "FacingMarker", graphics, new Vector3(0f, 1.5f, 0.45f), new Vector3(0.3f, 0.15f, 0.3f));
+
+            var cameraTarget = new GameObject("CameraTarget").transform;
+            cameraTarget.SetParent(graphics, false);
+            cameraTarget.localPosition = new Vector3(0f, 1.6f, 0f);
+
+            var networkObject = root.AddComponent<NetworkObject>();
+            var input = root.AddComponent<PlayerInputReader>();
+            var motor = root.AddComponent<NetworkPlayerMotor>();
+            var cameraBinder = root.AddComponent<PlayerCameraBinder>();
+
+            SetField(networkObject, "_enablePrediction", p => p.boolValue = true);
+            SetField(networkObject, "_graphicalObject", p => p.objectReferenceValue = graphics);
+            SetField(input, "actions", p => p.objectReferenceValue = actions);
+            SetField(motor, "settings", p => p.objectReferenceValue = settings);
+            SetField(cameraBinder, "cameraTarget", p => p.objectReferenceValue = cameraTarget);
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            Object.DestroyImmediate(root);
+            Debug.Log($"[PlayerPrefabBuilder] Saved {PrefabPath}");
+            return prefab;
+        }
+
+        private static MovementSettings LoadOrCreateSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<MovementSettings>(SettingsPath);
+            if (settings != null)
+                return settings;
+            settings = ScriptableObject.CreateInstance<MovementSettings>();
+            AssetDatabase.CreateAsset(settings, SettingsPath);
+            return settings;
+        }
+
+        private static void CreateVisual(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale)
+        {
+            var visual = GameObject.CreatePrimitive(type);
+            visual.name = name;
+            Object.DestroyImmediate(visual.GetComponent<Collider>());
+            visual.transform.SetParent(parent, false);
+            visual.transform.localPosition = position;
+            visual.transform.localScale = scale;
+        }
+
+        private static void SetField(Object target, string fieldName, System.Action<SerializedProperty> assign)
+        {
+            var serialized = new SerializedObject(target);
+            var property = serialized.FindProperty(fieldName)
+                ?? throw new System.MissingFieldException(target.GetType().Name, fieldName);
+            assign(property);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}

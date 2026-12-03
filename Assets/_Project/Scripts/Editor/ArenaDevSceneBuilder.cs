@@ -1,6 +1,8 @@
 using System.Linq;
 using BuyucuArena.Networking;
 using FishNet.Managing;
+using FishNet.Object;
+using Unity.Cinemachine;
 using FishNet.Transporting.Tugboat;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -22,10 +24,13 @@ namespace BuyucuArena.Editor
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
+            var playerPrefab = PlayerPrefabBuilder.Build();
+
             CreateGround();
             CreateObstacles();
-            CreateSpawnPoints();
-            CreateNetworkManager();
+            var spawnPoints = CreateSpawnPoints();
+            CreateThirdPersonCamera();
+            CreateNetworkManager(playerPrefab.GetComponent<NetworkObject>(), spawnPoints);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuildSettingsFirst(ScenePath);
@@ -56,7 +61,7 @@ namespace BuyucuArena.Editor
             }
         }
 
-        private static void CreateSpawnPoints()
+        private static Transform[] CreateSpawnPoints()
         {
             var parent = new GameObject("SpawnPoints").transform;
             const float distance = ArenaHalfSize * 0.75f;
@@ -71,15 +76,38 @@ namespace BuyucuArena.Editor
                 point.position = positions[i];
                 point.LookAt(Vector3.zero);
             }
+            return parent.Cast<Transform>().ToArray();
         }
 
-        private static void CreateNetworkManager()
+        private static void CreateThirdPersonCamera()
+        {
+            Camera.main.gameObject.AddComponent<CinemachineBrain>();
+
+            var vcam = new GameObject("PlayerCamera");
+            vcam.AddComponent<CinemachineCamera>();
+            var follow = vcam.AddComponent<CinemachineThirdPersonFollow>();
+            follow.ShoulderOffset = new Vector3(0.6f, 0.2f, 0f);
+            follow.VerticalArmLength = 0.3f;
+            follow.CameraDistance = 4.5f;
+            follow.CameraSide = 1f;
+        }
+
+        private static void CreateNetworkManager(NetworkObject playerPrefab, Transform[] spawnPoints)
         {
             var go = new GameObject("NetworkManager");
             go.AddComponent<NetworkManager>();
             go.AddComponent<Tugboat>();
             go.AddComponent<ConnectionMenu>();
             go.AddComponent<DisconnectHandler>();
+
+            var spawner = go.AddComponent<PlayerSpawner>();
+            var serialized = new SerializedObject(spawner);
+            serialized.FindProperty("playerPrefab").objectReferenceValue = playerPrefab;
+            var points = serialized.FindProperty("spawnPoints");
+            points.arraySize = spawnPoints.Length;
+            for (int i = 0; i < spawnPoints.Length; i++)
+                points.GetArrayElementAtIndex(i).objectReferenceValue = spawnPoints[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void AddSceneToBuildSettingsFirst(string path)

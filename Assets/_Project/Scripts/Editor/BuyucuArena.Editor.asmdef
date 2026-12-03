@@ -3,7 +3,9 @@
     "rootNamespace": "BuyucuArena.Editor",
     "references": [
         "BuyucuArena.Runtime",
-        "FishNet.Runtime"
+        "FishNet.Runtime",
+        "Unity.Cinemachine",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"
