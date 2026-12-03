@@ -23,10 +23,7 @@ namespace BuyucuArena.Combat
         {
             OnLocalDied?.Invoke(respawnSeconds, remainingStocks);
             if (eliminated)
-            {
-                Debug.Log("Elendin");
                 OnLocalEliminated?.Invoke();
-            }
         }
     }
 }
