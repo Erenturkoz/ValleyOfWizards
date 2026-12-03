@@ -9,6 +9,8 @@ namespace BuyucuArena.Spells
         private readonly uint[] _minimumGapTicks;
         private readonly uint[] _lastCastTicks;
         private readonly bool[] _hasCast;
+        private uint _lockedUntilTick;
+        private bool _hasLock;
 
         public SpellCooldowns(float[] cooldownSeconds, float tickDelta, uint toleranceTicks)
         {
@@ -24,7 +26,16 @@ namespace BuyucuArena.Spells
         }
 
         public bool CanCast(int slot, uint tick) =>
-            IsValidSlot(slot) && (!_hasCast[slot] || tick - _lastCastTicks[slot] >= _minimumGapTicks[slot]);
+            IsValidSlot(slot) && (!_hasLock || unchecked((int)(tick - _lockedUntilTick)) >= 0) &&
+            (!_hasCast[slot] || tick - _lastCastTicks[slot] >= _minimumGapTicks[slot]);
+
+        /// <summary>Extends the shared lock without replacing any slot's own cooldown.</summary>
+        public void LockAll(uint untilTick)
+        {
+            if (!_hasLock || unchecked((int)(untilTick - _lockedUntilTick)) > 0)
+                _lockedUntilTick = untilTick;
+            _hasLock = true;
+        }
 
         public void Record(int slot, uint tick)
         {

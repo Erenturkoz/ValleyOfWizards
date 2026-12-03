@@ -19,7 +19,12 @@ namespace BuyucuArena.Player
         private bool _dodgeQueued;
         private InputAction _cast0;
         private InputAction _cast1;
-        private readonly bool[] _castQueued = new bool[2];
+        private InputAction _cast2;
+        private InputAction _kit0;
+        private InputAction _kit1;
+        private InputAction _kit2;
+        private int _kitQueued = -1;
+        private readonly bool[] _castQueued = new bool[3];
 
         public Vector2 Move => _move.ReadValue<Vector2>();
         public Vector2 Look => _look.ReadValue<Vector2>();
@@ -43,6 +48,10 @@ namespace BuyucuArena.Player
             _dodge = _map.FindAction("Dodge", throwIfNotFound: true);
             _cast0 = _map.FindAction("Cast0", throwIfNotFound: true);
             _cast1 = _map.FindAction("Cast1", throwIfNotFound: true);
+            _cast2 = _map.FindAction("Cast2", throwIfNotFound: true);
+            _kit0 = _map.FindAction("Kit0", throwIfNotFound: true);
+            _kit1 = _map.FindAction("Kit1", throwIfNotFound: true);
+            _kit2 = _map.FindAction("Kit2", throwIfNotFound: true);
         }
 
         private void OnDestroy()
@@ -56,6 +65,10 @@ namespace BuyucuArena.Player
             _dodge.performed += QueueDodge;
             _cast0.performed += QueueCast0;
             _cast1.performed += QueueCast1;
+            _cast2.performed += QueueCast2;
+            _kit0.performed += QueueKit0;
+            _kit1.performed += QueueKit1;
+            _kit2.performed += QueueKit2;
             _map.Enable();
         }
 
@@ -65,7 +78,12 @@ namespace BuyucuArena.Player
             _dodge.performed -= QueueDodge;
             _cast0.performed -= QueueCast0;
             _cast1.performed -= QueueCast1;
-            _castQueued[0] = _castQueued[1] = false;
+            _cast2.performed -= QueueCast2;
+            _kit0.performed -= QueueKit0;
+            _kit1.performed -= QueueKit1;
+            _kit2.performed -= QueueKit2;
+            _castQueued[0] = _castQueued[1] = _castQueued[2] = false;
+            _kitQueued = -1;
             _dodgeQueued = false;
         }
 
@@ -88,6 +106,19 @@ namespace BuyucuArena.Player
 
         private void QueueCast0(InputAction.CallbackContext _) => _castQueued[0] = true;
         private void QueueCast1(InputAction.CallbackContext _) => _castQueued[1] = true;
+        private void QueueCast2(InputAction.CallbackContext _) => _castQueued[2] = true;
+
+        /// <summary>Consumes the most recent kit press, including presses discarded while locked.</summary>
+        public bool ConsumeKitPressed(out int kit)
+        {
+            kit = _kitQueued;
+            _kitQueued = -1;
+            return kit >= 0;
+        }
+
+        private void QueueKit0(InputAction.CallbackContext _) => _kitQueued = 0;
+        private void QueueKit1(InputAction.CallbackContext _) => _kitQueued = 1;
+        private void QueueKit2(InputAction.CallbackContext _) => _kitQueued = 2;
 
         private void QueueDodge(InputAction.CallbackContext _) => _dodgeQueued = true;
     }
