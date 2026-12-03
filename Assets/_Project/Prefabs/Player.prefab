@@ -78,6 +78,7 @@ GameObject:
   - component: {fileID: 5812315403706629887}
   - component: {fileID: 7828822062667882826}
   - component: {fileID: 6800250635316519602}
+  - component: {fileID: 7314772620311813121}
   - component: {fileID: 8993084022350107173}
   - component: {fileID: 8990619265746708725}
   - component: {fileID: 5875255442392215676}
@@ -237,6 +238,22 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 4717444801061760444}
   _networkObjectCache: {fileID: 0}
   settings: {fileID: 11400000, guid: fa84f22da8e228c4c82dfbd6a3df9359, type: 2}
+--- !u!114 &7314772620311813121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3321227032216181459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e3d8ebbf3a648cd93f4b11d8093b6d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Player.PlayerStatus
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 4717444801061760444}
+  _networkObjectCache: {fileID: 0}
+  catalog: {fileID: 11400000, guid: 3be7ec200052b044998c3556c43b08a4, type: 2}
 --- !u!114 &8993084022350107173
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -283,7 +300,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba0f7c0f42f01c14c95f4f0ee115bb82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellLoadout
-  SpellIds: 0102
+  Kits:
+  - {fileID: 11400000, guid: 44ecc72a68496ef48bc46d66812aafa4, type: 2}
+  - {fileID: 11400000, guid: 0af83bfed6a66394b8ac12384d8c70d2, type: 2}
+  - {fileID: 11400000, guid: b66137f1bebb35f46a95636afa2115f7, type: 2}
 --- !u!114 &2027271071973542205
 MonoBehaviour:
   m_ObjectHideFlags: 0
