@@ -66,7 +66,8 @@ namespace BuyucuArena.Player
             var world = SpellWorld.Instance;
             for (int slot = 0; slot < SlotCount; slot++)
             {
-                if (!_input.ConsumeCastPressed(slot) || _combat.Health.Value <= 0 || world == null || !world.IsClientStarted)
+                if (!_input.ConsumeCastPressed(slot) || Cursor.lockState != CursorLockMode.Locked ||
+                    _combat.Health.Value <= 0 || world == null || !world.IsClientStarted)
                     continue;
                 uint now = TimeManager.LocalTick;
                 if (!_localCooldowns.CanCast(slot, now)) continue;

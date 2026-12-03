@@ -82,6 +82,11 @@ namespace BuyucuArena.Networking
             if (!asServer || !connection.IsActive)
                 return;
             _roster.Join(connection.ClientId);
+            if (_roster.IsEliminated(connection.ClientId))
+            {
+                matchEvents.RpcLocalDied(connection, 0f, true, 0);
+                return;
+            }
             SpawnPlayer(connection);
         }
 

@@ -58,7 +58,7 @@ namespace BuyucuArena.Player
 
         private void OnServerTick()
         {
-            if (IsServerStarted && IsProtected.Value && !_health.IsInvulnerable(TimeManager.LocalTick))
+            if (IsServerStarted && _health != null && IsProtected.Value && !_health.IsInvulnerable(TimeManager.LocalTick))
                 IsProtected.Value = false;
         }
 

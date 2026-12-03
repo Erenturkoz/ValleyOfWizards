@@ -21,6 +21,9 @@ namespace BuyucuArena.Combat
 
         public void Leave(int clientId)
         {
+            // Keep eliminated IDs for the rest of this match so Join cannot refill their stocks.
+            if (IsEliminated(clientId))
+                return;
             _stocks.Remove(clientId);
             _kills.Remove(clientId);
         }

@@ -119,7 +119,9 @@ namespace BuyucuArena.Spells
             if (!AimMath.TryGetDirection(origin, aimPoint, out var direction)) return;
             var key = (caster.Owner.ClientId, castSequence);
             if (_predicted.TryGetValue(key, out var old) && old.Visual != null) Destroy(old.Visual.gameObject);
-            _predicted[key] = new VisualEntry { Spell = spell, Visual = CreateProjectile(spell, origin, direction, 0f),
+            var visual = CreateProjectile(spell, origin, direction, 0f);
+            visual.EnableLocalCollision(caster.transform, spell.Radius, hitMask);
+            _predicted[key] = new VisualEntry { Spell = spell, Visual = visual,
                 Expires = Time.time + (spell.Speed > 0f ? spell.Range / spell.Speed : 0f) + 10f };
         }
 

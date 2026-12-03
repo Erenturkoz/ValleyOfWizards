@@ -103,6 +103,44 @@ namespace BuyucuArena.Tests.Combat
         }
 
         [Test]
+        public void Leave_Eliminated_ThenJoin_StaysEliminated()
+        {
+            var roster = new MatchRoster(3);
+            roster.Join(1);
+            roster.LoseStock(1);
+            roster.LoseStock(1);
+            roster.LoseStock(1);
+
+            roster.Leave(1);
+
+            Assert.That(roster.StocksOf(1), Is.Zero);
+            Assert.That(roster.IsEliminated(1), Is.True);
+
+            roster.Join(1);
+
+            Assert.That(roster.StocksOf(1), Is.Zero);
+            Assert.That(roster.IsEliminated(1), Is.True);
+        }
+
+        [Test]
+        public void Leave_NotEliminated_ThenJoin_GetsFullStocks()
+        {
+            var roster = new MatchRoster(3);
+            roster.Join(1);
+            roster.LoseStock(1);
+
+            roster.Leave(1);
+
+            Assert.That(roster.StocksOf(1), Is.Zero);
+            Assert.That(roster.IsEliminated(1), Is.False);
+
+            roster.Join(1);
+
+            Assert.That(roster.StocksOf(1), Is.EqualTo(3));
+            Assert.That(roster.IsEliminated(1), Is.False);
+        }
+
+        [Test]
         public void LoseStock_UnknownClient_ReturnsFalse()
         {
             var roster = new MatchRoster(3);

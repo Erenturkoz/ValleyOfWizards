@@ -11,6 +11,7 @@ namespace BuyucuArena.Player
     {
         [SerializeField] private InputActionAsset actions;
 
+        private InputActionAsset _actionInstance;
         private InputActionMap _map;
         private InputAction _move;
         private InputAction _look;
@@ -35,13 +36,19 @@ namespace BuyucuArena.Player
 
         private void Awake()
         {
-            var instance = Instantiate(actions);
-            _map = instance.FindActionMap("Player", throwIfNotFound: true);
+            _actionInstance = Instantiate(actions);
+            _map = _actionInstance.FindActionMap("Player", throwIfNotFound: true);
             _move = _map.FindAction("Move", throwIfNotFound: true);
             _look = _map.FindAction("Look", throwIfNotFound: true);
             _dodge = _map.FindAction("Dodge", throwIfNotFound: true);
             _cast0 = _map.FindAction("Cast0", throwIfNotFound: true);
             _cast1 = _map.FindAction("Cast1", throwIfNotFound: true);
+        }
+
+        private void OnDestroy()
+        {
+            if (_actionInstance != null)
+                Destroy(_actionInstance);
         }
 
         private void OnEnable()
