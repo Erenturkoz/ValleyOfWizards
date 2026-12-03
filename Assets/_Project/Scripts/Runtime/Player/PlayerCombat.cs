@@ -1,5 +1,6 @@
 using System;
 using BuyucuArena.Combat;
+using BuyucuArena.Elements;
 using BuyucuArena.Networking;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -21,6 +22,12 @@ namespace BuyucuArena.Player
         private NetworkPlayerMotor _motor;
         private PlayerSpawner _spawner;
         private int _spawnStocks;
+        private PlayerStatus _status;
+        private readonly Collider[] _reactionHits = new Collider[32];
+        private readonly PlayerCombat[] _reactionVictims = new PlayerCombat[32];
+
+        internal bool CanReceiveServerHit => IsServerStarted && _health != null &&
+            !_health.IsDead && !_health.IsInvulnerable(TimeManager.LocalTick);
 
         /// <summary>Called by the server spawner before Spawn, so initial SyncVars are ready for observers.</summary>
         public void PrepareServerSpawn(PlayerSpawner spawner, int stocks)
@@ -33,6 +40,7 @@ namespace BuyucuArena.Player
         {
             base.OnStartServer();
             _motor = GetComponent<NetworkPlayerMotor>();
+            _status = GetComponent<PlayerStatus>();
             _health = new Combat.Health(settings.MaxHealth);
             Health.Value = _health.Current;
             Stocks.Value = _spawnStocks;
@@ -42,7 +50,7 @@ namespace BuyucuArena.Player
 
         public override void OnStopServer()
         {
-            TimeManager.OnTick -= OnServerTick;
+            if (TimeManager != null) TimeManager.OnTick -= OnServerTick;
             _health = null;
             base.OnStopServer();
         }
@@ -50,6 +58,7 @@ namespace BuyucuArena.Player
         [Server]
         public void ServerStartSpawnProtection()
         {
+            if (_health == null || TimeManager == null) return;
             uint now = TimeManager.LocalTick;
             uint ticks = (uint)Math.Ceiling(Math.Max(0f, settings.SpawnProtectionSeconds) / TimeManager.TickDelta);
             _health.SetInvulnerableUntil(now + ticks);
@@ -65,25 +74,97 @@ namespace BuyucuArena.Player
         [Server]
         public DamageResult ServerApplyHit(HitInfo hit)
         {
-            if (_health == null || hit.AttackerClientId == Owner.ClientId)
+            if (!CanReceiveServerHit || Owner == null || hit.AttackerClientId == Owner.ClientId)
                 return DamageResult.Ignored;
 
-            DamageResult result = _health.ApplyDamage(hit.Damage, TimeManager.LocalTick);
+            int victimId = Owner.ClientId;
+            int damage = hit.Damage;
+            Vector3 knockback = hit.IsPeriodic ? Vector3.zero : hit.Knockback;
+            byte reactionId = hit.ReactionId;
+            ReactionRule reaction = default;
+            bool reacted = !hit.IsPeriodic && hit.ReactionId == 0 && _status != null &&
+                _status.Catalog != null && ReactionResolver.TryResolveStatus(
+                    _status.Catalog.ReactionRules, _status.Active.Value, hit.Element, hit.Tags, out reaction);
+            if (reacted)
+            {
+                reactionId = reaction.Id;
+                damage += reaction.BonusDamage;
+                if (reaction.KnockbackStrength > 0f)
+                    // Catalog strength is the resulting impulse (Shatter: 14), not a bonus of 14.
+                    knockback = hit.Knockback.normalized * reaction.KnockbackStrength;
+                // Credit each consumed flag before removing it. Rejected result locks do not undo reactions.
+                for (int flag = 1; flag <= (int)StatusKind.Stunned; flag <<= 1)
+                {
+                    var kind = (StatusKind)flag;
+                    if ((reaction.ConsumesStatus & kind) == 0) continue;
+                    int applier = _status.ApplierOf(kind);
+                    if (applier != hit.AttackerClientId && _spawner != null)
+                        _spawner.ServerRecordConsumedStatus(victimId, applier);
+                }
+                _status.ServerRemove(reaction.ConsumesStatus);
+                _status.ServerTryApply(reaction.ResultStatus, hit.AttackerClientId);
+            }
+
+            DamageResult result = _health.ApplyDamage(damage, TimeManager.LocalTick);
             Health.Value = _health.Current;
-            if (result != DamageResult.Ignored)
-                _motor.ServerApplyKnockback(hit.Knockback);
+            if (result != DamageResult.Ignored && hit.AttackerClientId >= 0 && _spawner != null)
+                _spawner.ServerRecordDamage(victimId, hit.AttackerClientId);
+            if (_motor != null && !hit.IsPeriodic) _motor.ServerApplyKnockback(knockback);
+            if (!reacted && _status != null)
+                _status.ServerTryApply(hit.AppliesStatus, hit.AttackerClientId);
 
             // Send primitive fields because HitInfo is immutable.
-            RpcHit(hit.AttackerClientId, hit.Damage, hit.Knockback, hit.SpellId, result);
-            if (result == DamageResult.Killed)
-                _spawner.ServerHandleDeath(this, hit);
+            RpcHit(hit.AttackerClientId, damage, knockback, hit.SpellId,
+                hit.Element, hit.Tags, hit.AppliesStatus, reactionId, hit.IsPeriodic, result);
+            if (reacted)
+            {
+                if (_spawner != null)
+                    _spawner.ServerNotifyReaction(reactionId, transform.position, hit.AttackerClientId, victimId);
+                ApplyReactionArea(reaction, hit.AttackerClientId, hit.SpellId);
+            }
+            if (result == DamageResult.Killed && _spawner != null)
+                _spawner.ServerHandleDeath(this, new HitInfo(hit.AttackerClientId, damage, knockback,
+                    hit.SpellId, hit.Element, hit.Tags, hit.AppliesStatus, reactionId, hit.IsPeriodic));
             return result;
         }
 
-        [ObserversRpc]
-        private void RpcHit(int attackerClientId, int damage, Vector3 knockback, byte spellId, DamageResult result)
+        private void ApplyReactionArea(ReactionRule reaction, int triggerer, byte spellId)
         {
-            OnHitClient?.Invoke(new HitInfo(attackerClientId, damage, knockback, spellId), result);
+            if (reaction.AreaRadius <= 0f) return;
+            int count = Physics.OverlapSphereNonAlloc(transform.position, reaction.AreaRadius,
+                _reactionHits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int victims = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var collider = _reactionHits[i];
+                _reactionHits[i] = null;
+                if (collider == null) continue;
+                var target = collider.GetComponentInParent<PlayerCombat>();
+                if (target == null || target == this || !target.IsServerStarted ||
+                    target.Owner == null || target.Owner.ClientId == triggerer) continue;
+                bool duplicate = false;
+                for (int j = 0; j < victims; j++)
+                    if (_reactionVictims[j] == target) { duplicate = true; break; }
+                if (!duplicate) _reactionVictims[victims++] = target;
+            }
+            for (int i = 0; i < victims; i++)
+            {
+                var target = _reactionVictims[i];
+                _reactionVictims[i] = null;
+                if (target == null || !target.IsServerStarted) continue;
+                // A nonzero reaction ID prevents recursion; secondary hits are not periodic.
+                target.ServerApplyHit(new HitInfo(triggerer, reaction.AreaDamage, Vector3.zero,
+                    spellId, ElementKind.None, SpellTags.None, reaction.AreaStatus, reaction.Id, false));
+            }
+        }
+
+        [ObserversRpc]
+        private void RpcHit(int attackerClientId, int damage, Vector3 knockback, byte spellId,
+            ElementKind element, SpellTags tags, StatusKind appliesStatus, byte reactionId,
+            bool isPeriodic, DamageResult result)
+        {
+            OnHitClient?.Invoke(new HitInfo(attackerClientId, damage, knockback, spellId,
+                element, tags, appliesStatus, reactionId, isPeriodic), result);
         }
     }
 }

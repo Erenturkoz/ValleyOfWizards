@@ -89,6 +89,38 @@ namespace BuyucuArena.Tests.Combat
         }
 
         [Test]
+        public void RecordAssist_CountsForAssister()
+        {
+            var roster = new MatchRoster(3);
+            roster.Join(1);
+            roster.Join(2);
+
+            roster.RecordAssist(1, 2);
+            roster.RecordAssist(1, 2);
+
+            Assert.That(roster.AssistsOf(1), Is.EqualTo(2));
+            Assert.That(roster.AssistsOf(2), Is.Zero);
+        }
+
+        [Test]
+        public void RecordAssist_SelfOrUnknown_NotCounted()
+        {
+            var roster = new MatchRoster(3);
+            roster.Join(1);
+            roster.Join(2);
+
+            roster.RecordAssist(1, 1);
+            roster.RecordAssist(HitInfo.NoAttacker, 1);
+            roster.RecordAssist(99, 1);
+            roster.RecordAssist(1, 99);
+
+            Assert.That(roster.AssistsOf(1), Is.Zero);
+            Assert.That(roster.AssistsOf(2), Is.Zero);
+            Assert.That(roster.AssistsOf(99), Is.Zero);
+            Assert.That(roster.AssistsOf(HitInfo.NoAttacker), Is.Zero);
+        }
+
+        [Test]
         public void Leave_ThenStocksOf_ReturnsZero()
         {
             var roster = new MatchRoster(3);

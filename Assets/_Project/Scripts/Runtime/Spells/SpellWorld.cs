@@ -246,7 +246,8 @@ namespace BuyucuArena.Spells
         private static void ApplyHit(PlayerCombat victim, int attacker, SpellDefinition spell, Vector3 from)
         {
             victim.ServerApplyHit(new HitInfo(attacker, spell.Damage,
-                KnockbackMath.Impulse(from, victim.transform.position, spell.KnockbackStrength), spell.Id));
+                KnockbackMath.Impulse(from, victim.transform.position, spell.KnockbackStrength), spell.Id,
+                spell.Element, spell.Tags, spell.AppliesStatus, 0, false));
         }
 
         [ObserversRpc]

@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Reflection;
 using BuyucuArena.Combat;
+using BuyucuArena.Elements;
 using BuyucuArena.Networking;
 using BuyucuArena.Steam;
 using BuyucuArena.Spells;
@@ -157,6 +158,9 @@ namespace BuyucuArena.Editor
             var eventsObject = new GameObject("MatchEvents");
             eventsObject.AddComponent<NetworkObject>();
             var matchEvents = eventsObject.AddComponent<MatchEvents>();
+            var reactionsObject = new GameObject("ReactionEvents");
+            reactionsObject.AddComponent<NetworkObject>();
+            var reactionEvents = reactionsObject.AddComponent<ReactionEvents>();
             var spellsObject = new GameObject("SpellWorld");
             spellsObject.AddComponent<NetworkObject>();
             var spellWorld = spellsObject.AddComponent<SpellWorld>();
@@ -167,6 +171,7 @@ namespace BuyucuArena.Editor
             serialized.FindProperty("playerPrefab").objectReferenceValue = playerPrefab;
             serialized.FindProperty("combatSettings").objectReferenceValue = PlayerPrefabBuilder.LoadOrCreateCombatSettings();
             serialized.FindProperty("matchEvents").objectReferenceValue = matchEvents;
+            serialized.FindProperty("reactionEvents").objectReferenceValue = reactionEvents;
             var points = serialized.FindProperty("spawnPoints");
             points.arraySize = spawnPoints.Length;
             for (int i = 0; i < spawnPoints.Length; i++)

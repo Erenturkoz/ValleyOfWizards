@@ -1,4 +1,5 @@
 using BuyucuArena.Combat;
+using BuyucuArena.Elements;
 using BuyucuArena.Movement;
 using BuyucuArena.Player;
 using BuyucuArena.Spells;
@@ -46,6 +47,9 @@ namespace BuyucuArena.Editor
             var input = root.AddComponent<PlayerInputReader>();
             var motor = root.AddComponent<NetworkPlayerMotor>();
             var combat = root.AddComponent<PlayerCombat>();
+            var status = root.AddComponent<PlayerStatus>();
+            SetField(status, "catalog", p => p.objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<ElementCatalog>("Assets/_Project/Elements/ElementCatalog.asset"));
             var cameraBinder = root.AddComponent<PlayerCameraBinder>();
             root.AddComponent<PlayerAim>();
             root.AddComponent<SpellLoadout>();
@@ -58,6 +62,7 @@ namespace BuyucuArena.Editor
             SetField(motor, "settings", p => p.objectReferenceValue = settings);
             SetField(combat, "settings", p => p.objectReferenceValue = combatSettings);
             SetField(cameraBinder, "cameraTarget", p => p.objectReferenceValue = cameraTarget);
+            KitSetup.ConfigurePlayer(root);
             FeedbackAssetBuilder.ConfigurePlayer(root);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);

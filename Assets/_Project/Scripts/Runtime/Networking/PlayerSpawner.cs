@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using BuyucuArena.Combat;
+using BuyucuArena.Common;
+using BuyucuArena.Elements;
 using BuyucuArena.Player;
 using FishNet;
 using FishNet.Connection;
@@ -18,9 +20,12 @@ namespace BuyucuArena.Networking
         [SerializeField] private Transform[] spawnPoints;
         [SerializeField] private CombatSettings combatSettings;
         [SerializeField] private MatchEvents matchEvents;
+        [SerializeField] private ReactionEvents reactionEvents;
 
         private NetworkManager _networkManager;
         private MatchRoster _roster;
+        private AssistTracker _assists;
+        private readonly List<int> _assistSnapshot = new(32);
         private int[] _uses;
         private readonly Dictionary<NetworkConnection, PlayerCombat> _players = new();
         private readonly Dictionary<NetworkConnection, Coroutine> _respawns = new();
@@ -55,6 +60,10 @@ namespace BuyucuArena.Networking
             _respawns.Clear();
             _players.Clear();
             _roster = new MatchRoster(combatSettings.Stocks);
+            _assists = _networkManager != null && _networkManager.TimeManager != null
+                ? new AssistTracker((uint)TickMath.SecondsToTicks(10f,
+                    (float)_networkManager.TimeManager.TickDelta)) : null;
+            _assistSnapshot.Clear();
             _uses = new int[spawnPoints.Length];
         }
 
@@ -74,6 +83,7 @@ namespace BuyucuArena.Networking
                 _respawns.Remove(connection);
             }
             _players.Remove(connection);
+            _assists?.ClearVictim(connection.ClientId);
             _roster.Leave(connection.ClientId);
         }
 
@@ -105,17 +115,45 @@ namespace BuyucuArena.Networking
             _networkManager.ServerManager.Spawn(player, connection);
         }
 
+        public void ServerRecordDamage(int victim, int attacker)
+        {
+            if (_networkManager == null || !_networkManager.ServerManager.Started ||
+                attacker < 0 || attacker == victim) return;
+            _assists?.RecordDamage(victim, attacker, _networkManager.TimeManager.LocalTick);
+        }
+
+        public void ServerRecordConsumedStatus(int victim, int applier)
+        {
+            if (_networkManager == null || !_networkManager.ServerManager.Started) return;
+            _assists?.RecordConsumedStatus(victim, applier, _networkManager.TimeManager.LocalTick);
+        }
+
+        public void ServerNotifyReaction(byte reactionId, Vector3 point, int triggerer, int target)
+        {
+            if (_networkManager == null || !_networkManager.ServerManager.Started ||
+                reactionEvents == null || !reactionEvents.IsServerStarted) return;
+            reactionEvents.RpcReaction(reactionId, point, triggerer, target);
+        }
+
         public void ServerHandleDeath(PlayerCombat victim, HitInfo hit)
         {
-            if (!_networkManager.ServerManager.Started || victim == null)
+            if (_networkManager == null || !_networkManager.ServerManager.Started || victim == null)
                 return;
             NetworkConnection connection = victim.Owner;
-            if (!_players.TryGetValue(connection, out var current) || current != victim)
+            if (connection == null || !_players.TryGetValue(connection, out var current) || current != victim)
                 return;
 
             // Claim this exact life before callbacks or despawn can reenter this method.
             // Other connections retain their own live entries, including simultaneous deaths.
             _players.Remove(connection);
+            // AssistsFor owns a shared scratch list: copy before recording or invoking callbacks.
+            var assists = _assists.AssistsFor(connection.ClientId, hit.AttackerClientId,
+                _networkManager.TimeManager.LocalTick);
+            _assistSnapshot.Clear();
+            for (int i = 0; i < assists.Count; i++) _assistSnapshot.Add(assists[i]);
+            for (int i = 0; i < _assistSnapshot.Count; i++)
+                _roster.RecordAssist(_assistSnapshot[i], connection.ClientId);
+            _assists.ClearVictim(connection.ClientId);
             _roster.RecordKill(hit.AttackerClientId, connection.ClientId);
             bool eliminated = _roster.LoseStock(connection.ClientId);
             int remainingStocks = _roster.StocksOf(connection.ClientId);
@@ -128,7 +166,8 @@ namespace BuyucuArena.Networking
             if (!eliminated)
                 _respawns.Add(connection, StartCoroutine(RespawnAfter(connection, delay)));
             // The despawned player's final SyncVar writes may never reach the owner.
-            matchEvents.RpcLocalDied(connection, eliminated ? 0f : delay, eliminated, remainingStocks);
+            if (matchEvents != null && matchEvents.IsServerStarted)
+                matchEvents.RpcLocalDied(connection, eliminated ? 0f : delay, eliminated, remainingStocks);
         }
 
         private IEnumerator RespawnAfter(NetworkConnection connection, float delay)
