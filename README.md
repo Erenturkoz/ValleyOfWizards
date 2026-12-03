@@ -38,9 +38,24 @@ If Steam is not running the game falls back to local mode (host/join by IP). In 
 | WASD | Move |
 | Mouse | Camera |
 | Space / Shift | Dodge |
-| Left click | "Ateş Topu" (Fireball) |
-| Right click / Q | "Patlama" (Blast) |
+| Left click | Spell slot 1 (default kit: "Ateş Topu") |
+| Right click | Spell slot 2 (default kit: "Patlama") |
+| Q | Spell slot 3 (kits with a third spell) |
+| 1 / 2 / 3 | Switch test kit: Ateş / Buz / Fırtına |
 | Esc | Release the cursor |
+
+## Elemental reactions
+
+Spells apply statuses (Yanıyor, Islak, Üşümüş, Donmuş, Sersem); hitting a status with the right element triggers a reaction.
+
+| Reaction | Trigger | Effect |
+|---|---|---|
+| **Parçalanma** | Donmuş + "Shatters" spell | +25 hasar, geri savrulma, Donmuş kalkar |
+| **Erime** | Donmuş + Ateş | +15 hasar, Donmuş kalkar, Islak uygulanır |
+| **Dondurma** | Üşümüş + Buz | Donmuş 1.5 s, Üşümüş kalkar |
+| **Elektrik Çarpması** | Islak + Yıldırım | +10 hasar, Sersem 1 s, Islak kalkar |
+| **Buhar Patlaması** | Yanıyor + Buz | Hedefe +15 hasar ve Islak; 3 m içindekilere 15 hasar ve Islak; Yanıyor kalkar |
+| **Alev Fırtınası** | Yanan Zemin + Rüzgâr büyüsü patlaması | Alan büyür (x1.5), saniyede 12 hasar, süre 4 s'ye tazelenir |
 
 ## Running the tests
 

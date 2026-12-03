@@ -1,4 +1,5 @@
 using BuyucuArena.Combat;
+using BuyucuArena.Elements;
 using BuyucuArena.UI;
 using UnityEditor;
 using UnityEngine;
@@ -8,6 +9,7 @@ namespace BuyucuArena.Editor
     public static class HudSetup
     {
         private const string SettingsPath = "Assets/_Project/Settings/CombatSettings.asset";
+        private const string CatalogPath = "Assets/_Project/Elements/ElementCatalog.asset";
 
         public static void ConfigureScene()
         {
@@ -23,6 +25,8 @@ namespace BuyucuArena.Editor
             var settings = AssetDatabase.LoadAssetAtPath<CombatSettings>(SettingsPath);
             var so = new SerializedObject(hud);
             so.FindProperty("settings").objectReferenceValue = settings;
+            so.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ElementCatalog>(CatalogPath)
+                ?? throw new System.InvalidOperationException($"Missing {CatalogPath}.");
             so.ApplyModifiedPropertiesWithoutUndo();
         }
     }

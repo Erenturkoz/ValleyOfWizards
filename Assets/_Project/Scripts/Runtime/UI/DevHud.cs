@@ -1,4 +1,5 @@
 using BuyucuArena.Combat;
+using BuyucuArena.Elements;
 using BuyucuArena.Player;
 using UnityEngine;
 
@@ -8,11 +9,13 @@ namespace BuyucuArena.UI
     public sealed class DevHud : MonoBehaviour
     {
         [SerializeField] private CombatSettings settings;
+        [SerializeField] private ElementCatalog catalog;
 
         private const float FindInterval = 0.5f;
 
         private PlayerCombat _combat;
         private PlayerCaster _caster;
+        private PlayerStatus _status;
         private float _nextFind;
 
         private bool _dead;
@@ -32,6 +35,26 @@ namespace BuyucuArena.UI
         private readonly string[] _cooldownTexts = new string[8];
         private readonly int[] _cooldownTenths = new int[8];
 
+        private const float ReactionSeconds = 1f;
+        private const string KitHint = "1 Ateş · 2 Buz · 3 Fırtına";
+        private static readonly StatusKind[] StatusBits =
+        {
+            StatusKind.Burning, StatusKind.Wet, StatusKind.Chilled, StatusKind.Frozen, StatusKind.Stunned
+        };
+        private static readonly string[] FallbackNames = { "Yanıyor", "Islak", "Üşümüş", "Donmuş", "Sersem" };
+
+        private StatusKind _shownStatus = (StatusKind)255;
+        private readonly string[] _statusNames = new string[StatusBits.Length];
+        private readonly Color[] _statusTints = new Color[StatusBits.Length];
+        private int _activeStatusCount;
+        private readonly int[] _activeStatusIndex = new int[StatusBits.Length];
+
+        private string _shownSlotKit;
+        private string _shownKit;
+        private string _kitText = string.Empty;
+        private string _reactionText = string.Empty;
+        private float _reactionEndsAt;
+
         private GUIStyle _label;
         private GUIStyle _big;
         private GUIStyle _center;
@@ -41,12 +64,27 @@ namespace BuyucuArena.UI
         {
             MatchEvents.OnLocalDied += HandleDied;
             MatchEvents.OnLocalEliminated += HandleEliminated;
+            ReactionEvents.OnReaction += HandleReaction;
         }
 
         private void OnDisable()
         {
             MatchEvents.OnLocalDied -= HandleDied;
             MatchEvents.OnLocalEliminated -= HandleEliminated;
+            ReactionEvents.OnReaction -= HandleReaction;
+        }
+
+        private void HandleReaction(byte reactionId, Vector3 point, int triggerer, int target)
+        {
+            if (_combat == null)
+                return;
+            int me = _combat.OwnerId;
+            if (triggerer != me && target != me)
+                return;
+            if (catalog == null || !catalog.TryGetReaction(reactionId, out ReactionDefinition def))
+                return;
+            _reactionText = def.DisplayName + "!";
+            _reactionEndsAt = Time.unscaledTime + ReactionSeconds;
         }
 
         private void HandleDied(float respawnSeconds, int remainingStocks)
@@ -80,6 +118,8 @@ namespace BuyucuArena.UI
                     continue;
                 _combat = all[i];
                 _caster = all[i].GetComponent<PlayerCaster>();
+                _status = all[i].GetComponent<PlayerStatus>();
+                _shownStatus = (StatusKind)255;
                 _shownSlotCount = -1;
                 _dead = false;
                 return;
@@ -123,6 +163,9 @@ namespace BuyucuArena.UI
                 GUI.Label(new Rect(0, 0, Screen.width, Screen.height), _respawnText, _center);
             }
 
+            if (Time.unscaledTime < _reactionEndsAt)
+                GUI.Label(new Rect(0, Screen.height * 0.35f, Screen.width, 60f), _reactionText, _center);
+
             if (_combat == null || _dead)
                 return;
 
@@ -160,7 +203,11 @@ namespace BuyucuArena.UI
             int slotCount = _caster != null ? _caster.SlotCount : 0;
             y -= slotCount * rowH;
             if (_caster != null)
+            {
                 DrawSlots(x, y, rowH, slotCount);
+                y -= rowH;
+                DrawKit(x, y, barW, rowH);
+            }
 
             y -= rowH;
             GUI.Label(new Rect(x, y, barW, rowH), _stocksText, _label);
@@ -174,15 +221,65 @@ namespace BuyucuArena.UI
             GUI.color = Color.white;
             GUI.Label(new Rect(x + 8f, y - 2f, barW, barH + 4f), _healthText, _label);
 
+            RefreshStatuses();
+            float top = y;
+            for (int i = 0; i < _activeStatusCount; i++)
+            {
+                top -= rowH;
+                int idx = _activeStatusIndex[i];
+                GUI.color = _statusTints[idx];
+                GUI.Label(new Rect(x, top, barW, rowH), _statusNames[idx], _label);
+            }
+            GUI.color = Color.white;
+
             if (_combat.IsProtected.Value)
-                GUI.Label(new Rect(x, y - rowH, barW, rowH), "Korumalı", _label);
+                GUI.Label(new Rect(x, top - rowH, barW, rowH), "Korumalı", _label);
+        }
+
+        private void RefreshStatuses()
+        {
+            StatusKind active = _status != null ? _status.Active.Value : StatusKind.None;
+            if (active == _shownStatus)
+                return;
+            _shownStatus = active;
+            _activeStatusCount = 0;
+            for (int i = 0; i < StatusBits.Length; i++)
+            {
+                if ((active & StatusBits[i]) == 0)
+                    continue;
+                if (catalog != null && catalog.TryGetStatus(StatusBits[i], out StatusDefinition def))
+                {
+                    _statusNames[i] = def.DisplayName;
+                    Color tint = def.Tint;
+                    tint.a = 1f;
+                    _statusTints[i] = Color.Lerp(tint, Color.white, 0.35f);
+                }
+                else
+                {
+                    _statusNames[i] = FallbackNames[i];
+                    _statusTints[i] = Color.white;
+                }
+                _activeStatusIndex[_activeStatusCount++] = i;
+            }
+        }
+
+        private void DrawKit(float x, float y, float width, float rowH)
+        {
+            string kit = _caster.KitName;
+            if (kit != _shownKit)
+            {
+                _shownKit = kit;
+                _kitText = (string.IsNullOrEmpty(kit) ? "Kit" : kit) + "   " + KitHint;
+            }
+            GUI.Label(new Rect(x, y, width + 200f, rowH), _kitText, _label);
         }
 
         private void DrawSlots(float x, float y, float rowH, int slotCount)
         {
-            if (slotCount != _shownSlotCount)
+            if (slotCount != _shownSlotCount || _caster.KitName != _shownSlotKit)
             {
                 _shownSlotCount = slotCount;
+                _shownSlotKit = _caster.KitName;
                 _slotNames = new string[slotCount];
                 for (int i = 0; i < slotCount; i++)
                     _slotNames[i] = _caster.SlotName(i);
@@ -196,7 +293,8 @@ namespace BuyucuArena.UI
                 if (tenths != _cooldownTenths[i])
                 {
                     _cooldownTenths[i] = tenths;
-                    _cooldownTexts[i] = _slotNames[i] + (tenths > 0
+                    string slotName = string.IsNullOrEmpty(_slotNames[i]) ? "—" : _slotNames[i];
+                    _cooldownTexts[i] = slotName + (string.IsNullOrEmpty(_slotNames[i]) ? "" : tenths > 0
                         ? "  " + (tenths / 10) + "." + (tenths % 10) + " sn"
                         : "  hazır");
                 }
