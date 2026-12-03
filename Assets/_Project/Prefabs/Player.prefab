@@ -78,6 +78,7 @@ GameObject:
   - component: {fileID: 4717444801061760444}
   - component: {fileID: 5812315403706629887}
   - component: {fileID: 7828822062667882826}
+  - component: {fileID: 6800250635316519602}
   - component: {fileID: 8993084022350107173}
   m_Layer: 0
   m_Name: Player
@@ -214,6 +215,22 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   _tickCallbacks: 6
   settings: {fileID: 11400000, guid: 8da33b5ed6bdf4b428890f03640033a3, type: 2}
+--- !u!114 &6800250635316519602
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3321227032216181459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da50111b6376cb241b5d3079a241a037, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Player.PlayerCombat
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 4717444801061760444}
+  _networkObjectCache: {fileID: 0}
+  settings: {fileID: 11400000, guid: fa84f22da8e228c4c82dfbd6a3df9359, type: 2}
 --- !u!114 &8993084022350107173
 MonoBehaviour:
   m_ObjectHideFlags: 0

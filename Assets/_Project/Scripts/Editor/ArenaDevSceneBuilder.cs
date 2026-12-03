@@ -1,4 +1,5 @@
 using System.Linq;
+using BuyucuArena.Combat;
 using BuyucuArena.Networking;
 using BuyucuArena.Steam;
 using FishNet.Managing;
@@ -118,8 +119,13 @@ namespace BuyucuArena.Editor
             steam.ApplyModifiedPropertiesWithoutUndo();
 
             var spawner = go.AddComponent<PlayerSpawner>();
+            var eventsObject = new GameObject("MatchEvents");
+            eventsObject.AddComponent<NetworkObject>();
+            var matchEvents = eventsObject.AddComponent<MatchEvents>();
             var serialized = new SerializedObject(spawner);
             serialized.FindProperty("playerPrefab").objectReferenceValue = playerPrefab;
+            serialized.FindProperty("combatSettings").objectReferenceValue = PlayerPrefabBuilder.LoadOrCreateCombatSettings();
+            serialized.FindProperty("matchEvents").objectReferenceValue = matchEvents;
             var points = serialized.FindProperty("spawnPoints");
             points.arraySize = spawnPoints.Length;
             for (int i = 0; i < spawnPoints.Length; i++)

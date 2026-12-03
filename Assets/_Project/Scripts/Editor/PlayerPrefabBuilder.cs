@@ -1,3 +1,4 @@
+using BuyucuArena.Combat;
 using BuyucuArena.Movement;
 using BuyucuArena.Player;
 using FishNet.Object;
@@ -15,12 +16,14 @@ namespace BuyucuArena.Editor
     {
         public const string PrefabPath = "Assets/_Project/Prefabs/Player.prefab";
         public const string SettingsPath = "Assets/_Project/Settings/MovementSettings.asset";
+        public const string CombatSettingsPath = "Assets/_Project/Settings/CombatSettings.asset";
         private const string InputActionsPath = "Assets/_Project/Input/PlayerControls.inputactions";
 
         [MenuItem("Buyucu Arena/Build Player Prefab")]
         public static GameObject Build()
         {
             var settings = LoadOrCreateSettings();
+            var combatSettings = LoadOrCreateCombatSettings();
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
 
             var root = new GameObject("Player");
@@ -41,18 +44,30 @@ namespace BuyucuArena.Editor
             var networkObject = root.AddComponent<NetworkObject>();
             var input = root.AddComponent<PlayerInputReader>();
             var motor = root.AddComponent<NetworkPlayerMotor>();
+            var combat = root.AddComponent<PlayerCombat>();
             var cameraBinder = root.AddComponent<PlayerCameraBinder>();
 
             SetField(networkObject, "_enablePrediction", p => p.boolValue = true);
             SetField(networkObject, "_graphicalObject", p => p.objectReferenceValue = graphics);
             SetField(input, "actions", p => p.objectReferenceValue = actions);
             SetField(motor, "settings", p => p.objectReferenceValue = settings);
+            SetField(combat, "settings", p => p.objectReferenceValue = combatSettings);
             SetField(cameraBinder, "cameraTarget", p => p.objectReferenceValue = cameraTarget);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
             Debug.Log($"[PlayerPrefabBuilder] Saved {PrefabPath}");
             return prefab;
+        }
+
+        public static CombatSettings LoadOrCreateCombatSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<CombatSettings>(CombatSettingsPath);
+            if (settings != null)
+                return settings;
+            settings = ScriptableObject.CreateInstance<CombatSettings>();
+            AssetDatabase.CreateAsset(settings, CombatSettingsPath);
+            return settings;
         }
 
         private static MovementSettings LoadOrCreateSettings()

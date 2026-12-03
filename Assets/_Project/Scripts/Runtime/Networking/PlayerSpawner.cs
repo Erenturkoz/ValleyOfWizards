@@ -1,45 +1,134 @@
+using System.Collections;
+using System.Collections.Generic;
+using BuyucuArena.Combat;
+using BuyucuArena.Player;
 using FishNet;
 using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Object;
+using FishNet.Transporting;
 using UnityEngine;
 
 namespace BuyucuArena.Networking
 {
-    /// <summary>
-    /// Server side: spawns a player for every client once it has loaded the scene,
-    /// at the spawn point used least so far. FishNet despawns it when the client leaves.
-    /// </summary>
+    /// <summary>Server-owned roster and player lifetimes, including delayed respawns.</summary>
     public sealed class PlayerSpawner : MonoBehaviour
     {
         [SerializeField] private NetworkObject playerPrefab;
         [SerializeField] private Transform[] spawnPoints;
+        [SerializeField] private CombatSettings combatSettings;
+        [SerializeField] private MatchEvents matchEvents;
 
         private NetworkManager _networkManager;
+        private MatchRoster _roster;
         private int[] _uses;
+        private readonly Dictionary<NetworkConnection, PlayerCombat> _players = new();
+        private readonly Dictionary<NetworkConnection, Coroutine> _respawns = new();
 
         private void Awake()
         {
             _networkManager = InstanceFinder.NetworkManager;
-            _uses = new int[spawnPoints.Length];
+            ResetMatch();
         }
 
-        private void OnEnable() => _networkManager.SceneManager.OnClientLoadedStartScenes += SpawnPlayer;
+        private void OnEnable()
+        {
+            _networkManager.SceneManager.OnClientLoadedStartScenes += OnClientLoadedStartScenes;
+            _networkManager.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
+            _networkManager.ServerManager.OnServerConnectionState += OnServerConnectionState;
+        }
 
         private void OnDisable()
         {
             if (_networkManager != null)
-                _networkManager.SceneManager.OnClientLoadedStartScenes -= SpawnPlayer;
+            {
+                _networkManager.SceneManager.OnClientLoadedStartScenes -= OnClientLoadedStartScenes;
+                _networkManager.ServerManager.OnRemoteConnectionState -= OnRemoteConnectionState;
+                _networkManager.ServerManager.OnServerConnectionState -= OnServerConnectionState;
+            }
+            ResetMatch();
         }
 
-        private void SpawnPlayer(NetworkConnection connection, bool asServer)
+        private void ResetMatch()
         {
-            if (!asServer)
+            StopAllCoroutines();
+            _respawns.Clear();
+            _players.Clear();
+            _roster = new MatchRoster(combatSettings.Stocks);
+            _uses = new int[spawnPoints.Length];
+        }
+
+        private void OnServerConnectionState(ServerConnectionStateArgs args)
+        {
+            if (args.ConnectionState == LocalConnectionState.Stopped && !_networkManager.ServerManager.Started)
+                ResetMatch();
+        }
+
+        private void OnRemoteConnectionState(NetworkConnection connection, RemoteConnectionStateArgs args)
+        {
+            if (args.ConnectionState != RemoteConnectionState.Stopped)
+                return;
+            if (_respawns.TryGetValue(connection, out var pending))
+            {
+                StopCoroutine(pending);
+                _respawns.Remove(connection);
+            }
+            _players.Remove(connection);
+            _roster.Leave(connection.ClientId);
+        }
+
+        private void OnClientLoadedStartScenes(NetworkConnection connection, bool asServer)
+        {
+            if (!asServer || !connection.IsActive)
+                return;
+            _roster.Join(connection.ClientId);
+            SpawnPlayer(connection);
+        }
+
+        private void SpawnPlayer(NetworkConnection connection)
+        {
+            if (!_networkManager.ServerManager.Started || !connection.IsActive ||
+                _players.ContainsKey(connection) || _respawns.ContainsKey(connection) ||
+                _roster.StocksOf(connection.ClientId) <= 0)
                 return;
 
             Transform point = NextSpawnPoint();
             NetworkObject player = Instantiate(playerPrefab, point.position, point.rotation);
+            var combat = player.GetComponent<PlayerCombat>();
+            combat.PrepareServerSpawn(this, _roster.StocksOf(connection.ClientId));
+            _players.Add(connection, combat);
             _networkManager.ServerManager.Spawn(player, connection);
+        }
+
+        public void ServerHandleDeath(PlayerCombat victim, HitInfo hit)
+        {
+            if (!_networkManager.ServerManager.Started || victim == null)
+                return;
+            NetworkConnection connection = victim.Owner;
+            if (!_players.TryGetValue(connection, out var current) || current != victim)
+                return;
+
+            // Claim this exact life before callbacks or despawn can reenter this method.
+            // Other connections retain their own live entries, including simultaneous deaths.
+            _players.Remove(connection);
+            _roster.RecordKill(hit.AttackerClientId, connection.ClientId);
+            bool eliminated = _roster.LoseStock(connection.ClientId);
+            victim.Stocks.Value = _roster.StocksOf(connection.ClientId);
+            float delay = Mathf.Max(0f, combatSettings.RespawnSeconds);
+            _networkManager.ServerManager.Despawn(victim.NetworkObject);
+            if (!connection.IsActive)
+                return;
+            matchEvents.RpcLocalDied(connection, eliminated ? 0f : delay, eliminated);
+            if (!eliminated)
+                _respawns.Add(connection, StartCoroutine(RespawnAfter(connection, delay)));
+        }
+
+        private IEnumerator RespawnAfter(NetworkConnection connection, float delay)
+        {
+            // Always yield, even with a zero delay, before removing the pending entry.
+            yield return new WaitForSeconds(delay);
+            _respawns.Remove(connection);
+            SpawnPlayer(connection);
         }
 
         private Transform NextSpawnPoint()

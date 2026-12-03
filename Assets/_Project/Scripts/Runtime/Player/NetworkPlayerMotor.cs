@@ -89,6 +89,8 @@ namespace BuyucuArena.Player
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
+            _knockbackVelocity = Vector3.zero;
+            _pendingKnockback = Vector3.zero;
             float tickDelta = (float)TimeManager.TickDelta;
             _dodge = new DodgeState(settings.DodgeDuration, settings.DodgeCooldown, tickDelta);
             _serverDodgeGate = new ServerDodgeGate(settings.DodgeCooldown, tickDelta, ServerDodgeToleranceTicks);
@@ -124,6 +126,7 @@ namespace BuyucuArena.Player
             if (!IsServerStarted || !float.IsFinite(impulse.x) || !float.IsFinite(impulse.y) || !float.IsFinite(impulse.z))
                 return;
 
+            impulse.y = 0f;
             _pendingKnockback += impulse;
         }
 
@@ -135,8 +138,8 @@ namespace BuyucuArena.Player
             uint tick = data.GetTick();
             float delta = (float)TimeManager.TickDelta;
 
-            // Include the host's own player; only a fresh server tick consumes queued impulses.
-            if (IsServerStarted && state.ContainsTicked())
+            // Consume once on a ticked server simulation (including host), never during replay.
+            if (IsServerStarted && state.ContainsTicked() && !state.ContainsReplayed())
             {
                 _knockbackVelocity += _pendingKnockback;
                 _pendingKnockback = Vector3.zero;
