@@ -1,3 +1,4 @@
+using BuyucuArena.Combat;
 using BuyucuArena.Movement;
 using FishNet.Object.Prediction;
 using FishNet.Transporting;
@@ -42,16 +43,18 @@ namespace BuyucuArena.Player
             public float VerticalVelocity;
             public uint DodgeStartTick;
             public Vector3 DodgeDirection;
+            public Vector3 KnockbackVelocity;
 
             private uint _tick;
 
-            public ReconcileData(Vector3 position, float facingYaw, float verticalVelocity, uint dodgeStartTick, Vector3 dodgeDirection)
+            public ReconcileData(Vector3 position, float facingYaw, float verticalVelocity, uint dodgeStartTick, Vector3 dodgeDirection, Vector3 knockbackVelocity)
             {
                 Position = position;
                 FacingYaw = facingYaw;
                 VerticalVelocity = verticalVelocity;
                 DodgeStartTick = dodgeStartTick;
                 DodgeDirection = dodgeDirection;
+                KnockbackVelocity = knockbackVelocity;
                 _tick = 0;
             }
 
@@ -72,6 +75,8 @@ namespace BuyucuArena.Player
         private DodgeState _dodge;
         private ServerDodgeGate _serverDodgeGate;
         private float _verticalVelocity;
+        private Vector3 _knockbackVelocity;
+        private Vector3 _pendingKnockback;
         private MoveData _lastTickedMoveData;
 
         private void Awake()
@@ -109,8 +114,17 @@ namespace BuyucuArena.Player
         public override void CreateReconcile()
         {
             var data = new ReconcileData(
-                transform.position, transform.eulerAngles.y, _verticalVelocity, _dodge.StartTick, _dodge.Direction);
+                transform.position, transform.eulerAngles.y, _verticalVelocity, _dodge.StartTick, _dodge.Direction, _knockbackVelocity);
             Reconcile(data);
+        }
+
+        /// <summary>Queues a server impulse for the next authoritative simulation tick.</summary>
+        public void ServerApplyKnockback(Vector3 impulse)
+        {
+            if (!IsServerStarted || !float.IsFinite(impulse.x) || !float.IsFinite(impulse.y) || !float.IsFinite(impulse.z))
+                return;
+
+            _pendingKnockback += impulse;
         }
 
         [Replicate]
@@ -120,6 +134,13 @@ namespace BuyucuArena.Player
 
             uint tick = data.GetTick();
             float delta = (float)TimeManager.TickDelta;
+
+            // Include the host's own player; only a fresh server tick consumes queued impulses.
+            if (IsServerStarted && state.ContainsTicked())
+            {
+                _knockbackVelocity += _pendingKnockback;
+                _pendingKnockback = Vector3.zero;
+            }
 
             // The tick in a remote client's data is client-supplied, so the server also checks
             // the cooldown against its own clock before trusting a dodge.
@@ -135,6 +156,10 @@ namespace BuyucuArena.Player
             Vector3 horizontal = _dodge.IsActive(tick) ? _dodge.DodgeVelocity(tick, settings.DodgeDistance) : planar;
             if (horizontal.sqrMagnitude > 0f)
                 transform.rotation = Quaternion.LookRotation(horizontal);
+
+            // Knockback affects movement, never facing. This tick uses the velocity before decay.
+            horizontal += _knockbackVelocity;
+            _knockbackVelocity = KnockbackMath.Decay(_knockbackVelocity, settings.KnockbackDeceleration, delta);
 
             if (_controller.isGrounded && _verticalVelocity < 0f)
                 _verticalVelocity = GroundedStickVelocity;
@@ -178,6 +203,7 @@ namespace BuyucuArena.Player
             _controller.enabled = true;
 
             _verticalVelocity = data.VerticalVelocity;
+            _knockbackVelocity = data.KnockbackVelocity;
             _dodge.Restore(data.DodgeStartTick, data.DodgeDirection);
         }
     }

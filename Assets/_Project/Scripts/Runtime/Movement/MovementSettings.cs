@@ -10,5 +10,6 @@ namespace BuyucuArena.Movement
         [Min(0f)] public float DodgeDistance = 5f;
         [Min(0.01f)] public float DodgeDuration = 0.2f;
         [Min(0f)] public float DodgeCooldown = 1.5f;
+        [Min(0f)] public float KnockbackDeceleration = 12f;
     }
 }
