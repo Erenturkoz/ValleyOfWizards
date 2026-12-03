@@ -13,6 +13,6 @@ namespace BuyucuArena.Combat
         }
 
         public static Vector3 Decay(Vector3 velocity, float decelPerSecond, float delta) =>
-            Vector3.MoveTowards(velocity, Vector3.zero, decelPerSecond * delta);
+            Vector3.MoveTowards(velocity, Vector3.zero, Mathf.Max(0f, decelPerSecond * delta));
     }
 }

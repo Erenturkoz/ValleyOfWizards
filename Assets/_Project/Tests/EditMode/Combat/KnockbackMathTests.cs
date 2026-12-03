@@ -25,6 +25,15 @@ namespace BuyucuArena.Tests.Combat
         }
 
         [Test]
+        public void Decay_NegativeInputs_DoNotGrow()
+        {
+            var velocity = new Vector3(3f, 0f, 4f);
+            Assert.That(KnockbackMath.Decay(velocity, -12f, 0.5f), Is.EqualTo(velocity));
+            Assert.That(KnockbackMath.Decay(velocity, 12f, -0.5f), Is.EqualTo(velocity));
+            Assert.That(KnockbackMath.Decay(velocity, -12f, -0.5f).magnitude, Is.LessThanOrEqualTo(velocity.magnitude));
+        }
+
+        [Test]
         public void Decay_ReducesMagnitude_AndStopsAtZero()
         {
             var velocity = new Vector3(5.4f, 0f, 7.2f);

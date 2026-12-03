@@ -8,8 +8,12 @@ namespace BuyucuArena.Spells
         public static bool IsFinite(Vector3 v) =>
             float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
 
+        /// <remarks>Callers must still call TryGetDirection on the clamped point.</remarks>
         public static Vector3 ClampToRange(Vector3 origin, Vector3 target, float range)
         {
+            if (!IsFinite(origin) || !IsFinite(target))
+                return origin;
+
             var offset = target - origin;
             if (offset.sqrMagnitude <= range * range)
                 return target;
