@@ -401,6 +401,7 @@ MonoBehaviour:
   impulseSource: {fileID: 2006339049562596908}
   damageFlash: {fileID: 7825074152828662452}
   hitStop: {fileID: 1528221705698714433}
+  modelPivot: {fileID: 3688569860152029966}
   shakePerDamage: 0.008
   attackerShakeScale: 0.4
   killShakeMultiplier: 1.8
