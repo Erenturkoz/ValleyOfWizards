@@ -28,6 +28,8 @@ namespace BuyucuArena.Feedback
         private bool _frozen;
         private bool _hasRestPose;
 
+        public Transform Target => target;
+
         private void Awake()
         {
             enabled = false;

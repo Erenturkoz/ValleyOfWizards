@@ -18,6 +18,8 @@ namespace BuyucuArena.Feedback
         [SerializeField] private Renderer[] renderers;
         [SerializeField] private Material flashMaterial;
 
+        public Material FlashMaterial => flashMaterial;
+
         private List<Material>[] _originals;
         private List<Material> _flashList;
         private float _endTime;

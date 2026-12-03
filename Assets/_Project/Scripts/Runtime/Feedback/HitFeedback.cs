@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BuyucuArena.Combat;
 using BuyucuArena.Player;
 using FishNet.Object;
@@ -20,6 +21,8 @@ namespace BuyucuArena.Feedback
         [SerializeField] private CinemachineImpulseSource impulseSource;
         [SerializeField] private DamageFlash damageFlash;
         [SerializeField] private HitStop hitStop;
+        [Tooltip("Pivot holding the model renderers (Graphics/Model). Copied as a frozen stand-in on kills.")]
+        [SerializeField] private Transform modelPivot;
 
         [Header("Camera shake (metres of camera offset)")]
         [SerializeField, Min(0f)] private float shakePerDamage = 0.008f;
@@ -39,6 +42,7 @@ namespace BuyucuArena.Feedback
             if (impulseSource == null) impulseSource = GetComponent<CinemachineImpulseSource>();
             if (damageFlash == null) damageFlash = GetComponentInChildren<DamageFlash>(true);
             if (hitStop == null) hitStop = GetComponentInChildren<HitStop>(true);
+            if (modelPivot == null && hitStop != null) modelPivot = hitStop.Target;
         }
 
         private void OnEnable()
@@ -70,10 +74,63 @@ namespace BuyucuArena.Feedback
             if (isAttacker) shake *= attackerShakeScale;
             Shake(Mathf.Min(shake, maxShake));
 
+            if (killed)
+            {
+                // The server despawns the victim right after this RPC, which destroys the live
+                // model on every client; freeze and flash a cosmetic stand-in instead.
+                SpawnKillStandIn();
+                return;
+            }
+
             if (damageFlash != null)
                 damageFlash.Play(flashSeconds);
             if (hitStop != null)
-                hitStop.Play(killed ? killHitStopSeconds : hitStopSeconds);
+                hitStop.Play(hitStopSeconds);
+        }
+
+        /// <summary>
+        /// Unparented, renderer-only copy of the model at its on-screen pose, shown white and
+        /// frozen for the kill hit-stop, then destroyed. No colliders, no network components.
+        /// Allocates, but only once per kill.
+        /// </summary>
+        private void SpawnKillStandIn()
+        {
+            if (modelPivot == null || killHitStopSeconds <= 0f)
+                return;
+
+            GameObject copy = Instantiate(modelPivot.gameObject, modelPivot.position, modelPivot.rotation);
+            copy.name = name + " (Kill)";
+            copy.transform.localScale = modelPivot.lossyScale;
+            StripToRenderers(copy);
+
+            Material flash = damageFlash != null ? damageFlash.FlashMaterial : null;
+            if (flash != null)
+            {
+                var materials = new List<Material>(2);
+                foreach (var r in copy.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.GetSharedMaterials(materials);
+                    for (int i = 0; i < materials.Count; i++)
+                        materials[i] = flash;
+                    r.SetSharedMaterials(materials);
+                }
+            }
+            Destroy(copy, killHitStopSeconds);
+        }
+
+        private static void StripToRenderers(GameObject copy)
+        {
+            // Destroy is deferred to end of frame, so disable first to keep them inert meanwhile.
+            foreach (var collider in copy.GetComponentsInChildren<Collider>(true))
+            {
+                collider.enabled = false;
+                Destroy(collider);
+            }
+            foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                behaviour.enabled = false;
+                Destroy(behaviour);
+            }
         }
 
         private bool IsLocalClient(int clientId)

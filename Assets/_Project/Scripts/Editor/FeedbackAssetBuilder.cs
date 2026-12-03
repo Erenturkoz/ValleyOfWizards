@@ -83,6 +83,8 @@ namespace BuyucuArena.Editor
                 fireBoltDef = AssetDatabase.LoadAssetAtPath<SpellDefinition>(SpellAssetBuilder.FireBoltPath);
                 blastDef = AssetDatabase.LoadAssetAtPath<SpellDefinition>(SpellAssetBuilder.BlastPath);
             }
+            // The explosion's size is baked from Blast.Radius here, at build time: rerun this
+            // builder after changing the radius. The prefab expects an unscaled spawn.
             float blastRadius = blastDef.Radius > 0f ? blastDef.Radius : 3f;
 
             var projectile = SavePrefab(BuildFireBoltProjectile(additive, trail), FireBoltProjectilePath);
@@ -172,6 +174,7 @@ namespace BuyucuArena.Editor
             SetField(feedback, "impulseSource", p => p.objectReferenceValue = impulse);
             SetField(feedback, "damageFlash", p => p.objectReferenceValue = flash);
             SetField(feedback, "hitStop", p => p.objectReferenceValue = hitStop);
+            SetField(feedback, "modelPivot", p => p.objectReferenceValue = model);
         }
 
         /// <summary>Adds an impulse listener so the local camera reacts to hit shakes.</summary>
@@ -510,16 +513,16 @@ namespace BuyucuArena.Editor
         /// <summary>White texture whose alpha is a function of normalized radius (0 centre, 1 edge).</summary>
         private static Texture2D LoadOrCreateRadialTexture(string path, int size, Func<float, float> alphaByRadius)
         {
-            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (existing != null)
-                return existing;
-
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true)
-            {
-                name = System.IO.Path.GetFileNameWithoutExtension(path),
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear
-            };
+            // Reuse an existing asset (keeps its GUID and references) but rewrite its pixels.
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            bool exists = texture != null;
+            if (exists && (texture.width != size || texture.height != size || texture.format != TextureFormat.RGBA32))
+                texture.Reinitialize(size, size, TextureFormat.RGBA32, true);
+            if (!exists)
+                texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            texture.name = System.IO.Path.GetFileNameWithoutExtension(path);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
             var pixels = new Color32[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -534,7 +537,10 @@ namespace BuyucuArena.Editor
             }
             texture.SetPixels32(pixels);
             texture.Apply(true, false);
-            AssetDatabase.CreateAsset(texture, path);
+            if (exists)
+                EditorUtility.SetDirty(texture);
+            else
+                AssetDatabase.CreateAsset(texture, path);
             return texture;
         }
 

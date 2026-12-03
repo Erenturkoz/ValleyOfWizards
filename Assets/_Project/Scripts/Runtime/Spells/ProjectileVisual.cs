@@ -18,6 +18,22 @@ namespace BuyucuArena.Spells
             _range = range;
             _seconds = Mathf.Max(0f, secondsAhead);
             Move();
+            ResetEffects();
+        }
+
+        /// <summary>
+        /// The visual is instantiated at the origin and then teleported here; drop anything the
+        /// trails and world-space particles recorded during that jump.
+        /// </summary>
+        private void ResetEffects()
+        {
+            foreach (var trail in GetComponentsInChildren<TrailRenderer>(true))
+                trail.Clear();
+            foreach (var system in GetComponentsInChildren<ParticleSystem>(true))
+            {
+                system.Clear(false);
+                system.Play(false);
+            }
         }
 
         private void Update()
