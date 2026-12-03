@@ -102,6 +102,19 @@ namespace BuyucuArena.Elements
             return (uint)TickMath.SecondsToTicks(seconds, tickDelta);
         }
 
+        // Assets survive play sessions without a domain reload; rebuild after edits.
+        private void OnEnable() => _rulesBuilt = false;
+        private void OnValidate() => _rulesBuilt = false;
+
+        /// <summary>True if any status in the mask locks control (client-safe: reads definitions).</summary>
+        public bool LocksControl(StatusKind mask)
+        {
+            foreach (var definition in statuses)
+                if (definition != null && definition.LocksControl && (mask & definition.Kind) != 0)
+                    return true;
+            return false;
+        }
+
         public bool TryGetStatus(StatusKind kind, out StatusDefinition definition)
         {
             foreach (var candidate in statuses)

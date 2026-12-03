@@ -13,7 +13,6 @@ namespace BuyucuArena.Player
     {
         [SerializeField] private ElementCatalog catalog;
         public readonly SyncVar<StatusKind> Active = new();
-        private const StatusKind Locks = StatusKind.Frozen | StatusKind.Stunned;
         private readonly List<PeriodicHit> _periodicHits = new(5);
         private StatusSet _statuses;
         private NetworkPlayerMotor _motor;
@@ -21,7 +20,7 @@ namespace BuyucuArena.Player
 
         public bool IsControlLocked => IsServerStarted
             ? _statuses != null && _statuses.IsControlLocked
-            : (Active.Value & Locks) != 0;
+            : catalog != null && catalog.LocksControl(Active.Value);
         internal ElementCatalog Catalog => catalog;
 
         public override void OnStartServer()
@@ -72,7 +71,7 @@ namespace BuyucuArena.Player
             for (int i = 0; i < _periodicHits.Count; i++)
             {
                 var pulse = _periodicHits[i];
-                if (!_statuses.Has(pulse.Kind) || Owner == null || pulse.ApplierClientId == Owner.ClientId) continue;
+                if (Owner == null || pulse.ApplierClientId == Owner.ClientId) continue;
                 _combat.ServerApplyHit(HitInfo.Periodic(pulse.ApplierClientId, pulse.Damage, pulse.Kind));
                 if (this == null || !IsServerStarted || _combat == null || !_combat.CanReceiveServerHit) break;
             }
@@ -97,6 +96,11 @@ namespace BuyucuArena.Player
             if (_statuses == null) return;
             bool wasLocked = _statuses.IsControlLocked;
             _statuses.Remove(kind, TimeManager.LocalTick);
+            // A status consumed by a reaction this tick must not still pulse later in the tick.
+            // (Expiry is different: StatusSet emits the final due hit on the expiry tick.)
+            for (int i = _periodicHits.Count - 1; i >= 0; i--)
+                if ((_periodicHits[i].Kind & kind) != 0)
+                    _periodicHits.RemoveAt(i);
             PublishMovementEffects(wasLocked);
         }
 

@@ -34,7 +34,7 @@ namespace BuyucuArena.Feedback
         [SerializeField] private StatusKind tintedStatuses = StatusKind.Chilled | StatusKind.Frozen;
         [SerializeField, Range(0f, 1f)] private float tintStrength = 1f;
 
-        private readonly PooledEffect[] _effects = new PooledEffect[5];
+        private readonly PooledEffect[] _effects = new PooledEffect[Kinds.Length];
         private MaterialPropertyBlock _block;
         private StatusKind _shown;
         private bool _tinted;

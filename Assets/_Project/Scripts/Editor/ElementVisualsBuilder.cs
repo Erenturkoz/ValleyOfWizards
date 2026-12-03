@@ -338,8 +338,8 @@ namespace BuyucuArena.Editor
                 worldSpace: true, sizeFrom: 0.6f, sizeTo: 1.2f);
             FlatCone(smoke, 0.7f, 10f);
 
-            SetupPooled(root, 1f, new Renderer[] { discRenderer }, new[] { disc },
-                new[] { embers, flames, smoke });
+            SetupPooled(root, 2.1f, new Renderer[] { discRenderer }, new[] { disc },
+                new[] { embers, flames, smoke });  // fade covers the longest smoke particle (2 s)
             return root;
         }
 
@@ -372,8 +372,8 @@ namespace BuyucuArena.Editor
                 worldSpace: true, sizeFrom: 0.6f, sizeTo: 1.3f);
             FlatCone(smoke, 0.6f, 10f);
 
-            SetupPooled(root, 1.2f, new Renderer[] { discRenderer }, new[] { disc },
-                new[] { outer, core, embers, smoke });
+            SetupPooled(root, 2.3f, new Renderer[] { discRenderer }, new[] { disc },
+                new[] { outer, core, embers, smoke });  // fade covers the longest smoke particle (2.2 s)
             return root;
         }
 

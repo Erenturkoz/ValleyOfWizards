@@ -4982,7 +4982,7 @@ MonoBehaviour:
   - {fileID: 7099027791930501246}
   - {fileID: 1194364262842253105}
   - {fileID: 3533651015269171445}
-  lifetime: 1.2
+  lifetime: 2.3
 --- !u!1 &4995140986453580334
 GameObject:
   m_ObjectHideFlags: 0

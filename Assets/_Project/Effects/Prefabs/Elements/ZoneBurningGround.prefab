@@ -14596,7 +14596,7 @@ MonoBehaviour:
   - {fileID: 4671603951013597877}
   - {fileID: 2306810191686234644}
   - {fileID: 8993989836644291260}
-  lifetime: 1
+  lifetime: 2.1
 --- !u!1 &8215099831635490646
 GameObject:
   m_ObjectHideFlags: 0
