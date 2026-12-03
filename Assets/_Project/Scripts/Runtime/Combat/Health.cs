@@ -1,0 +1,41 @@
+using System;
+
+namespace BuyucuArena.Combat
+{
+    /// <summary>The outcome of a single damage attempt.</summary>
+    public enum DamageResult
+    {
+        Ignored,
+        Damaged,
+        Killed
+    }
+
+    /// <summary>Health and tick-based invulnerability for a combatant.</summary>
+    public sealed class Health
+    {
+        private uint _invulnerableUntilTick;
+
+        public int Current { get; private set; }
+        public int Max { get; }
+        public bool IsDead => Current == 0;
+
+        public Health(int max)
+        {
+            Max = Math.Max(0, max);
+            Current = Max;
+        }
+
+        public DamageResult ApplyDamage(int amount, uint tick)
+        {
+            if (amount <= 0 || IsDead || IsInvulnerable(tick))
+                return DamageResult.Ignored;
+
+            Current = Math.Max(0, Current - amount);
+            return IsDead ? DamageResult.Killed : DamageResult.Damaged;
+        }
+
+        public void SetInvulnerableUntil(uint tick) => _invulnerableUntilTick = tick;
+
+        public bool IsInvulnerable(uint tick) => tick < _invulnerableUntilTick;
+    }
+}

@@ -1,3 +1,4 @@
+using BuyucuArena.Common;
 using UnityEngine;
 
 namespace BuyucuArena.Movement
@@ -16,7 +17,7 @@ namespace BuyucuArena.Movement
 
         public ServerDodgeGate(float cooldownSeconds, float tickDelta, uint toleranceTicks)
         {
-            int cooldownTicks = Mathf.CeilToInt(cooldownSeconds / tickDelta - 1e-4f);
+            int cooldownTicks = TickMath.SecondsToTicks(cooldownSeconds, tickDelta);
             _minimumGapTicks = (uint)Mathf.Max(0, cooldownTicks - (int)toleranceTicks);
         }
 

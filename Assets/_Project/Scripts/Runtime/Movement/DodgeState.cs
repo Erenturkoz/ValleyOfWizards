@@ -1,3 +1,4 @@
+using BuyucuArena.Common;
 using UnityEngine;
 
 namespace BuyucuArena.Movement
@@ -23,13 +24,9 @@ namespace BuyucuArena.Movement
         public DodgeState(float durationSeconds, float cooldownSeconds, float tickDelta)
         {
             _durationSeconds = durationSeconds;
-            _durationTicks = (uint)Mathf.Max(1, SecondsToTicks(durationSeconds, tickDelta));
-            _cooldownTicks = (uint)Mathf.Max(0, SecondsToTicks(cooldownSeconds, tickDelta));
+            _durationTicks = (uint)Mathf.Max(1, TickMath.SecondsToTicks(durationSeconds, tickDelta));
+            _cooldownTicks = (uint)Mathf.Max(0, TickMath.SecondsToTicks(cooldownSeconds, tickDelta));
         }
-
-        // The epsilon keeps 1.5 s / (1/60 s) at 90 ticks instead of rounding float noise up to 91.
-        private static int SecondsToTicks(float seconds, float tickDelta) =>
-            Mathf.CeilToInt(seconds / tickDelta - 1e-4f);
 
         public bool TryStart(Vector3 direction, uint tick)
         {

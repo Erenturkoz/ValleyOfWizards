@@ -1,0 +1,38 @@
+using BuyucuArena.Combat;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace BuyucuArena.Tests.Combat
+{
+    public class KnockbackMathTests
+    {
+        private const float Tolerance = 1e-4f;
+
+        [Test]
+        public void Impulse_PointsAwayOnPlane()
+        {
+            var impulse = KnockbackMath.Impulse(Vector3.zero, new Vector3(0f, 5f, 2f), 4f);
+            Assert.That(impulse.x, Is.EqualTo(0f).Within(Tolerance));
+            Assert.That(impulse.y, Is.EqualTo(0f).Within(Tolerance));
+            Assert.That(impulse.z, Is.EqualTo(4f).Within(Tolerance));
+        }
+
+        [Test]
+        public void Impulse_SamePoint_IsZero()
+        {
+            var point = new Vector3(2f, 5f, 3f);
+            Assert.That(KnockbackMath.Impulse(point, point, 4f), Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
+        public void Decay_ReducesMagnitude_AndStopsAtZero()
+        {
+            var velocity = new Vector3(5.4f, 0f, 7.2f);
+            var decayed = KnockbackMath.Decay(velocity, 12f, 0.5f);
+            Assert.That(decayed.magnitude, Is.EqualTo(3f).Within(Tolerance));
+            Assert.That(Vector3.Distance(decayed.normalized, velocity.normalized), Is.LessThan(Tolerance));
+            Assert.That(KnockbackMath.Decay(decayed, 12f, 0.5f), Is.EqualTo(Vector3.zero));
+            Assert.That(KnockbackMath.Decay(Vector3.zero, 12f, 0.5f), Is.EqualTo(Vector3.zero));
+        }
+    }
+}
