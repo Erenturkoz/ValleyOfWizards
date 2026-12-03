@@ -20,6 +20,17 @@ Unity 6.3 LTS (URP) · C# · Fish-Networking · Steamworks.NET · Input System �
 2. Clone with Git LFS: `git lfs install` then `git clone <repo-url>`.
 3. Open the folder from Unity Hub (**Add → Add project from disk**).
 
+## Playing with friends (Steam)
+
+The development build uses Valve's test App ID 480 ("Spacewar"), so no Steam store page is needed yet.
+
+1. Build: **Buyucu Arena → Build Windows** in the editor (or `-executeMethod BuyucuArena.Editor.BuildScript.BuildWindows`). Output: `Builds/Windows/`.
+2. Zip the `Builds/Windows` folder and send it to your friends. Everyone needs Steam running and logged in with their own account.
+3. Host: start the game → **Lobi kur** → **Arkadaş davet et** (Steam overlay, Shift+Tab).
+4. Friends: accept the invite from Steam; the game connects to the host automatically.
+
+If Steam is not running the game falls back to local mode (host/join by IP). In the editor the game always uses local mode so Multiplayer Play Mode works; tick **Use Steam In Editor** on the `Bootstrap` object to test Steam there.
+
 ## Running the tests
 
 Close the Unity Editor, then:

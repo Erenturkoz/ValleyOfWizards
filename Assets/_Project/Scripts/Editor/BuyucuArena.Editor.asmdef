@@ -5,7 +5,8 @@
         "BuyucuArena.Runtime",
         "FishNet.Runtime",
         "Unity.Cinemachine",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "FishySteamworks"
     ],
     "includePlatforms": [
         "Editor"

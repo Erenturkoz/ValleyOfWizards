@@ -9,3 +9,6 @@ Third-party software and assets used in this project, with their licenses.
 | Cinemachine 3 (Unity Technologies) | Third-person camera | Unity Companion License |
 | Multiplayer Play Mode (Unity Technologies) | Testing multiple players in the editor | Unity Companion License |
 | Input System (Unity Technologies) | Player input | Unity Companion License |
+| Steamworks.NET 2025.165.0 (Riley Labrecque) | C# bindings for the Steamworks API | MIT |
+| FishySteamworks 4.1.1 (FirstGearGames) | Steam transport for Fish-Networking (vendored in `Assets/ThirdParty/FishySteamworks`) | BSD 2-Clause |
+| Steamworks SDK (Valve) | Steam lobbies, invites and relay networking | Steamworks SDK Access Agreement |

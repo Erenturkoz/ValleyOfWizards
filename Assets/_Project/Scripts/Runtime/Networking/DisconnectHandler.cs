@@ -48,7 +48,7 @@ namespace BuyucuArena.Networking
                     if (!_menu.LeaveRequested)
                         _menu.ShowMessage(_wasConnected ? ConnectionLostMessage : ConnectionFailedMessage);
                     _wasConnected = false;
-                    _menu.ClearLeaveRequest();
+                    _menu.HandleConnectionStopped();
                     break;
             }
         }
