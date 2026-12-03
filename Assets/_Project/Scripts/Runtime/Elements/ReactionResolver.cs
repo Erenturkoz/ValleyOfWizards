@@ -6,7 +6,15 @@ namespace BuyucuArena.Elements
     public static class ReactionResolver
     {
         public static bool TryResolveStatus(IReadOnlyList<ReactionRule> rules,
-            StatusKind active, ElementKind element, SpellTags tags, out ReactionRule rule)
+            StatusKind active, ElementKind element, SpellTags tags, out ReactionRule rule) =>
+            TryResolveStatus(rules, active, element, tags, StatusKind.None, out rule);
+
+        /// <summary>
+        /// Like the overload above, but skips rules whose result status is in <paramref name="blockedResults"/>
+        /// (e.g. a lock the target is immune to), so a reaction never fires without its effect.
+        /// </summary>
+        public static bool TryResolveStatus(IReadOnlyList<ReactionRule> rules, StatusKind active,
+            ElementKind element, SpellTags tags, StatusKind blockedResults, out ReactionRule rule)
         {
             if (rules != null)
             {
@@ -16,6 +24,7 @@ namespace BuyucuArena.Elements
                     if (candidate.Target == ReactionTarget.Status &&
                         candidate.RequiredStatus != StatusKind.None &&
                         (active & candidate.RequiredStatus) == candidate.RequiredStatus &&
+                        (candidate.ResultStatus & blockedResults) == 0 &&
                         MatchesTrigger(candidate, element, tags))
                     {
                         rule = candidate;

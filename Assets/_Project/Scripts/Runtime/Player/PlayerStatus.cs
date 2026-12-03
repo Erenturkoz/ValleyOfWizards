@@ -22,6 +22,9 @@ namespace BuyucuArena.Player
             ? _statuses != null && _statuses.IsControlLocked
             : catalog != null && catalog.LocksControl(Active.Value);
         internal ElementCatalog Catalog => catalog;
+        /// <summary>Server's authoritative mask (the SyncVar mirrors it for clients).</summary>
+        internal StatusKind ServerActive => _statuses?.Active ?? StatusKind.None;
+        internal bool ServerCanApplyLock => _statuses != null && _statuses.CanApplyLock(TimeManager.LocalTick);
 
         public override void OnStartServer()
         {
@@ -107,6 +110,8 @@ namespace BuyucuArena.Player
         [Server]
         public int ApplierOf(StatusKind kind) => _statuses?.ApplierOf(kind) ?? HitInfo.NoAttacker;
 
+        // Runs every PreTick as well as on each change: re-syncing the motor every tick keeps its
+        // input-driven countdown from drifting away from StatusSet. Do not "optimise" it away.
         private void PublishMovementEffects(bool wasLocked)
         {
             Active.Value = _statuses.Active;

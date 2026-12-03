@@ -241,6 +241,22 @@ namespace BuyucuArena.Tests.Elements
             statuses.Tick(99, new List<PeriodicHit>());
             Assert.That(statuses.Has(StatusKind.Frozen), Is.True);
         }
+
+        [Test]
+        public void CanApplyLock_FalseWhileLockedAndDuringImmunity_TrueAfter()
+        {
+            var statuses = ElementTestRules.NewStatusSet();
+            Assert.That(statuses.CanApplyLock(0), Is.True);
+            statuses.TryApply(StatusKind.Frozen, 7, 0);
+            Assert.That(statuses.CanApplyLock(10), Is.False);
+            // Expired at 90 but not ticked yet: immunity still counts from the real end tick.
+            Assert.That(statuses.CanApplyLock(120), Is.False);
+            Assert.That(statuses.CanApplyLock(150), Is.True);
+            Assert.That(statuses.Has(StatusKind.Frozen), Is.True, "CanApplyLock must not change state");
+            statuses.Tick(100, new List<PeriodicHit>());
+            Assert.That(statuses.CanApplyLock(149), Is.False);
+            Assert.That(statuses.CanApplyLock(150), Is.True);
+        }
     }
 
     internal static class ElementTestRules

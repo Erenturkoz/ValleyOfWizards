@@ -120,9 +120,13 @@ namespace BuyucuArena.Player
         {
             reaction = default;
             appliedStatus = StatusKind.None;
-            if (hit.IsPeriodic || hit.ReactionId != 0 || _status == null ||
-                _status.Catalog == null || !ReactionResolver.TryResolveStatus(
-                    _status.Catalog.ReactionRules, _status.Active.Value, hit.Element, hit.Tags, out reaction))
+            if (hit.IsPeriodic || hit.ReactionId != 0 || _status == null || _status.Catalog == null)
+                return false;
+            // A reaction whose result is a lock the target can't take (locked or immune) does not fire;
+            // the hit falls through to the next rule or the spell's own status.
+            StatusKind blocked = _status.ServerCanApplyLock ? StatusKind.None : LockKinds(_status.Catalog);
+            if (!ReactionResolver.TryResolveStatus(_status.Catalog.ReactionRules, _status.ServerActive,
+                    hit.Element, hit.Tags, blocked, out reaction))
                 return false;
 
             damage += reaction.BonusDamage;
@@ -142,6 +146,15 @@ namespace BuyucuArena.Player
             if (_status.ServerTryApply(reaction.ResultStatus, hit.AttackerClientId))
                 appliedStatus = reaction.ResultStatus;
             return true;
+        }
+
+        private static StatusKind LockKinds(ElementCatalog catalog)
+        {
+            StatusKind kinds = StatusKind.None;
+            for (int i = 0; i < catalog.StatusRules.Count; i++)
+                if (catalog.StatusRules[i].LocksControl)
+                    kinds |= catalog.StatusRules[i].Kind;
+            return kinds;
         }
 
         private void ApplyReactionArea(ReactionRule reaction, int triggerer, byte spellId)

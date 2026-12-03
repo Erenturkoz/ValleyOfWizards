@@ -102,5 +102,29 @@ namespace BuyucuArena.Tests.Elements
             Assert.That(ReactionResolver.TryResolveStatus(rules, StatusKind.None,
                 ElementKind.Wind, SpellTags.None, out _), Is.False);
         }
+
+        [Test]
+        public void BlockedLockResult_SkipsFreezeAndElectrocute()
+        {
+            const StatusKind locks = StatusKind.Frozen | StatusKind.Stunned;
+            var rules = ElementTestRules.ReactionRules();
+            Assert.That(ReactionResolver.TryResolveStatus(rules, StatusKind.Chilled | StatusKind.Frozen,
+                ElementKind.Frost, SpellTags.None, locks, out _), Is.False);
+            Assert.That(ReactionResolver.TryResolveStatus(rules, StatusKind.Wet,
+                ElementKind.Lightning, SpellTags.None, locks, out _), Is.False);
+        }
+
+        [Test]
+        public void BlockedLockResult_StillAllowsNonLockReactions()
+        {
+            const StatusKind locks = StatusKind.Frozen | StatusKind.Stunned;
+            var rules = ElementTestRules.ReactionRules();
+            Assert.That(ReactionResolver.TryResolveStatus(rules, StatusKind.Burning,
+                ElementKind.Frost, SpellTags.None, locks, out var steam), Is.True);
+            Assert.That(steam.Id, Is.EqualTo(5));
+            Assert.That(ReactionResolver.TryResolveStatus(rules, StatusKind.Frozen,
+                ElementKind.Frost, SpellTags.Shatters, locks, out var shatter), Is.True);
+            Assert.That(shatter.Id, Is.EqualTo(1));
+        }
     }
 }

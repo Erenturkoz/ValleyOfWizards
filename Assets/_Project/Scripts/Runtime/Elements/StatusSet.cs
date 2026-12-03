@@ -99,6 +99,28 @@ namespace BuyucuArena.Elements
         }
 
         /// <summary>Applies a single flag status kind. Active locks and immunity reject any new lock.</summary>
+        /// <summary>
+        /// True if a control-locking status could be applied at <paramref name="tick"/>: no lock is live
+        /// and no immunity window is running. Does not change any state.
+        /// </summary>
+        public bool CanApplyLock(uint tick)
+        {
+            uint t = !_hasTick || unchecked((int)(tick - _currentTick)) > 0 ? tick : _currentTick;
+            for (int i = 0; i < _entries.Length; i++)
+            {
+                var entry = _entries[i];
+                if (!entry.Active || !entry.Rule.LocksControl)
+                    continue;
+                if (unchecked(t - entry.RefreshedAt) < entry.Rule.DurationTicks)
+                    return false;
+                // Expired but not yet ticked: its immunity starts at its real end tick.
+                uint endedAt = unchecked(entry.RefreshedAt + entry.Rule.DurationTicks);
+                if (unchecked(t - endedAt) < _controlImmunityTicks)
+                    return false;
+            }
+            return !(_hasImmunity && unchecked(t - _immunityStartedAt) < _controlImmunityTicks);
+        }
+
         public bool TryApply(StatusKind kind, int applierClientId, uint tick)
         {
             tick = Advance(tick);
