@@ -111,5 +111,18 @@ namespace BuyucuArena.Tests.Movement
             Assert.That(dodge.IsActive(41), Is.False);
             Assert.That(dodge.TryStart(Vector3.right, 41), Is.True);
         }
+
+        [Test]
+        public void Cancel_StopsDodge_KeepsCooldown()
+        {
+            var dodge = NewDodge();
+            dodge.TryStart(Vector3.right, 40);
+            uint cooldownEnds = dodge.CooldownEndsAtTick;
+            dodge.Cancel();
+            Assert.That(dodge.IsActive(41), Is.False);
+            Assert.That(dodge.DodgeVelocity(41, Distance), Is.EqualTo(Vector3.zero));
+            Assert.That(dodge.CooldownEndsAtTick, Is.EqualTo(cooldownEnds));
+            Assert.That(dodge.TryStart(Vector3.right, 41), Is.False);
+        }
     }
 }

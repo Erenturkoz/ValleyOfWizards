@@ -1,4 +1,5 @@
 using BuyucuArena.Combat;
+using BuyucuArena.Common;
 using BuyucuArena.Movement;
 using FishNet.Object.Prediction;
 using FishNet.Transporting;
@@ -44,10 +45,15 @@ namespace BuyucuArena.Player
             public uint DodgeStartTick;
             public Vector3 DodgeDirection;
             public Vector3 KnockbackVelocity;
+            public ushort LockTicksRemaining;
+            public ushort SlowTicksRemaining;
+            public float SlowMultiplier;
 
             private uint _tick;
 
-            public ReconcileData(Vector3 position, float facingYaw, float verticalVelocity, uint dodgeStartTick, Vector3 dodgeDirection, Vector3 knockbackVelocity)
+            public ReconcileData(Vector3 position, float facingYaw, float verticalVelocity, uint dodgeStartTick,
+                Vector3 dodgeDirection, Vector3 knockbackVelocity, ushort lockTicksRemaining,
+                ushort slowTicksRemaining, float slowMultiplier)
             {
                 Position = position;
                 FacingYaw = facingYaw;
@@ -55,6 +61,9 @@ namespace BuyucuArena.Player
                 DodgeStartTick = dodgeStartTick;
                 DodgeDirection = dodgeDirection;
                 KnockbackVelocity = knockbackVelocity;
+                LockTicksRemaining = lockTicksRemaining;
+                SlowTicksRemaining = slowTicksRemaining;
+                SlowMultiplier = slowMultiplier;
                 _tick = 0;
             }
 
@@ -77,6 +86,14 @@ namespace BuyucuArena.Player
         private float _verticalVelocity;
         private Vector3 _knockbackVelocity;
         private Vector3 _pendingKnockback;
+        private ushort _lockTicksRemaining;
+        private ushort _slowTicksRemaining;
+        private float _slowMultiplier = 1f;
+        private ushort _pendingLockTicks;
+        private bool _pendingClearControlLock;
+        private ushort _pendingSlowTicks;
+        private float _pendingSlowMultiplier = 1f;
+        private bool _hasPendingSlow;
         private MoveData _lastTickedMoveData;
 
         private void Awake()
@@ -91,6 +108,14 @@ namespace BuyucuArena.Player
             base.OnStartNetwork();
             _knockbackVelocity = Vector3.zero;
             _pendingKnockback = Vector3.zero;
+            _lockTicksRemaining = 0;
+            _slowTicksRemaining = 0;
+            _slowMultiplier = 1f;
+            _pendingLockTicks = 0;
+            _pendingClearControlLock = false;
+            _pendingSlowTicks = 0;
+            _pendingSlowMultiplier = 1f;
+            _hasPendingSlow = false;
             float tickDelta = (float)TimeManager.TickDelta;
             _dodge = new DodgeState(settings.DodgeDuration, settings.DodgeCooldown, tickDelta);
             _serverDodgeGate = new ServerDodgeGate(settings.DodgeCooldown, tickDelta, ServerDodgeToleranceTicks);
@@ -110,13 +135,15 @@ namespace BuyucuArena.Player
         {
             if (!IsOwner)
                 return default;
+            // Always drain the input reader's one-press buffer, including while locked.
             return new MoveData(_input.Move, _input.CameraYaw, _input.ConsumeDodgePressed());
         }
 
         public override void CreateReconcile()
         {
             var data = new ReconcileData(
-                transform.position, transform.eulerAngles.y, _verticalVelocity, _dodge.StartTick, _dodge.Direction, _knockbackVelocity);
+                transform.position, transform.eulerAngles.y, _verticalVelocity, _dodge.StartTick,
+                _dodge.Direction, _knockbackVelocity, _lockTicksRemaining, _slowTicksRemaining, _slowMultiplier);
             Reconcile(data);
         }
 
@@ -128,6 +155,44 @@ namespace BuyucuArena.Player
 
             impulse.y = 0f;
             _pendingKnockback += impulse;
+        }
+
+        /// <summary>Queues a control lock, extending the remaining duration if longer.</summary>
+        public void ServerSetControlLock(float seconds)
+        {
+            if (!IsServerStarted || !float.IsFinite(seconds))
+                return;
+
+            _pendingLockTicks = (ushort)Mathf.Max(_pendingLockTicks, EffectTicks(seconds));
+        }
+
+        /// <summary>Queues removal of the control lock on the next authoritative tick.</summary>
+        public void ServerClearControlLock()
+        {
+            if (!IsServerStarted)
+                return;
+
+            _pendingClearControlLock = true;
+            _pendingLockTicks = 0;
+        }
+
+        /// <summary>Queues a replacement walk slow; nonpositive duration clears it.</summary>
+        public void ServerSetSlow(float seconds, float moveMultiplier)
+        {
+            if (!IsServerStarted || !float.IsFinite(seconds) || !float.IsFinite(moveMultiplier))
+                return;
+
+            _pendingSlowTicks = EffectTicks(seconds);
+            _pendingSlowMultiplier = _pendingSlowTicks > 0 ? Mathf.Clamp01(moveMultiplier) : 1f;
+            _hasPendingSlow = true;
+        }
+
+        private ushort EffectTicks(float seconds)
+        {
+            float delta = (float)TimeManager.TickDelta;
+            // Bound before conversion as well, so very large finite durations cannot overflow int.
+            seconds = Mathf.Clamp(seconds, 0f, ushort.MaxValue * delta);
+            return (ushort)Mathf.Clamp(TickMath.SecondsToTicks(seconds, delta), 0, ushort.MaxValue);
         }
 
         [Replicate]
@@ -143,6 +208,29 @@ namespace BuyucuArena.Player
             {
                 _knockbackVelocity += _pendingKnockback;
                 _pendingKnockback = Vector3.zero;
+                // Clear then extend preserves call order, including clear followed by set.
+                if (_pendingClearControlLock)
+                    _lockTicksRemaining = 0;
+                _lockTicksRemaining = (ushort)Mathf.Max(_lockTicksRemaining, _pendingLockTicks);
+                _pendingClearControlLock = false;
+                _pendingLockTicks = 0;
+
+                if (_hasPendingSlow)
+                {
+                    _slowTicksRemaining = _pendingSlowTicks;
+                    _slowMultiplier = _pendingSlowMultiplier;
+                    _pendingSlowTicks = 0;
+                    _pendingSlowMultiplier = 1f;
+                    _hasPendingSlow = false;
+                }
+            }
+
+            bool controlLocked = _lockTicksRemaining > 0;
+            if (controlLocked)
+            {
+                data.Dodge = false;
+                // Direction is reconciled, so a short lock cannot let the old dodge resume on replay.
+                _dodge.Cancel();
             }
 
             // The tick in a remote client's data is client-supplied, so the server also checks
@@ -151,12 +239,14 @@ namespace BuyucuArena.Player
             if (data.Dodge && serverChecksDodge && !_serverDodgeGate.CanAccept(TimeManager.LocalTick))
                 data.Dodge = false;
 
-            Vector3 planar = MovementMath.PlanarVelocity(data.Move, data.CameraYaw, settings.MoveSpeed);
+            Vector3 planar = controlLocked ? Vector3.zero :
+                MovementMath.PlanarVelocity(data.Move, data.CameraYaw, settings.MoveSpeed);
             bool dodgeStarted = data.Dodge && _dodge.TryStart(planar.sqrMagnitude > 0f ? planar : transform.forward, tick);
             if (dodgeStarted && serverChecksDodge)
                 _serverDodgeGate.Record(TimeManager.LocalTick);
 
-            Vector3 horizontal = _dodge.IsActive(tick) ? _dodge.DodgeVelocity(tick, settings.DodgeDistance) : planar;
+            Vector3 horizontal = !controlLocked && _dodge.IsActive(tick)
+                ? _dodge.DodgeVelocity(tick, settings.DodgeDistance) : planar * _slowMultiplier;
             if (horizontal.sqrMagnitude > 0f)
                 transform.rotation = Quaternion.LookRotation(horizontal);
 
@@ -172,6 +262,14 @@ namespace BuyucuArena.Player
             Vector3 velocity = horizontal;
             velocity.y = _verticalVelocity;
             _controller.Move(velocity * delta);
+
+            // Count the tick just simulated, including replays; one remaining tick still applies.
+            if (_lockTicksRemaining > 0)
+                _lockTicksRemaining--;
+            if (_slowTicksRemaining > 0)
+                _slowTicksRemaining--;
+            if (_slowTicksRemaining == 0)
+                _slowMultiplier = 1f;
         }
 
         /// <summary>
@@ -207,6 +305,9 @@ namespace BuyucuArena.Player
 
             _verticalVelocity = data.VerticalVelocity;
             _knockbackVelocity = data.KnockbackVelocity;
+            _lockTicksRemaining = data.LockTicksRemaining;
+            _slowTicksRemaining = data.SlowTicksRemaining;
+            _slowMultiplier = _slowTicksRemaining > 0 ? data.SlowMultiplier : 1f;
             _dodge.Restore(data.DodgeStartTick, data.DodgeDirection);
         }
     }

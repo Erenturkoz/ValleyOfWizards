@@ -39,8 +39,12 @@ namespace BuyucuArena.Movement
             return true;
         }
 
+        /// <summary>A cancelled dodge keeps its StartTick (cooldown stays spent) but has no direction.</summary>
         public bool IsActive(uint tick) =>
-            StartTick != NoDodge && tick >= StartTick && tick < StartTick + _durationTicks;
+            StartTick != NoDodge && Direction != Vector3.zero && tick >= StartTick && tick < StartTick + _durationTicks;
+
+        /// <summary>Stops a dodge in progress without refunding its cooldown.</summary>
+        public void Cancel() => Direction = Vector3.zero;
 
         public Vector3 DodgeVelocity(uint tick, float distance) =>
             IsActive(tick) ? Direction * (distance / _durationSeconds) : Vector3.zero;
