@@ -34,6 +34,8 @@ namespace BuyucuArena.UI
         private string _stocksText = string.Empty;
         private int _shownSlotCount;
         private string[] _slotNames = new string[0];
+        private int _shownSlotPicks = -1;
+        private string _pickHeaderUnlocked = "";
         private readonly string[] _cooldownTexts = new string[8];
         private readonly int[] _cooldownTenths = new int[8];
 
@@ -152,17 +154,17 @@ namespace BuyucuArena.UI
             int level = _progression.Level.Value;
             if (_lastLevel > 0 && level > _lastLevel)
             {
-                _milestoneText = level switch
-                {
-                    3 => "Hasar açıldı!",
-                    8 => "Tempo arttı!",
-                    10 => "Son büyü hazır: R",
-                    _ => LevelNames[Mathf.Clamp(level, 1, ProgressionRules.MaxLevel)]
-                };
+                // Several levels can arrive at once; announce the highest milestone crossed.
+                _milestoneText = Crossed(_lastLevel, level, 10) ? "Son büyü hazır: R"
+                    : Crossed(_lastLevel, level, 8) ? "Tempo arttı!"
+                    : Crossed(_lastLevel, level, 3) ? "Hasar açıldı!"
+                    : LevelNames[Mathf.Clamp(level, 1, ProgressionRules.MaxLevel)];
                 _milestoneEndsAt = Time.unscaledTime + MilestoneSeconds;
             }
             _lastLevel = level;
         }
+
+        private static bool Crossed(int from, int to, int milestone) => from < milestone && to >= milestone;
 
         private void FindLocalPlayer()
         {
@@ -299,6 +301,7 @@ namespace BuyucuArena.UI
                 int pickLevel = progression != null && pickIndex < progression.PickLevels.Length
                     ? progression.PickLevels[pickIndex] : _progression.Level.Value;
                 _pickHeader = "Seçim (Lv " + pickLevel + ")";
+                _pickHeaderUnlocked = _pickHeader + "  (seçmek için oyuna tıkla)";
                 _pickLeft = CardText("Z", def, pickIndex, 0);
                 _pickRight = CardText("X", def, pickIndex, 1);
             }
@@ -307,7 +310,9 @@ namespace BuyucuArena.UI
             const float cardH = 90f;
             float x = Screen.width * 0.5f - cardW - 8f;
             float y = Screen.height - 24f - cardH;
-            GUI.Label(new Rect(x, y - 34f, cardW * 2f + 16f, 30f), _pickHeader, _label);
+            // Z/X are ignored while the cursor is free (PlayerCaster), so say so.
+            GUI.Label(new Rect(x, y - 34f, cardW * 2f + 16f, 30f),
+                Cursor.lockState == CursorLockMode.Locked ? _pickHeader : _pickHeaderUnlocked, _label);
             DrawCard(new Rect(x, y, cardW, cardH), _pickLeft);
             DrawCard(new Rect(x + cardW + 16f, y, cardW, cardH), _pickRight);
         }
@@ -433,8 +438,12 @@ namespace BuyucuArena.UI
         private void DrawSlots(float x, float y, float rowH, int slotCount)
         {
             bool ultimateOpen = slotCount > UltimateSlot && _caster.SlotUnlocked(UltimateSlot);
-            if (slotCount != _shownSlotCount || _caster.KitName != _shownSlotKit || ultimateOpen != _shownUltimateOpen)
+            // Picks can fill an empty slot (e.g. Q), so the synced pick bits are part of the key.
+            int picks = _progression != null ? _progression.PicksOf(_caster.Kit.Value) : 0;
+            if (slotCount != _shownSlotCount || _caster.KitName != _shownSlotKit || ultimateOpen != _shownUltimateOpen ||
+                picks != _shownSlotPicks)
             {
+                _shownSlotPicks = picks;
                 _shownUltimateOpen = ultimateOpen;
                 _shownSlotCount = slotCount;
                 _shownSlotKit = _caster.KitName;

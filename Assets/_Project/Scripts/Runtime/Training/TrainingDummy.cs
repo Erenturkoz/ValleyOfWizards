@@ -92,10 +92,11 @@ namespace BuyucuArena.Training
 
         private void OnServerTick()
         {
-            if (!IsServerStarted || movementSettings == null) return;
-            float delta = (float)TimeManager.TickDelta;
+            if (!IsServerStarted) return;
             if (_cycle.ConsumeHeal(TimeManager.LocalTick * TimeManager.TickDelta))
                 _combat.ServerResetDummyHealth();
+            if (movementSettings == null) return;
+            float delta = (float)TimeManager.TickDelta;
             Vector3 motion = Vector3.zero;
             if (!_status.IsControlLocked && (_strafes || _knockback.sqrMagnitude <= 0.0001f))
             {
