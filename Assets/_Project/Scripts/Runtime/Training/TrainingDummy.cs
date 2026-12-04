@@ -1,6 +1,7 @@
 using System;
 using BuyucuArena.Combat;
 using BuyucuArena.Networking;
+using BuyucuArena.Movement;
 using BuyucuArena.Player;
 using FishNet.Object;
 using UnityEngine;
@@ -28,6 +29,7 @@ namespace BuyucuArena.Training
     public sealed class TrainingDummy : NetworkBehaviour
     {
         public const int MaximumHealth = 150;
+        [SerializeField] private MovementSettings movementSettings;
         private DummySpawner _spawner;
         private PlayerCombat _combat;
         private PlayerStatus _status;
@@ -82,28 +84,32 @@ namespace BuyucuArena.Training
             _combat.ServerResetDummyHealth();
             _status.ServerResetDummyStatuses();
             _knockback = Vector3.zero;
+            _verticalVelocity = 0f;
+            _body.enabled = false;
+            transform.position = _origin;
+            _body.enabled = true;
         }
 
         private void OnServerTick()
         {
-            if (!IsServerStarted) return;
+            if (!IsServerStarted || movementSettings == null) return;
             float delta = (float)TimeManager.TickDelta;
             if (_cycle.ConsumeHeal(TimeManager.LocalTick * TimeManager.TickDelta))
                 _combat.ServerResetDummyHealth();
             Vector3 motion = Vector3.zero;
-            if (_strafes && !_status.IsControlLocked)
+            if (!_status.IsControlLocked && (_strafes || _knockback.sqrMagnitude <= 0.0001f))
             {
                 float step = delta * _status.ServerMoveMultiplier;
-                _cycle.AdvanceStrafe(step);
-                Vector3 target = _origin + _axis * _cycle.StrafeOffset;
+                if (_strafes) _cycle.AdvanceStrafe(step);
+                Vector3 target = _strafes ? _origin + _axis * _cycle.StrafeOffset : _origin;
                 target.y = transform.position.y;
                 motion = Vector3.ClampMagnitude(target - transform.position, 3f * step);
             }
             // Locks stop voluntary movement, but impulses still move a frozen target, like a player.
             motion += _knockback * delta;
-            _knockback = KnockbackMath.Decay(_knockback, 12f, delta);
+            _knockback = KnockbackMath.Decay(_knockback, movementSettings.KnockbackDeceleration, delta);
             if (_body.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
-            _verticalVelocity -= 20f * delta;
+            _verticalVelocity += movementSettings.Gravity * delta;
             motion.y = _verticalVelocity * delta;
             _body.Move(motion);
         }

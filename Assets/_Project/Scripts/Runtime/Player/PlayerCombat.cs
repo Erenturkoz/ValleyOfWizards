@@ -30,6 +30,7 @@ namespace BuyucuArena.Player
         private int _spawnStocks;
         private PlayerStatus _status;
         private PlayerProgression _progression;
+        private readonly VolleyReactionHistory _volleyReactions = new();
         private readonly Collider[] _reactionHits = new Collider[32];
         private readonly PlayerCombat[] _reactionVictims = new PlayerCombat[32];
 
@@ -67,6 +68,7 @@ namespace BuyucuArena.Player
         {
             if (TimeManager != null) TimeManager.OnTick -= OnServerTick;
             _health = null;
+            _volleyReactions.Clear();
             base.OnStopServer();
         }
 
@@ -154,7 +156,7 @@ namespace BuyucuArena.Player
                     if (!IsTrainingDummy) _spawner.ServerAwardReactionXp(hit.AttackerClientId);
                     _spawner.ServerNotifyReaction(reactionId, transform.position, hit.AttackerClientId, victimId);
                 }
-                ApplyReactionArea(reaction, hit.AttackerClientId, hit.SpellId);
+                ApplyReactionArea(reaction, hit.AttackerClientId, hit.SpellId, hit.VolleyId);
             }
             if (result == DamageResult.Killed)
             {
@@ -169,7 +171,7 @@ namespace BuyucuArena.Player
                 {
                     var spawner = _spawner;
                     spawner.ServerHandleDeath(this, new HitInfo(hit.AttackerClientId, damage, knockback,
-                        hit.SpellId, hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic));
+                        hit.SpellId, hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic, hit.VolleyId));
                     if (hit.AttackerClientId >= 0)
                         spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);
                 }
@@ -182,7 +184,7 @@ namespace BuyucuArena.Player
         {
             reaction = default;
             appliedStatus = StatusKind.None;
-            if (hit.IsPeriodic || hit.ReactionId != 0 || _status == null || _status.Catalog == null)
+            if (hit.IsPeriodic || hit.ReactionId != 0 || _volleyReactions.Contains(hit.VolleyId) || _status == null || _status.Catalog == null)
                 return false;
             // A reaction whose result is a lock the target can't take (locked or immune) does not fire;
             // the hit falls through to the next rule or the spell's own status.
@@ -191,6 +193,7 @@ namespace BuyucuArena.Player
                     hit.Element, hit.Tags, blocked, out reaction))
                 return false;
 
+            _volleyReactions.Record(hit.VolleyId);
             damage += reaction.BonusDamage;
             if (reaction.KnockbackStrength > 0f)
                 // Catalog strength is the resulting impulse (Shatter: 14), not a bonus of 14.
@@ -219,7 +222,7 @@ namespace BuyucuArena.Player
             return kinds;
         }
 
-        private void ApplyReactionArea(ReactionRule reaction, int triggerer, byte spellId)
+        private void ApplyReactionArea(ReactionRule reaction, int triggerer, byte spellId, ulong volleyId)
         {
             if (reaction.AreaRadius <= 0f) return;
             int count = Physics.OverlapSphereNonAlloc(transform.position, reaction.AreaRadius,
@@ -245,7 +248,7 @@ namespace BuyucuArena.Player
                 if (target == null || !target.IsServerStarted) continue;
                 // A nonzero reaction ID prevents recursion; secondary hits are not periodic.
                 target.ServerApplyHit(new HitInfo(triggerer, reaction.AreaDamage, Vector3.zero,
-                    spellId, ElementKind.None, SpellTags.None, reaction.AreaStatus, reaction.Id, false));
+                    spellId, ElementKind.None, SpellTags.None, reaction.AreaStatus, reaction.Id, false, volleyId));
             }
         }
 

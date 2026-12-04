@@ -48,6 +48,7 @@ namespace BuyucuArena.Player
         private bool _hasPendingKit;
         private double _pendingKitDeadline;
         private byte _sequence;
+        private double _pendingPickDeadline;
 
         private KitState LocalKit => GetKit(Kit.Value);
         public Vector3 CastOrigin => transform.position + transform.forward * 0.6f + Vector3.up * 1.4f;
@@ -71,6 +72,7 @@ namespace BuyucuArena.Player
             _progression = GetComponent<PlayerProgression>();
             var kits = GetComponent<SpellLoadout>().Kits;
             _hasPendingKit = false;
+            _pendingPickDeadline = 0d;
             _kits = null;
             Kit.OnChange += OnKitChanged;
             if (catalog == null || kits == null || _combat == null || _progression == null || progressionSettings == null)
@@ -80,7 +82,7 @@ namespace BuyucuArena.Player
             }
 
             _rules = progressionSettings.BuildRules();
-            _progression.PicksChanged += ResolveKits;
+            _progression.PicksChanged += OnPicksChanged;
             _progression.Level.OnChange += OnProgressionChanged;
             _progression.PowerLevel.OnChange += OnProgressionChanged;
             _kits = new KitState[Mathf.Min(kits.Length, 3)];
@@ -131,7 +133,7 @@ namespace BuyucuArena.Player
             Kit.OnChange -= OnKitChanged;
             if (_progression != null)
             {
-                _progression.PicksChanged -= ResolveKits;
+                _progression.PicksChanged -= OnPicksChanged;
                 _progression.Level.OnChange -= OnProgressionChanged;
                 _progression.PowerLevel.OnChange -= OnProgressionChanged;
             }
@@ -143,6 +145,12 @@ namespace BuyucuArena.Player
         private void OnProgressionChanged(byte previous, byte next, bool asServer)
         {
             if (!asServer && IsServerStarted) return;
+            ResolveKits();
+        }
+
+        private void OnPicksChanged()
+        {
+            _pendingPickDeadline = 0d;
             ResolveKits();
         }
 
@@ -238,8 +246,13 @@ namespace BuyucuArena.Player
                 _hasPendingKit = false;
             // Picks remain available while control-locked; discard presses while dead.
             if (_input.ConsumePickPressed(out int option) && _combat != null && _combat.Health.Value > 0 &&
-                _progression != null && HasKit(Kit.Value) && _progression.PendingPicks(Kit.Value) > 0)
+                _progression != null && HasKit(Kit.Value) && _progression.PendingPicks(Kit.Value) > 0 &&
+                Cursor.lockState == CursorLockMode.Locked && Time.realtimeSinceStartupAsDouble >= _pendingPickDeadline)
+            {
+                // Set before sending: a host may confirm synchronously.
+                _pendingPickDeadline = Time.realtimeSinceStartupAsDouble + 1d;
                 _progression.RequestPick((byte)option);
+            }
             bool canAct = _combat != null && _combat.Health.Value > 0 && !IsControlLocked &&
                           Cursor.lockState == CursorLockMode.Locked;
             bool changingKit = false;

@@ -1,5 +1,6 @@
 using System.Reflection;
 using BuyucuArena.Elements;
+using BuyucuArena.Movement;
 using BuyucuArena.Player;
 using BuyucuArena.Training;
 using FishNet.Component.Transforming;
@@ -21,6 +22,9 @@ namespace BuyucuArena.Editor
             var catalog = AssetDatabase.LoadAssetAtPath<ElementCatalog>("Assets/_Project/Elements/ElementCatalog.asset");
             if (catalog == null)
                 throw new System.InvalidOperationException("Run SpellAssetBuilder before building training dummies.");
+            var movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(PlayerPrefabBuilder.SettingsPath);
+            if (movement == null)
+                throw new System.InvalidOperationException("Build the player movement settings before training dummies.");
             var root = new GameObject("TrainingDummy");
             try
             {
@@ -37,7 +41,8 @@ namespace BuyucuArena.Editor
                 SetField(combat, "settings", p => p.objectReferenceValue = PlayerPrefabBuilder.LoadOrCreateCombatSettings());
                 var status = root.AddComponent<PlayerStatus>();
                 SetField(status, "catalog", p => p.objectReferenceValue = catalog);
-                root.AddComponent<TrainingDummy>();
+                var dummy = root.AddComponent<TrainingDummy>();
+                SetField(dummy, "movementSettings", p => p.objectReferenceValue = movement);
 
                 var graphics = new GameObject("Graphics").transform;
                 graphics.SetParent(root.transform, false);

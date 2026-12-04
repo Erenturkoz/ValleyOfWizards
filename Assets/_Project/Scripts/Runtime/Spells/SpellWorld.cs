@@ -21,6 +21,7 @@ namespace BuyucuArena.Spells
         {
             public ushort Id;
             public int Attacker;
+            public ulong VolleyId;
             public ResolvedSpell Spell;
             public Vector3 Origin, Direction, Position;
             public float Seconds;
@@ -29,6 +30,7 @@ namespace BuyucuArena.Spells
         private sealed class Area
         {
             public int Attacker;
+            public ulong VolleyId;
             public ResolvedSpell Spell;
             public Vector3 Point;
             public uint StartTick, DelayTicks;
@@ -39,7 +41,7 @@ namespace BuyucuArena.Spells
             public SpellDefinition Spell;
             public ProjectileVisual Visual;
             public float Speed, Range, Radius;
-            public Vector3 Direction;
+            public int ProjectileCount;
             public float Expires;
         }
 
@@ -65,6 +67,7 @@ namespace BuyucuArena.Spells
         private readonly RaycastHit[] _groundHits = new RaycastHit[PhysicsBufferSize];
         private readonly HashSet<PlayerCombat> _areaVictims = new(PhysicsBufferSize);
         private ushort _nextProjectileId;
+        private static ulong _nextVolleyId;
         private Material _projectileMaterial, _discMaterial;
 
         private void Awake() => Instance = this;
@@ -130,7 +133,7 @@ namespace BuyucuArena.Spells
                 var visual = CreateProjectile(definition, origin, direction, spell.Speed, spell.Range, spell.Radius, 0f);
                 visual.EnableLocalCollision(caster.transform, spell.Radius, hitMask);
                 _predicted[key] = new VisualEntry { Spell = definition, Visual = visual,
-                    Speed = spell.Speed, Range = spell.Range, Radius = spell.Radius, Direction = direction,
+                    Speed = spell.Speed, Range = spell.Range, Radius = spell.Radius, ProjectileCount = spell.ProjectileCount,
                     Expires = Time.time + (spell.Speed > 0f ? spell.Range / spell.Speed : 0f) + 10f };
             }
         }
@@ -140,13 +143,15 @@ namespace BuyucuArena.Spells
         {
             if (!AimMath.TryGetDirection(origin, aimPoint, out var forward)) return;
             int attacker = caster.Owner.ClientId;
+            ulong volleyId = unchecked(++_nextVolleyId);
+            if (volleyId == 0) volleyId = unchecked(++_nextVolleyId);
             if (spell.Kind == SpellKind.GroundArea)
             {
                 Vector3 point = GroundPoint(aimPoint);
                 uint delay = (uint)Mathf.Max(0, TickMath.SecondsToTicks(spell.DelaySeconds, (float)TimeManager.TickDelta));
-                _areas.Add(new Area { Attacker = attacker, Spell = spell, Point = point, StartTick = TimeManager.LocalTick, DelayTicks = delay });
+                _areas.Add(new Area { Attacker = attacker, VolleyId = volleyId, Spell = spell, Point = point, StartTick = TimeManager.LocalTick, DelayTicks = delay });
                 RpcAreaTelegraph(spell.SpellId, point, unchecked(TimeManager.Tick + delay),
-                    spell.Speed, spell.Range, spell.Radius, spell.DelaySeconds);
+                    spell.Radius, spell.DelaySeconds);
                 return;
             }
             for (int index = 0; index < spell.ProjectileCount; index++)
@@ -164,9 +169,9 @@ namespace BuyucuArena.Spells
                 }
                 if (!available) return;
                 var direction = SpellResolver.SpreadDirection(forward, index, spell.ProjectileCount, spell.SpreadDegrees);
-                _projectiles.Add(new Projectile { Id = id, Attacker = attacker, Spell = spell, Origin = origin, Position = origin, Direction = direction });
+                _projectiles.Add(new Projectile { Id = id, Attacker = attacker, VolleyId = volleyId, Spell = spell, Origin = origin, Position = origin, Direction = direction });
                 RpcProjectileSpawned(id, spell.SpellId, origin, direction, TimeManager.Tick, attacker, castSequence,
-                    index, spell.Speed, spell.Range, spell.Radius);
+                    index, spell.ProjectileCount, spell.Speed, spell.Range, spell.Radius);
             }
         }
 
@@ -234,7 +239,7 @@ namespace BuyucuArena.Spells
                 if (collided || spell.Speed <= 0f || ProjectileMath.IsExpired(projectile.Seconds, spell.Speed, spell.Range))
                 {
                     _projectiles.RemoveAt(i);
-                    if (victim != null) ApplyHit(victim, projectile.Attacker, spell, projectile.Origin);
+                    if (victim != null) ApplyHit(victim, projectile.Attacker, spell, projectile.Origin, projectile.VolleyId);
                     RpcProjectileEnded(projectile.Id, end, victim != null);
                 }
                 else projectile.Position = next;
@@ -260,35 +265,51 @@ namespace BuyucuArena.Spells
                     if (victim != null && victim.Owner.ClientId != area.Attacker) _areaVictims.Add(victim);
                 }
                 foreach (var victim in _areaVictims)
-                    if (victim != null && victim.IsServerStarted) ApplyHit(victim, area.Attacker, area.Spell, area.Point);
+                    if (victim != null && victim.IsServerStarted) ApplyHit(victim, area.Attacker, area.Spell, area.Point, area.VolleyId);
                 _areaVictims.Clear();
                 RpcAreaDetonated(area.Spell.SpellId, area.Point, area.Spell.Radius);
             }
         }
 
-        private static void ApplyHit(PlayerCombat victim, int attacker, ResolvedSpell spell, Vector3 from)
+        private static void ApplyHit(PlayerCombat victim, int attacker, ResolvedSpell spell, Vector3 from, ulong volleyId)
         {
             victim.ServerApplyHit(new HitInfo(attacker, spell.Damage,
                 KnockbackMath.Impulse(from, victim.transform.position, spell.KnockbackStrength), spell.SpellId,
-                spell.Element, spell.Tags, spell.AppliesStatus, 0, false));
+                spell.Element, spell.Tags, spell.AppliesStatus, 0, false, volleyId));
         }
 
         [ObserversRpc]
         private void RpcProjectileSpawned(ushort projectileId, byte spellId, Vector3 origin, Vector3 direction, uint serverTick, int casterClientId, byte castSequence,
-            int projectileIndex, float speed, float range, float radius)
+            int projectileIndex, int projectileCount, float speed, float range, float radius)
         {
             if (catalog == null || !catalog.TryGet(spellId, out var spell)) return;
+            // Index zero also removes predicted siblings the server never spawned.
+            if (projectileIndex == 0)
+            {
+                _expiredPredictions.Clear();
+                foreach (var predicted in _predicted)
+                    if (predicted.Key.Item1 == casterClientId && predicted.Key.Item2 == castSequence &&
+                        predicted.Key.Item3 >= projectileCount)
+                        _expiredPredictions.Add(predicted.Key);
+                foreach (var extra in _expiredPredictions)
+                {
+                    if (_predicted[extra].Visual != null) Destroy(_predicted[extra].Visual.gameObject);
+                    _predicted.Remove(extra);
+                }
+                _expiredPredictions.Clear();
+            }
             var key = (casterClientId, castSequence, projectileIndex);
             _predicted.TryGetValue(key, out var entry);
             _predicted.Remove(key);
             // A pick/level update may have raced the owner's prediction. In that case replace
-            // its visual with the authoritative dimensions and trajectory.
-            if (entry == null || entry.Spell != spell || entry.Speed != speed || entry.Range != range ||
-                entry.Radius != radius || Vector3.Angle(entry.Direction, direction) > 0.1f)
+            // its visual with authoritative parameters. Ordinary aim/origin differences
+            // retain the owner's visual and its local collision behavior.
+            if (entry == null || entry.Spell.Id != spellId || entry.Speed != speed || entry.Range != range ||
+                entry.Radius != radius || entry.ProjectileCount != projectileCount)
             {
                 if (entry != null && entry.Visual != null) Destroy(entry.Visual.gameObject);
                 float ahead = Mathf.Max(0, unchecked((int)(TimeManager.Tick - serverTick))) * (float)TimeManager.TickDelta;
-                entry = new VisualEntry { Spell = spell, Speed = speed, Range = range, Radius = radius, Direction = direction,
+                entry = new VisualEntry { Spell = spell, Speed = speed, Range = range, Radius = radius, ProjectileCount = projectileCount,
                     Visual = CreateProjectile(spell, origin, direction, speed, range, radius, ahead) };
             }
             if (_visuals.TryGetValue(projectileId, out var old) && old.Visual != null) Destroy(old.Visual.gameObject);
@@ -307,7 +328,7 @@ namespace BuyucuArena.Spells
 
         [ObserversRpc]
         private void RpcAreaTelegraph(byte spellId, Vector3 point, uint detonateTick,
-            float speed, float range, float radius, float delaySeconds)
+            float radius, float delaySeconds)
         {
             if (catalog == null || !catalog.TryGet(spellId, out var spell)) return;
             // This RPC has no cast identity; match only nearby, unconfirmed local telegraphs.

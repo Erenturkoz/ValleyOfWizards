@@ -21,6 +21,7 @@ namespace BuyucuArena.Player
         private ProgressionLedger _ledger;
         private int _clientId;
         private PlayerCaster _caster;
+        private PlayerCombat _combat;
 
         private ProgressionRules Rules => _rules ??= settings.BuildRules();
         public LevelStats Stats => Rules.StatsFor(PowerLevel.Value);
@@ -55,6 +56,7 @@ namespace BuyucuArena.Player
         {
             base.OnStartNetwork();
             _caster = GetComponent<PlayerCaster>();
+            _combat = GetComponent<PlayerCombat>();
             _ = Rules;
             _firePicks.OnChange += OnPicksChanged;
             _frostPicks.OnChange += OnPicksChanged;
@@ -99,7 +101,7 @@ namespace BuyucuArena.Player
         [ServerRpc]
         public void RequestPick(byte option)
         {
-            if (_ledger == null || _caster == null || Owner == null || Owner.ClientId != _clientId ||
+            if (_ledger == null || _caster == null || _combat == null || _combat.Health.Value <= 0 || Owner == null || Owner.ClientId != _clientId ||
                 !_ledger.Contains(_clientId)) return;
             var picks = _ledger.PicksOf(_clientId);
             int kit = _caster.Kit.Value;

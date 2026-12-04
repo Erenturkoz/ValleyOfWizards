@@ -22,6 +22,8 @@ namespace BuyucuArena.Combat
         public StatusKind AppliesStatus { get; }
         public byte ReactionId { get; }
         public bool IsPeriodic { get; }
+        /// <summary>Server cast identity shared by all projectiles; zero means untracked.</summary>
+        public ulong VolleyId { get; }
 
         // kind identifies the source status, not a status to refresh on each pulse.
         public static HitInfo Periodic(int applier, int damage, StatusKind kind) =>
@@ -36,7 +38,7 @@ namespace BuyucuArena.Combat
                 SpellTags.None, StatusKind.None, 0, false) { }
 
         public HitInfo(int attackerClientId, int damage, Vector3 knockback, byte spellId,
-            ElementKind element, SpellTags tags, StatusKind appliesStatus, byte reactionId, bool isPeriodic)
+            ElementKind element, SpellTags tags, StatusKind appliesStatus, byte reactionId, bool isPeriodic, ulong volleyId = 0)
         {
             AttackerClientId = attackerClientId;
             Damage = damage;
@@ -47,6 +49,7 @@ namespace BuyucuArena.Combat
             AppliesStatus = appliesStatus;
             ReactionId = reactionId;
             IsPeriodic = isPeriodic;
+            VolleyId = volleyId;
         }
     }
 }
