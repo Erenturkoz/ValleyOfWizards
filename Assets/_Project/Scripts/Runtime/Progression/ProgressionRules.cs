@@ -46,6 +46,14 @@ namespace BuyucuArena.Progression
         }
 
         public int XpToReach(int level) => _xpToReach[ClampLevel(level) - 1];
+        /// <summary>Half-up rounding in double with a small epsilon; at least 1 when the base is positive.</summary>
+        public static int ScaleDamage(int baseDamage, float multiplier)
+        {
+            if (baseDamage <= 0) return 0;
+            double scaled = baseDamage * (double)multiplier;
+            return Math.Max(1, (int)Math.Floor(scaled + 0.5d + 1e-4d));
+        }
+
         public LevelStats StatsFor(int powerLevel) => _stats[ClampLevel(powerLevel) - 1];
         public int PowerLevel(int level, int highestLevel) =>
             ClampLevel(Math.Max(level, highestLevel - Xp.PowerFloorGap));

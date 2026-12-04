@@ -13,7 +13,7 @@ namespace BuyucuArena.Player
         public readonly SyncVar<byte> PowerLevel = new(1);
         public readonly SyncVar<int> Xp = new();
         private readonly SyncVar<ushort> _firePicks = new();
-        private readonly SyncVar<ushort> _icePicks = new();
+        private readonly SyncVar<ushort> _frostPicks = new();
         private readonly SyncVar<ushort> _stormPicks = new();
         public event Action PicksChanged;
 
@@ -28,7 +28,7 @@ namespace BuyucuArena.Player
         public ushort PicksOf(int kit) => kit switch
         {
             0 => _firePicks.Value,
-            1 => _icePicks.Value,
+            1 => _frostPicks.Value,
             2 => _stormPicks.Value,
             _ => 0
         };
@@ -45,20 +45,26 @@ namespace BuyucuArena.Player
             RefreshFromLedger();
         }
 
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            RefreshFromLedger();
+        }
+
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
             _caster = GetComponent<PlayerCaster>();
             _ = Rules;
             _firePicks.OnChange += OnPicksChanged;
-            _icePicks.OnChange += OnPicksChanged;
+            _frostPicks.OnChange += OnPicksChanged;
             _stormPicks.OnChange += OnPicksChanged;
         }
 
         public override void OnStopNetwork()
         {
             _firePicks.OnChange -= OnPicksChanged;
-            _icePicks.OnChange -= OnPicksChanged;
+            _frostPicks.OnChange -= OnPicksChanged;
             _stormPicks.OnChange -= OnPicksChanged;
             _ledger = null;
             base.OnStopNetwork();
@@ -81,7 +87,7 @@ namespace BuyucuArena.Player
             if (Xp.Value != xp) Xp.Value = xp;
             var picks = _ledger.PicksOf(_clientId);
             SetPicks(_firePicks, picks.Encode(0));
-            SetPicks(_icePicks, picks.Encode(1));
+            SetPicks(_frostPicks, picks.Encode(1));
             SetPicks(_stormPicks, picks.Encode(2));
         }
 
@@ -96,7 +102,9 @@ namespace BuyucuArena.Player
             if (_ledger == null || _caster == null || Owner == null || Owner.ClientId != _clientId ||
                 !_ledger.Contains(_clientId)) return;
             var picks = _ledger.PicksOf(_clientId);
-            if (picks.TryChoose(_caster.Kit.Value, option, Rules.PicksUnlocked(_ledger.LevelOf(_clientId))))
+            int kit = _caster.Kit.Value;
+            if (kit >= 3) return;
+            if (picks.TryChoose(kit, option, Rules.PicksUnlocked(_ledger.LevelOf(_clientId))))
                 RefreshFromLedger();
         }
     }

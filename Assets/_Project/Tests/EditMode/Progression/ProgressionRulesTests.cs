@@ -121,5 +121,15 @@ namespace BuyucuArena.Tests.Progression
             Assert.That(rules.StatsFor(1).DamageMultiplier, Is.EqualTo(0.5f));
             Assert.That(rules.PickLevel(0), Is.EqualTo(2));
         }
+
+        [Test] public void ScaleDamage_RoundsHalfUp_MinimumOne()
+        {
+            Assert.That(ProgressionRules.ScaleDamage(5, 0.5f), Is.EqualTo(3));
+            Assert.That(ProgressionRules.ScaleDamage(25, 1.3f), Is.EqualTo(33));
+            Assert.That(ProgressionRules.ScaleDamage(35, 1.3f), Is.EqualTo(46));
+            Assert.That(ProgressionRules.ScaleDamage(1, 0.5f), Is.EqualTo(1));
+            Assert.That(ProgressionRules.ScaleDamage(0, 1.3f), Is.EqualTo(0));
+            Assert.That(ProgressionRules.ScaleDamage(20, 1f), Is.EqualTo(20));
+        }
     }
 }

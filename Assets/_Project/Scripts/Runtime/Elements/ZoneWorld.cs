@@ -118,7 +118,10 @@ namespace BuyucuArena.Elements
                 if (index >= 0) Zones[index] = Snapshot(state);
                 // Use the same scene-owned notification route as PlayerCombat.
                 if (spawner != null)
+                {
+                    spawner.ServerAwardReactionXp(triggerer);
                     spawner.ServerNotifyReaction(rule.Id, state.Center, triggerer, -1);
+                }
                 return true;
             }
             return false;
