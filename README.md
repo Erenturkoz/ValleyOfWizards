@@ -41,8 +41,30 @@ If Steam is not running the game falls back to local mode (host/join by IP). In 
 | Left click | Spell slot 1 (default kit: "Ateş Topu") |
 | Right click | Spell slot 2 (default kit: "Patlama") |
 | Q | Spell slot 3 (kits with a third spell) |
+| R | Ultimate spell (unlocks at level 10) |
+| Z / X | Choose the left / right pick card when the pick panel is shown |
 | 1 / 2 / 3 | Switch test kit: Ateş / Buz / Fırtına |
 | Esc | Release the cursor |
+
+## Levels and picks
+
+Every match starts at level 1 and you level up by earning XP (damage, kills, assists, reactions, time). The HUD shows your level, an XP bar to the next level (**MAKS** at level 10) and, if you are far behind, your power level as `(güç N)`. Players who fall behind get a power floor and catch-up XP.
+
+| Levels | What changes |
+|---|---|
+| 1–2 | Low spell damage (x0.5 / x0.6) |
+| 3 | Full damage unlocked ("Hasar açıldı!") |
+| 4–7 | Small damage, health and cooldown gains |
+| 8 | Tempo boost: shorter cooldowns, faster projectiles ("Tempo arttı!") |
+| 10 | Ultimate spell on **R** ("Son büyü hazır: R") |
+
+Picks: at levels 2, 4, 5, 6, 7 and 9 each kit offers two cards (**Z** / **X**) that change how a spell behaves (for example a wider but weaker blast, or a three-projectile spread). Picks are remembered per kit, so switching kits asks that kit's own pending picks. The numbers live in the `ProgressionSettings` asset and each kit's pick options.
+
+Other players show `Lv N` above their heads.
+
+## Training Area
+
+A walled area inside the arena holds training dummies for solo testing. Dummies show a health bar and their active statuses above their heads, take damage, statuses and reactions like players, and heal back to full health shortly after you stop hitting them or when they reach 0.
 
 ## Elemental reactions
 

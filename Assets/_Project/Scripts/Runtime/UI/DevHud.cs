@@ -1,6 +1,8 @@
 using BuyucuArena.Combat;
 using BuyucuArena.Elements;
 using BuyucuArena.Player;
+using BuyucuArena.Progression;
+using BuyucuArena.Spells;
 using UnityEngine;
 
 namespace BuyucuArena.UI
@@ -55,10 +57,43 @@ namespace BuyucuArena.UI
         private string _reactionText = string.Empty;
         private float _reactionEndsAt;
 
+        [SerializeField] private ProgressionSettings progression;
+
+        private const float MilestoneSeconds = 2f;
+        private const int UltimateSlot = 3;
+        private static readonly Color LockedTint = new Color(1f, 1f, 1f, 0.4f);
+        private static readonly string[] LevelNames = BuildLevelNames();
+
+        private PlayerProgression _progression;
+        private SpellLoadout _loadout;
+        private int _lastLevel;
+        private string _milestoneText = string.Empty;
+        private float _milestoneEndsAt;
+        private int _shownPowerLevel = -1;
+        private int _shownLevelForText = -1;
+        private string _levelText = string.Empty;
+        private int _shownXp = -1;
+        private string _xpText = string.Empty;
+        private int _shownPickKey = -1;
+        private string _pickHeader = string.Empty;
+        private string _pickLeft = string.Empty;
+        private string _pickRight = string.Empty;
+        private bool _shownUltimateOpen;
+
         private GUIStyle _label;
+        private GUIStyle _small;
+        private GUIStyle _card;
         private GUIStyle _big;
         private GUIStyle _center;
         private Texture2D _white;
+
+        private static string[] BuildLevelNames()
+        {
+            var names = new string[ProgressionRules.MaxLevel + 1];
+            for (int i = 1; i < names.Length; i++)
+                names[i] = "Level " + i + "!";
+            return names;
+        }
 
         private void OnEnable()
         {
@@ -107,6 +142,26 @@ namespace BuyucuArena.UI
                 _nextFind = Time.unscaledTime + FindInterval;
                 FindLocalPlayer();
             }
+            TrackLevelUp();
+        }
+
+        private void TrackLevelUp()
+        {
+            if (_combat == null || _progression == null)
+                return;
+            int level = _progression.Level.Value;
+            if (_lastLevel > 0 && level > _lastLevel)
+            {
+                _milestoneText = level switch
+                {
+                    3 => "Hasar açıldı!",
+                    8 => "Tempo arttı!",
+                    10 => "Son büyü hazır: R",
+                    _ => LevelNames[Mathf.Clamp(level, 1, ProgressionRules.MaxLevel)]
+                };
+                _milestoneEndsAt = Time.unscaledTime + MilestoneSeconds;
+            }
+            _lastLevel = level;
         }
 
         private void FindLocalPlayer()
@@ -117,6 +172,13 @@ namespace BuyucuArena.UI
                 if (!all[i].IsOwner)
                     continue;
                 _combat = all[i];
+                _progression = all[i].GetComponent<PlayerProgression>();
+                _loadout = all[i].GetComponent<SpellLoadout>();
+                _lastLevel = _progression != null ? _progression.Level.Value : 0;
+                _shownPickKey = -1;
+                _shownLevelForText = -1;
+                _shownPowerLevel = -1;
+                _shownXp = -1;
                 _caster = all[i].GetComponent<PlayerCaster>();
                 _status = all[i].GetComponent<PlayerStatus>();
                 _shownStatus = (StatusKind)255;
@@ -133,6 +195,9 @@ namespace BuyucuArena.UI
             _white = Texture2D.whiteTexture;
             _label = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold };
             _label.normal.textColor = Color.white;
+            _small = new GUIStyle(_label) { fontSize = 16 };
+            _card = new GUIStyle(_label) { fontSize = 18, wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            _card.padding = new RectOffset(10, 10, 6, 6);
             _big = new GUIStyle(_label) { fontSize = 72, alignment = TextAnchor.MiddleCenter };
             _big.normal.textColor = new Color(0.95f, 0.2f, 0.2f);
             _center = new GUIStyle(_label) { fontSize = 32, alignment = TextAnchor.MiddleCenter };
@@ -166,15 +231,105 @@ namespace BuyucuArena.UI
             if (Time.unscaledTime < _reactionEndsAt)
                 GUI.Label(new Rect(0, Screen.height * 0.35f, Screen.width, 60f), _reactionText, _center);
 
+            if (Time.unscaledTime < _milestoneEndsAt)
+                GUI.Label(new Rect(0, Screen.height * 0.25f, Screen.width, 60f), _milestoneText, _center);
+
             if (_combat == null || _dead)
                 return;
 
             DrawStatus();
+            DrawPickPanel();
+        }
+
+        private void DrawLevel(float x, float barBottomY, float barH)
+        {
+            if (_progression == null)
+                return;
+            int level = _progression.Level.Value;
+            int power = _progression.PowerLevel.Value;
+            if (level != _shownLevelForText || power != _shownPowerLevel)
+            {
+                _shownLevelForText = level;
+                _shownPowerLevel = power;
+                _levelText = power > level ? "Lv " + level + " (güç " + power + ")" : "Lv " + level;
+                _shownXp = -1;
+            }
+
+            const float w = 200f;
+            GUI.Label(new Rect(x, barBottomY - barH - 30f, w + 120f, 30f), _levelText, _label);
+
+            int xp = _progression.Xp.Value;
+            float fill = 1f;
+            if (xp != _shownXp)
+            {
+                _shownXp = xp;
+                _xpText = level >= ProgressionRules.MaxLevel || progression == null
+                    ? "MAKS"
+                    : xp + "/" + progression.XpToReach[level];
+            }
+            if (level < ProgressionRules.MaxLevel && progression != null)
+            {
+                int from = progression.XpToReach[level - 1];
+                int to = progression.XpToReach[level];
+                fill = Mathf.Clamp01((xp - from) / (float)Mathf.Max(1, to - from));
+            }
+            const float h = 20f;
+            float y = barBottomY - h - 4f;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(x, y, w, h), _white);
+            GUI.color = new Color(0.35f, 0.6f, 0.95f);
+            GUI.DrawTexture(new Rect(x, y, w * fill, h), _white);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(x + 6f, y - 1f, w, h + 2f), _xpText, _small);
+        }
+
+        private void DrawPickPanel()
+        {
+            if (_progression == null || _caster == null || _loadout == null || _loadout.Kits == null)
+                return;
+            int kit = _caster.Kit.Value;
+            if (kit < 0 || kit >= _loadout.Kits.Length || _progression.PendingPicks(kit) <= 0)
+                return;
+            int pickIndex = PickBook.DecodeCount(_progression.PicksOf(kit));
+            int key = kit * 100 + pickIndex;
+            if (key != _shownPickKey)
+            {
+                _shownPickKey = key;
+                SpellKit def = _loadout.Kits[kit];
+                int pickLevel = progression != null && pickIndex < progression.PickLevels.Length
+                    ? progression.PickLevels[pickIndex] : _progression.Level.Value;
+                _pickHeader = "Seçim (Lv " + pickLevel + ")";
+                _pickLeft = CardText("Z", def, pickIndex, 0);
+                _pickRight = CardText("X", def, pickIndex, 1);
+            }
+
+            const float cardW = 380f;
+            const float cardH = 90f;
+            float x = Screen.width * 0.5f - cardW - 8f;
+            float y = Screen.height - 24f - cardH;
+            GUI.Label(new Rect(x, y - 34f, cardW * 2f + 16f, 30f), _pickHeader, _label);
+            DrawCard(new Rect(x, y, cardW, cardH), _pickLeft);
+            DrawCard(new Rect(x + cardW + 16f, y, cardW, cardH), _pickRight);
+        }
+
+        private void DrawCard(Rect rect, string text)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.7f);
+            GUI.DrawTexture(rect, _white);
+            GUI.color = Color.white;
+            GUI.Label(rect, text, _card);
+        }
+
+        private static string CardText(string key, SpellKit def, int pickIndex, int option)
+        {
+            if (def != null && def.TryGetPickOption(pickIndex, option, out SpellModifier m))
+                return "[" + key + "] " + m.DisplayName + " — " + m.Description;
+            return "[" + key + "] —";
         }
 
         private void DrawStatus()
         {
-            int max = settings != null ? settings.MaxHealth : 100;
+            int max = _combat.MaxHealth.Value > 0 ? _combat.MaxHealth.Value : 150;
             int health = _combat.Health.Value;
             int stocks = _combat.Stocks.Value;
 
@@ -220,6 +375,7 @@ namespace BuyucuArena.UI
             GUI.DrawTexture(new Rect(x, y, barW * fill, barH), _white);
             GUI.color = Color.white;
             GUI.Label(new Rect(x + 8f, y - 2f, barW, barH + 4f), _healthText, _label);
+            DrawLevel(x + barW + 16f, y + barH, barH);
 
             RefreshStatuses();
             float top = y;
@@ -276,8 +432,10 @@ namespace BuyucuArena.UI
 
         private void DrawSlots(float x, float y, float rowH, int slotCount)
         {
-            if (slotCount != _shownSlotCount || _caster.KitName != _shownSlotKit)
+            bool ultimateOpen = slotCount > UltimateSlot && _caster.SlotUnlocked(UltimateSlot);
+            if (slotCount != _shownSlotCount || _caster.KitName != _shownSlotKit || ultimateOpen != _shownUltimateOpen)
             {
+                _shownUltimateOpen = ultimateOpen;
                 _shownSlotCount = slotCount;
                 _shownSlotKit = _caster.KitName;
                 _slotNames = new string[slotCount];
@@ -293,12 +451,24 @@ namespace BuyucuArena.UI
                 if (tenths != _cooldownTenths[i])
                 {
                     _cooldownTenths[i] = tenths;
-                    string slotName = string.IsNullOrEmpty(_slotNames[i]) ? "—" : _slotNames[i];
-                    _cooldownTexts[i] = slotName + (string.IsNullOrEmpty(_slotNames[i]) ? "" : tenths > 0
-                        ? "  " + (tenths / 10) + "." + (tenths % 10) + " sn"
-                        : "  hazır");
+                    if (i == UltimateSlot && !ultimateOpen)
+                    {
+                        _cooldownTexts[i] = "R — Lv " + (progression != null ? progression.UltimateLevel : ProgressionRules.MaxLevel);
+                    }
+                    else
+                    {
+                        string slotName = string.IsNullOrEmpty(_slotNames[i]) ? "—" : _slotNames[i];
+                        _cooldownTexts[i] = slotName + (string.IsNullOrEmpty(_slotNames[i]) ? "" : tenths > 0
+                            ? "  " + (tenths / 10) + "." + (tenths % 10) + " sn"
+                            : "  hazır");
+                    }
                 }
+                bool locked = i == UltimateSlot && !ultimateOpen;
+                if (locked)
+                    GUI.color = LockedTint;
                 GUI.Label(new Rect(x, y + i * rowH, 320f, rowH), _cooldownTexts[i], _label);
+                if (locked)
+                    GUI.color = Color.white;
             }
         }
     }
