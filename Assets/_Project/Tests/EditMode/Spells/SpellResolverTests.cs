@@ -149,6 +149,23 @@ namespace BuyucuArena.Tests.Spells
                 Is.LessThan(0.0001f));
         }
 
+        [Test] public void SpreadDirection_TwoProjectiles_AreSpreadApartAroundAim()
+        {
+            var forward = Vector3.forward;
+            var left = SpellResolver.SpreadDirection(forward, 0, 2, 6f);
+            var right = SpellResolver.SpreadDirection(forward, 1, 2, 6f);
+            Assert.That(Vector3.SignedAngle(forward, left, Vector3.up), Is.EqualTo(-3f).Within(0.0001f));
+            Assert.That(Vector3.SignedAngle(forward, right, Vector3.up), Is.EqualTo(3f).Within(0.0001f));
+        }
+
+        [Test] public void SpreadDirection_KeepsPitch()
+        {
+            var forward = new Vector3(0f, 0.5f, 1f).normalized;
+            var center = SpellResolver.SpreadDirection(forward, 1, 3, 10f);
+            Assert.That(Vector3.Distance(center, forward), Is.LessThan(0.0001f));
+            Assert.That(SpellResolver.SpreadDirection(forward, 0, 3, 10f).y, Is.EqualTo(forward.y).Within(0.0001f));
+        }
+
         private T New<T>() where T : ScriptableObject
         {
             var item = ScriptableObject.CreateInstance<T>();

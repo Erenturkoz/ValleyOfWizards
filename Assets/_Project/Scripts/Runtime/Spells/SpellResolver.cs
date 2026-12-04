@@ -53,15 +53,17 @@ namespace BuyucuArena.Spells
                 delay, knockback, count, spread, element, status, spell.Tags, spell.LeavesZone);
         }
 
-        /// <summary>Evenly spaced yaw offsets from -spreadDegrees to +spreadDegrees.</summary>
+        /// <summary>
+        /// Yaw offsets spreadDegrees apart, centred on the aim; the aim's pitch is kept.
+        /// Count 3 at 10° gives -10/0/+10; count 2 at 6° gives -3/+3.
+        /// </summary>
         public static Vector3 SpreadDirection(Vector3 forward, int index, int count, float spreadDegrees)
         {
             if (count < 1) throw new ArgumentOutOfRangeException(nameof(count));
             if (index < 0 || index >= count) throw new ArgumentOutOfRangeException(nameof(index));
-            var horizontal = new Vector3(forward.x, 0f, forward.z);
-            horizontal = horizontal.sqrMagnitude > 0f ? horizontal.normalized : Vector3.forward;
-            float angle = count == 1 ? 0f : -spreadDegrees + (2f * spreadDegrees * index / (count - 1));
-            return Quaternion.AngleAxis(angle, Vector3.up) * horizontal;
+            var direction = forward.sqrMagnitude > 0f ? forward.normalized : Vector3.forward;
+            float angle = (index - (count - 1) * 0.5f) * spreadDegrees;
+            return Quaternion.AngleAxis(angle, Vector3.up) * direction;
         }
     }
 }

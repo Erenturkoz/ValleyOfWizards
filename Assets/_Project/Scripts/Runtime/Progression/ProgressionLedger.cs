@@ -19,6 +19,7 @@ namespace BuyucuArena.Progression
         public int HighestLevel { get; private set; } = 1;
         public float AverageLevel { get; private set; } = 1f;
         public event Action Changed;
+        public ProgressionRules Rules => _rules;
 
         public ProgressionLedger(ProgressionRules rules)
         {
@@ -79,10 +80,12 @@ namespace BuyucuArena.Progression
 
         private bool Add(Entry entry, double amount)
         {
-            double before = entry.Xp;
-            entry.Xp = Math.Min(int.MaxValue, before + amount);
+            int before = (int)entry.Xp;
+            int levelBefore = entry.Level;
+            entry.Xp = Math.Min(int.MaxValue, entry.Xp + amount);
             entry.Level = _rules.LevelForXp((int)entry.Xp);
-            return entry.Xp != before;
+            // Fractional growth alone is invisible: report only whole-XP or level changes.
+            return (int)entry.Xp != before || entry.Level != levelBefore;
         }
 
         private void Recalculate()
