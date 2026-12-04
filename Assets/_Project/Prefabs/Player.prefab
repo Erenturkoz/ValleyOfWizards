@@ -89,6 +89,7 @@ GameObject:
   - component: {fileID: 2006339049562596908}
   - component: {fileID: 7053458582740255087}
   - component: {fileID: 3987584291566518485}
+  - component: {fileID: 8267263365662614038}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -475,6 +476,38 @@ MonoBehaviour:
   - {fileID: 1961773377766374814}
   tintedStatuses: 12
   tintStrength: 1
+--- !u!114 &8267263365662614038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3321227032216181459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6801aeb1ab576904aba8c2b4eb26b9dd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Feedback.LevelVisuals
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 4717444801061760444}
+  _networkObjectCache: {fileID: 0}
+  progression: {fileID: 5893604781891152371}
+  anchor: {fileID: 1520914646475791660}
+  levelUpEffect: {fileID: 8557150501315279269, guid: a562e3385eac0cb4b9e3a5a3a2bd7ce4, type: 3}
+  milestoneEffect: {fileID: 2231485697412263881, guid: 6b22eeb456216c44b88307476bd81b21, type: 3}
+  auraEffect: {fileID: 4254310802669244863, guid: d56eaffe2a6b87941a4422ae20b8bc26, type: 3}
+  auraMaxEffect: {fileID: 4135063946652118265, guid: ee693d22844f129419ed66477bbcb27b, type: 3}
+  milestoneLevels: 03080a
+  auraLevel: 8
+  auraMaxLevel: 10
+  lightColor: {r: 1, g: 0.82, b: 0.4, a: 1}
+  lightHeight: 1.2
+  lightIntensity: 3
+  lightRange: 6
+  lightSeconds: 0.6
+  milestoneLightIntensity: 6
+  milestoneLightRange: 10
+  milestoneLightSeconds: 1
 --- !u!1 &5466362927180996346
 GameObject:
   m_ObjectHideFlags: 0

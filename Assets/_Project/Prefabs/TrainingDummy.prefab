@@ -341,6 +341,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 6808405336057126138}
   _networkObjectCache: {fileID: 0}
+  movementSettings: {fileID: 11400000, guid: 8da33b5ed6bdf4b428890f03640033a3, type: 2}
 --- !u!114 &5609547465368328067
 MonoBehaviour:
   m_ObjectHideFlags: 0

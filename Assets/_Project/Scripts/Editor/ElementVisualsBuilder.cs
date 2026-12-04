@@ -17,6 +17,7 @@ namespace BuyucuArena.Editor
     /// - ground zones (authored at radius 1 m, resized at runtime) → <see cref="ZoneDefinition"/>.Visual
     /// - reaction bursts (spawned at the victim's feet) → <see cref="ReactionDefinition"/>.Visual
     /// - projectile/impact/telegraph visuals for Ice Lance, Shatter, Rain Cloud, Lightning, Wind Blast.
+    /// Level feedback and the ultimate spells' visuals live in ProgressionVisualsBuilder.cs.
     /// <see cref="ConfigureScene"/> adds the scene-side <see cref="ZoneVisuals"/> and <see cref="ReactionVisuals"/>.
     /// </summary>
     public static partial class FeedbackAssetBuilder
@@ -184,6 +185,9 @@ namespace BuyucuArena.Editor
             AssignSpell(wind, WindBlastPath, null,
                 SavePrefab(BuildWindBlastBurst(m, windRadius), PrefabsFolder + "/WindBlastBurst.prefab"),
                 SavePrefab(BuildGroundTelegraph("WindBlastTelegraph", m.WindTelegraph), PrefabsFolder + "/WindBlastTelegraph.prefab"));
+
+            // ---- level feedback and ultimate spells (ProgressionVisualsBuilder.cs)
+            BuildProgressionVisuals(m, telegraphTex);
         }
 
         // ------------------------------------------------------------------ statuses (player space)

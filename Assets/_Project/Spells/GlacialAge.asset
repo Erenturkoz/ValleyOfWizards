@@ -27,5 +27,5 @@ MonoBehaviour:
   DelaySeconds: 0.8
   KnockbackStrength: 4
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 0}
-  TelegraphVisual: {fileID: 0}
+  ImpactVisual: {fileID: 1481022015958116459, guid: 1d6330ce77de2604090d54652ac42271, type: 3}
+  TelegraphVisual: {fileID: 1459058237847890825, guid: 04db423a5a064644186b6f354b53b153, type: 3}

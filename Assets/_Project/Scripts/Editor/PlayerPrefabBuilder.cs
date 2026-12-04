@@ -72,6 +72,7 @@ namespace BuyucuArena.Editor
             SetField(cameraBinder, "cameraTarget", p => p.objectReferenceValue = cameraTarget);
             KitSetup.ConfigurePlayer(root);
             FeedbackAssetBuilder.ConfigurePlayer(root);
+            FeedbackAssetBuilder.ConfigureLevelVisuals(root);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
