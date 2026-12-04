@@ -115,6 +115,7 @@ namespace BuyucuArena.Editor
             SetupTransparent(cycloneRuneMat, additiveBlend: true, cycloneRune, new Color(0.8f, 1f, 0.92f, 0.85f));
             var iceSpike = LoadOrCreateMaterial(IceSpikeMaterialPath, ParticlesUnlitShader);
             SetupTransparent(iceSpike, additiveBlend: false, null, new Color(0.82f, 0.96f, 1f, 0.75f));
+            ApplyUrpImportValidation(meteorRing, meteorRuneMat, glacialRing, glacialRuneMat, cycloneRing, cycloneRuneMat, iceSpike);
 
             // ---- ultimate spells
             var meteor = AssetDatabase.LoadAssetAtPath<SpellDefinition>(MeteorPath);
@@ -170,6 +171,7 @@ namespace BuyucuArena.Editor
             var root = new GameObject("LevelUpMilestone");
             Ring(root.transform, m.Shockwave, 7f, 0.6f, LevelCore, LevelGold, 0.1f, 1f);
             var ring2 = Ring(root.transform, m.Shockwave, 4.5f, 0.6f, LevelGold, LevelDeep, 0.1f, 1f);
+            ring2.gameObject.name = "Ring2"; // siblings need unique names or a prefab overwrite mixes them up
             SetBursts(ring2, (0.15f, 1));
             var c = Center(root.transform, 1.1f);
             ColoredFlash(c, m.Additive, 4f, Color.white, LevelGold);
@@ -392,6 +394,7 @@ namespace BuyucuArena.Editor
 
             Ring(root.transform, m.Shockwave, radius * 2.4f, 0.4f, FireCore, FireMid, 0.1f, 1f);
             var ring2 = Ring(root.transform, m.Shockwave, radius * 1.7f, 0.5f, FireMid, FireEdge, 0.1f, 1f);
+            ring2.gameObject.name = "Ring2"; // siblings need unique names or a prefab overwrite mixes them up
             SetBursts(ring2, (0.12f, 1));
 
             var rocks = Burst("Rocks", root.transform, m.Smoke, 26, new Vector2(0.8f, 1.2f), new Vector2(7f, 13f),
@@ -531,6 +534,28 @@ namespace BuyucuArena.Editor
         }
 
         // ------------------------------------------------------------------ helpers
+
+        /// <summary>
+        /// Writes the values URP's MaterialPostprocessor (BaseShaderGUI/ParticleGUI.SetMaterialKeywords)
+        /// adds when it reimports a transparent material, so a freshly created material is saved
+        /// in the same state a second build run would leave it in (idempotent builds). Mirrors
+        /// URP's own order: DepthOnly pass (ZWrite off) before ShadowCaster (not opaque).
+        /// </summary>
+        private static void ApplyUrpImportValidation(params Material[] materials)
+        {
+            foreach (var m in materials)
+            {
+                if (m.HasProperty("_Cull"))
+                    m.doubleSidedGI = (int)m.GetFloat("_Cull") != (int)UnityEngine.Rendering.CullMode.Back;
+                m.SetShaderPassEnabled("DepthOnly", false);
+                m.SetShaderPassEnabled("ShadowCaster", false);
+                if (m.HasProperty("_Color") && m.HasProperty("_BaseColor"))
+                    m.SetColor("_Color", m.GetColor("_BaseColor"));
+                if (m.HasProperty("_CameraFadeParams"))
+                    m.SetVector("_CameraFadeParams", new Vector4(0f, Mathf.Infinity, 0f, 0f));
+                EditorUtility.SetDirty(m);
+            }
+        }
 
         private static void LocalSpace(ParticleSystem ps)
         {
