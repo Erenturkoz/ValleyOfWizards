@@ -15,6 +15,7 @@ namespace BuyucuArena.Player
         [SerializeField] private CombatSettings settings;
 
         public readonly SyncVar<int> Health = new();
+        public readonly SyncVar<int> MaxHealth = new();
         public readonly SyncVar<int> Stocks = new();
         public readonly SyncVar<bool> IsProtected = new();
         public event Action<HitInfo, DamageResult> OnHitClient;
@@ -24,6 +25,7 @@ namespace BuyucuArena.Player
         private PlayerSpawner _spawner;
         private int _spawnStocks;
         private PlayerStatus _status;
+        private PlayerProgression _progression;
         private readonly Collider[] _reactionHits = new Collider[32];
         private readonly PlayerCombat[] _reactionVictims = new PlayerCombat[32];
 
@@ -31,10 +33,15 @@ namespace BuyucuArena.Player
             !_health.IsDead && !_health.IsInvulnerable(TimeManager.LocalTick);
 
         /// <summary>Called by the server spawner before Spawn, so initial SyncVars are ready for observers.</summary>
-        public void PrepareServerSpawn(PlayerSpawner spawner, int stocks)
+        public void PrepareServerSpawn(PlayerSpawner spawner, int stocks, int maxHealth)
         {
             _spawner = spawner;
             _spawnStocks = stocks;
+            _progression = GetComponent<PlayerProgression>();
+            _health = new Combat.Health(maxHealth);
+            Health.Value = _health.Current;
+            MaxHealth.Value = _health.Max;
+            Stocks.Value = stocks;
         }
 
         public override void OnStartServer()
@@ -42,8 +49,10 @@ namespace BuyucuArena.Player
             base.OnStartServer();
             _motor = GetComponent<NetworkPlayerMotor>();
             _status = GetComponent<PlayerStatus>();
-            _health = new Combat.Health(settings.MaxHealth);
+            _progression = GetComponent<PlayerProgression>();
+            _health ??= new Combat.Health(_progression != null ? _progression.Stats.MaxHealth : 150);
             Health.Value = _health.Current;
+            MaxHealth.Value = _health.Max;
             Stocks.Value = _spawnStocks;
             ServerStartSpawnProtection();
             TimeManager.OnTick += OnServerTick;
@@ -72,6 +81,17 @@ namespace BuyucuArena.Player
                 IsProtected.Value = false;
         }
 
+        internal void RefreshProgression()
+        {
+            if (_progression == null) return;
+            _progression.RefreshFromLedger();
+            if (_health == null || _health.IsDead) return;
+            int maximum = _progression.Stats.MaxHealth;
+            if (_health.Max != maximum) _health.SetMax(maximum);
+            if (MaxHealth.Value != _health.Max) MaxHealth.Value = _health.Max;
+            if (Health.Value != _health.Current) Health.Value = _health.Current;
+        }
+
         [Server]
         public DamageResult ServerApplyHit(HitInfo hit)
         {
@@ -89,10 +109,18 @@ namespace BuyucuArena.Player
             if (reacted) reactionId = reaction.Id;
 
             // 3. Apply damage and record attribution.
+            if (damage > 0 && hit.AttackerClientId >= 0 && _spawner != null)
+                damage = Math.Max(1, (int)Math.Round(damage *
+                    _spawner.ServerDamageMultiplierOf(hit.AttackerClientId), MidpointRounding.AwayFromZero));
+            int healthBefore = _health.Current;
             DamageResult result = _health.ApplyDamage(damage, TimeManager.LocalTick);
+            int damageDealt = healthBefore - _health.Current;
             Health.Value = _health.Current;
             if (result != DamageResult.Ignored && hit.AttackerClientId >= 0 && _spawner != null)
+            {
                 _spawner.ServerRecordDamage(victimId, hit.AttackerClientId);
+                _spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);
+            }
             if (_motor != null && !hit.IsPeriodic) _motor.ServerApplyKnockback(knockback);
             // 4. Apply the spell status only without a reaction. Periodic source metadata never applies.
             if (!reacted && !hit.IsPeriodic && _status != null &&
@@ -106,7 +134,10 @@ namespace BuyucuArena.Player
             if (reacted)
             {
                 if (_spawner != null)
+                {
+                    _spawner.ServerAwardReactionXp(hit.AttackerClientId);
                     _spawner.ServerNotifyReaction(reactionId, transform.position, hit.AttackerClientId, victimId);
+                }
                 ApplyReactionArea(reaction, hit.AttackerClientId, hit.SpellId);
             }
             if (result == DamageResult.Killed && _spawner != null)

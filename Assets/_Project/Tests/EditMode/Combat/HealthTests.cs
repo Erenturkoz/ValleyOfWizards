@@ -6,6 +6,42 @@ namespace BuyucuArena.Tests.Combat
     public class HealthTests
     {
         [Test]
+        public void SetMax_Increase_HealsByDifference()
+        {
+            var health = new Health(150);
+            health.ApplyDamage(50, 1);
+            health.SetMax(160);
+            Assert.That(health.Max, Is.EqualTo(160));
+            Assert.That(health.Current, Is.EqualTo(110));
+        }
+
+        [TestCase(10, 5, 5)]
+        [TestCase(3, 1, 1)]
+        [TestCase(3, 0, 1)]
+        public void SetMax_Decrease_ClampsButNeverKills(int current, int maximum, int expected)
+        {
+            var health = new Health(150);
+            health.ApplyDamage(150 - current, 1);
+            health.SetMax(maximum);
+            Assert.That(health.Current, Is.EqualTo(expected));
+            Assert.That(health.Max, Is.EqualTo(System.Math.Max(1, maximum)));
+            Assert.That(health.IsDead, Is.False);
+        }
+
+        [Test]
+        public void SetMax_WhenDead_StaysDead()
+        {
+            var health = new Health(150);
+            health.ApplyDamage(150, 1);
+            health.SetMax(190);
+            Assert.That(health.Current, Is.Zero);
+            Assert.That(health.Max, Is.EqualTo(150));
+            health.SetMax(1);
+            Assert.That(health.Current, Is.Zero);
+            Assert.That(health.Max, Is.EqualTo(150));
+        }
+
+        [Test]
         public void ApplyDamage_ReducesCurrent()
         {
             var health = new Health(100);

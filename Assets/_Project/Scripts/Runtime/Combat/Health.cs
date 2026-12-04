@@ -16,7 +16,7 @@ namespace BuyucuArena.Combat
         private uint _invulnerableUntilTick;
 
         public int Current { get; private set; }
-        public int Max { get; }
+        public int Max { get; private set; }
         public bool IsDead => Current == 0;
 
         public Health(int max)
@@ -32,6 +32,14 @@ namespace BuyucuArena.Combat
 
             Current = Math.Max(0, Current - amount);
             return IsDead ? DamageResult.Killed : DamageResult.Damaged;
+        }
+
+        public void SetMax(int newMax)
+        {
+            if (IsDead) return;
+            newMax = Math.Max(1, newMax);
+            Current = newMax > Max ? Current + (newMax - Max) : Math.Max(1, Math.Min(Current, newMax));
+            Max = newMax;
         }
 
         public void SetInvulnerableUntil(uint tick) => _invulnerableUntilTick = tick;

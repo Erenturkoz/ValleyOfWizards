@@ -56,7 +56,7 @@ Plan 1–3'ün kısıtları geçerli (`CLAUDE.md` → Conventions). Ek olarak:
 **Seçimler.**
 - Seçim levelleri 2, 4, 5, 6, 7 ve 9'dur. Her seçimde iki seçenek vardır; HUD'da **Z** soldaki, **X** sağdaki seçeneği seçer.
 - Seçimler sırayla yapılır ve her kit için ayrı saklanır. Bir kitte bekleyen seçim sayısı = gerçek levelin açtığı seçim sayısı − o kitte yapılmış seçim sayısı.
-- Seçim ölüyken de yapılabilir. Sunucu, seçimi oyuncunun **sunucudaki** aktif kiti için kaydeder.
+- Seçim yalnızca yaşarken yapılır (doğma 3 s sürer; ölü oyuncu nesnesi Plan 2 düzeninde kaybolur). Sunucu, seçimi oyuncunun **sunucudaki** aktif kiti için kaydeder.
 - Bir seçenek ya bir slottaki büyünün sayılarını değiştirir ya da boş slota yeni bir büyü koyar. Aynı büyüye birden fazla seçenek gelirse çarpanlar çarpılır; mermi sayısı ve yayılma açısı için en büyük değer alınır.
 - Mermi sayısı 1'den büyükse mermiler nişan yönü etrafında yayılma açısına eşit aralıklarla dağılır. Her mermi ayrı bir isabettir.
 - Seçimler level 10 oyuncuları arasında toplam gücü değiştirmez: her seçenek bir şey kazandırıp bir şey kaybettirir.

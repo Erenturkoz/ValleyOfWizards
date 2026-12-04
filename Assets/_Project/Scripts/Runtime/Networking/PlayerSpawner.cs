@@ -4,6 +4,7 @@ using BuyucuArena.Combat;
 using BuyucuArena.Common;
 using BuyucuArena.Elements;
 using BuyucuArena.Player;
+using BuyucuArena.Progression;
 using FishNet;
 using FishNet.Connection;
 using FishNet.Managing;
@@ -19,11 +20,14 @@ namespace BuyucuArena.Networking
         [SerializeField] private NetworkObject playerPrefab;
         [SerializeField] private Transform[] spawnPoints;
         [SerializeField] private CombatSettings combatSettings;
+        [SerializeField] private ProgressionSettings progressionSettings;
         [SerializeField] private MatchEvents matchEvents;
         [SerializeField] private ReactionEvents reactionEvents;
 
         private NetworkManager _networkManager;
         private MatchRoster _roster;
+        private ProgressionRules _progressionRules;
+        private ProgressionLedger _progression;
         private AssistTracker _assists = new(0);
         private readonly List<int> _assistSnapshot = new(32);
         private int[] _uses;
@@ -42,6 +46,7 @@ namespace BuyucuArena.Networking
             _networkManager.SceneManager.OnClientLoadedStartScenes += OnClientLoadedStartScenes;
             _networkManager.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
             _networkManager.ServerManager.OnServerConnectionState += OnServerConnectionState;
+            _networkManager.TimeManager.OnTick += OnServerTick;
         }
 
         private void OnDisable()
@@ -51,6 +56,7 @@ namespace BuyucuArena.Networking
                 _networkManager.SceneManager.OnClientLoadedStartScenes -= OnClientLoadedStartScenes;
                 _networkManager.ServerManager.OnRemoteConnectionState -= OnRemoteConnectionState;
                 _networkManager.ServerManager.OnServerConnectionState -= OnServerConnectionState;
+                _networkManager.TimeManager.OnTick -= OnServerTick;
             }
             ResetMatch();
         }
@@ -62,6 +68,10 @@ namespace BuyucuArena.Networking
             _players.Clear();
             _kits.Clear();
             _roster = new MatchRoster(combatSettings.Stocks);
+            if (_progression != null) _progression.Changed -= OnProgressionChanged;
+            _progressionRules = progressionSettings.BuildRules();
+            _progression = new ProgressionLedger(_progressionRules);
+            _progression.Changed += OnProgressionChanged;
             _assists = new AssistTracker(0);
             if (_networkManager != null && _networkManager.ServerManager.Started)
                 InitializeAssists();
@@ -83,6 +93,42 @@ namespace BuyucuArena.Networking
                 (float)_networkManager.TimeManager.TickDelta));
         }
 
+        private bool ServerRunning => _networkManager != null && _networkManager.ServerManager.Started;
+
+        private void OnServerTick()
+        {
+            if (ServerRunning) _progression.AddPassive((float)_networkManager.TimeManager.TickDelta);
+        }
+
+        private void OnProgressionChanged()
+        {
+            // Concrete dictionary enumerators and cached component references: no per-tick allocations.
+            foreach (var pair in _players)
+                if (pair.Value != null) pair.Value.RefreshProgression();
+        }
+
+        public float ServerDamageMultiplierOf(int clientId) =>
+            ServerRunning && clientId >= 0 && _progression.Contains(clientId)
+                ? _progressionRules.StatsFor(_progression.PowerLevelOf(clientId)).DamageMultiplier : 1f;
+
+        public void ServerAwardDamageXp(int attacker, int damageDealt)
+        {
+            if (ServerRunning && attacker >= 0 && damageDealt > 0)
+                _progression.AddXp(attacker, damageDealt * _progressionRules.Xp.PerDamage);
+        }
+
+        public void ServerAwardReactionXp(int attacker)
+        {
+            if (ServerRunning && attacker >= 0)
+                _progression.AddXp(attacker, _progressionRules.Xp.Reaction);
+        }
+
+        public void ServerAwardKillXp(int attacker, int victimLevel)
+        {
+            if (ServerRunning && attacker >= 0 && _progression.Contains(attacker))
+                _progression.AddXp(attacker, _progressionRules.KillXp(_progression.LevelOf(attacker), victimLevel));
+        }
+
         private void OnRemoteConnectionState(NetworkConnection connection, RemoteConnectionStateArgs args)
         {
             if (args.ConnectionState != RemoteConnectionState.Stopped)
@@ -96,6 +142,7 @@ namespace BuyucuArena.Networking
             _kits.Remove(connection);
             _assists.ClearVictim(connection.ClientId);
             _roster.Leave(connection.ClientId);
+            _progression.Leave(connection.ClientId);
         }
 
         private void OnClientLoadedStartScenes(NetworkConnection connection, bool asServer)
@@ -103,8 +150,10 @@ namespace BuyucuArena.Networking
             if (!asServer || !connection.IsActive)
                 return;
             _roster.Join(connection.ClientId);
+            _progression.Join(connection.ClientId);
             if (_roster.IsEliminated(connection.ClientId))
             {
+                _progression.SetEliminated(connection.ClientId);
                 _kits.Remove(connection);
                 matchEvents.RpcLocalDied(connection, 0f, true, 0);
                 return;
@@ -122,7 +171,9 @@ namespace BuyucuArena.Networking
             Transform point = NextSpawnPoint();
             NetworkObject player = Instantiate(playerPrefab, point.position, point.rotation);
             var combat = player.GetComponent<PlayerCombat>();
-            combat.PrepareServerSpawn(this, _roster.StocksOf(connection.ClientId));
+            var progression = player.GetComponent<PlayerProgression>();
+            progression.PrepareServerSpawn(_progression, _progressionRules, connection.ClientId);
+            combat.PrepareServerSpawn(this, _roster.StocksOf(connection.ClientId), progression.Stats.MaxHealth);
             _players.Add(connection, combat);
             var caster = player.GetComponent<PlayerCaster>();
             caster.ServerSetInitialKit(_kits.TryGetValue(connection, out byte kit) ? kit : (byte)0);
@@ -166,12 +217,20 @@ namespace BuyucuArena.Networking
             _assistSnapshot.Clear();
             for (int i = 0; i < assists.Count; i++) _assistSnapshot.Add(assists[i]);
             for (int i = 0; i < _assistSnapshot.Count; i++)
+            {
                 _roster.RecordAssist(_assistSnapshot[i], connection.ClientId);
+                _progression.AddXp(_assistSnapshot[i], _progressionRules.Xp.Assist);
+            }
             _assists.ClearVictim(connection.ClientId);
             _roster.RecordKill(hit.AttackerClientId, connection.ClientId);
+            if (hit.AttackerClientId != connection.ClientId)
+                ServerAwardKillXp(hit.AttackerClientId, _progression.LevelOf(connection.ClientId));
             bool eliminated = _roster.LoseStock(connection.ClientId);
             if (eliminated)
+            {
+                _progression.SetEliminated(connection.ClientId);
                 _kits.Remove(connection);
+            }
             else
                 _kits[connection] = victim.GetComponent<PlayerCaster>().Kit.Value;
             int remainingStocks = _roster.StocksOf(connection.ClientId);

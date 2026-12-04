@@ -78,6 +78,7 @@ GameObject:
   - component: {fileID: 5812315403706629887}
   - component: {fileID: 7828822062667882826}
   - component: {fileID: 6800250635316519602}
+  - component: {fileID: 5893604781891152371}
   - component: {fileID: 7314772620311813121}
   - component: {fileID: 8993084022350107173}
   - component: {fileID: 8990619265746708725}
@@ -239,6 +240,22 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 4717444801061760444}
   _networkObjectCache: {fileID: 0}
   settings: {fileID: 11400000, guid: fa84f22da8e228c4c82dfbd6a3df9359, type: 2}
+--- !u!114 &5893604781891152371
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3321227032216181459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f63ba499bd65fe84c80021aea3b59270, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Player.PlayerProgression
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 4717444801061760444}
+  _networkObjectCache: {fileID: 0}
+  settings: {fileID: 11400000, guid: 33a63774797b44b438cef71d380f5963, type: 2}
 --- !u!114 &7314772620311813121
 MonoBehaviour:
   m_ObjectHideFlags: 0

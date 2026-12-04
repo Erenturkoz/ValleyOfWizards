@@ -241,6 +241,7 @@ namespace BuyucuArena.Editor
             var serialized = new SerializedObject(spawner);
             serialized.FindProperty("playerPrefab").objectReferenceValue = playerPrefab;
             serialized.FindProperty("combatSettings").objectReferenceValue = PlayerPrefabBuilder.LoadOrCreateCombatSettings();
+            serialized.FindProperty("progressionSettings").objectReferenceValue = PlayerPrefabBuilder.LoadProgressionSettings();
             serialized.FindProperty("matchEvents").objectReferenceValue = matchEvents;
             serialized.FindProperty("reactionEvents").objectReferenceValue = reactionEvents;
             var points = serialized.FindProperty("spawnPoints");

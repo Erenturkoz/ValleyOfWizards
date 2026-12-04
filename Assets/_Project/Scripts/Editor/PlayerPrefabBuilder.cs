@@ -2,6 +2,7 @@ using BuyucuArena.Combat;
 using BuyucuArena.Elements;
 using BuyucuArena.Movement;
 using BuyucuArena.Player;
+using BuyucuArena.Progression;
 using BuyucuArena.Spells;
 using FishNet.Object;
 using UnityEditor;
@@ -26,6 +27,7 @@ namespace BuyucuArena.Editor
         {
             var settings = LoadOrCreateSettings();
             var combatSettings = LoadOrCreateCombatSettings();
+            var progressionSettings = LoadProgressionSettings();
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
             const string elementCatalogPath = "Assets/_Project/Elements/ElementCatalog.asset";
             var elementCatalog = AssetDatabase.LoadAssetAtPath<ElementCatalog>(elementCatalogPath);
@@ -51,6 +53,8 @@ namespace BuyucuArena.Editor
             var input = root.AddComponent<PlayerInputReader>();
             var motor = root.AddComponent<NetworkPlayerMotor>();
             var combat = root.AddComponent<PlayerCombat>();
+            var progression = root.AddComponent<PlayerProgression>();
+            SetField(progression, "settings", p => p.objectReferenceValue = progressionSettings);
             var status = root.AddComponent<PlayerStatus>();
             SetField(status, "catalog", p => p.objectReferenceValue = elementCatalog);
             var cameraBinder = root.AddComponent<PlayerCameraBinder>();
@@ -72,6 +76,15 @@ namespace BuyucuArena.Editor
             Object.DestroyImmediate(root);
             Debug.Log($"[PlayerPrefabBuilder] Saved {PrefabPath}");
             return prefab;
+        }
+
+        public static ProgressionSettings LoadProgressionSettings()
+        {
+            const string path = ProgressionAssetBuilder.ProgressionSettingsPath;
+            var settings = AssetDatabase.LoadAssetAtPath<ProgressionSettings>(path);
+            if (settings == null)
+                throw new System.InvalidOperationException($"Missing progression settings: {path}. Run SpellAssetBuilder first.");
+            return settings;
         }
 
         public static CombatSettings LoadOrCreateCombatSettings()
