@@ -66,6 +66,19 @@ Online, 3D, üçüncü şahıs kameralı bir **herkes herkese karşı (FFA) büy
   - Ölünce level ve skill seçimleri **korunur**.
   - **Yakalama bonusu:** Ortalamanın gerisindeki oyuncular daha fazla XP kazanır.
   - **Ödül avı:** Kendinden yüksek leveldeki birini öldürmek ekstra XP verir. Önde olan oyuncu hedef haline gelir.
+- **Maç içi level kararları (2026-12-04, Plan 4).** Ayrıntılı sayılar Plan 4'ün Global Kısıtlar bölümündedir.
+  - **Amaç:** Level, oyuncuya güç kadar tempo da hissettirir. İki level 10 oyuncu eşittir ve aralarındaki maçı dodge ve isabet belirler.
+  - **Level sınırı:** En yüksek level 10'dur.
+  - **Evreler:**
+    - **Level 1–2, ısınma:** Hasar düşüktür.
+    - **Level 3:** Hasar açılır.
+    - **Level 8:** Tempo sıçrar; bekleme süreleri kısalır, mermiler hızlanır.
+    - **Level 10:** Her kit dördüncü slotta (R) bir son büyü kazanır.
+    - Can da levelle birlikte biraz artar, böylece ölüm her levelde zor kalır.
+  - **Level farkı:** Level başına üstünlük küçüktür. İki level fark "zorlanır ama durur" demektir.
+  - **Taban level:** Bir oyuncunun sayıları (hasar, can, tempo), maçtaki en yüksek levelin 2 altından aşağı düşmez. Seçimler ise oyuncunun gerçek leveline bağlı kalır.
+  - **Seçimler:** Level 2, 4, 5, 6, 7 ve 9'da iki seçenekten biri seçilir. Seçenekler bir büyüyü güçlendirmez, ona farklı bir tarz verir; boş slotlu kitlerde seçim yeni bir büyü de olabilir. Seçimler her kit için ayrı saklanır.
+  - **Pasif XP:** Hiç savaşmayan oyuncu da yavaşça XP kazanır, böylece kimse ısınma evresinde takılı kalmaz.
 - **Hesap leveli (kalıcı):** Oynadıkça artar. **Güç vermez, seçenek açar:** yeni class'lar, ağaçta alternatif dallar, kozmetikler ve büyü efekti renkleri.
 
 ### 3.5 Lobiler ve eşleştirme
