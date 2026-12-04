@@ -16,6 +16,7 @@ namespace BuyucuArena.UI
         private const float BarH = 10f;
         private const float RowH = 20f;
         private const int MaxLevel = 10;
+        private const float VisibilityInterval = 0.1f;
 
         private static readonly StatusKind[] StatusBits =
         {
@@ -31,6 +32,7 @@ namespace BuyucuArena.UI
             public PlayerStatus Status;
             public StatusKind ShownStatus;
             public string StatusText;
+            public bool Visible;
         }
 
         private Entry[] _entries = new Entry[0];
@@ -39,6 +41,8 @@ namespace BuyucuArena.UI
         private Camera _camera;
         private GUIStyle _style;
         private Texture2D _white;
+        private float _nextVisibility;
+        private readonly RaycastHit[] _sightHits = new RaycastHit[16];
 
         private static string[] BuildLevelTexts()
         {
@@ -54,6 +58,7 @@ namespace BuyucuArena.UI
             if (_entries.Length < all.Length)
                 _entries = new Entry[all.Length];
             _count = 0;
+            _nextVisibility = 0f; // rebuilt entries start hidden; check sight on this same frame
             for (int i = 0; i < all.Length; i++)
             {
                 if (all[i].IsOwner && !all[i].IsTrainingDummy)
@@ -64,7 +69,8 @@ namespace BuyucuArena.UI
                     Progression = all[i].GetComponent<PlayerProgression>(),
                     Status = all[i].GetComponent<PlayerStatus>(),
                     ShownStatus = (StatusKind)255,
-                    StatusText = string.Empty
+                    StatusText = string.Empty,
+                    Visible = false
                 };
             }
         }
@@ -95,6 +101,8 @@ namespace BuyucuArena.UI
 
             Vector3 camPos = _camera.transform.position;
             float maxSqr = maxDistance * maxDistance;
+            bool checkSight = Time.unscaledTime >= _nextVisibility;
+            if (checkSight) _nextVisibility = Time.unscaledTime + VisibilityInterval;
             for (int i = 0; i < _count; i++)
             {
                 ref Entry e = ref _entries[i];
@@ -111,9 +119,36 @@ namespace BuyucuArena.UI
                 if (e.Combat.IsTrainingDummy)
                     DrawDummy(ref e, x, y);
                 else if (e.Combat.Health.Value > 0)
-                    DrawPlayer(ref e, x, y);
+                {
+                    // Player levels hide behind walls and cover so a tag never reveals a hidden player.
+                    if (checkSight) e.Visible = HasLineOfSight(camPos, e.Combat);
+                    if (e.Visible) DrawPlayer(ref e, x, y);
+                }
             }
             GUI.color = Color.white;
+        }
+
+        /// <summary>True when no non-player collider blocks the line from the camera to the target's chest or head.</summary>
+        private bool HasLineOfSight(Vector3 from, PlayerCombat target)
+        {
+            Vector3 basePos = target.transform.position;
+            return ClearRay(from, basePos + Vector3.up * 1.7f, target) || ClearRay(from, basePos + Vector3.up * 1.0f, target);
+        }
+
+        private bool ClearRay(Vector3 from, Vector3 to, PlayerCombat target)
+        {
+            Vector3 delta = to - from;
+            float distance = delta.magnitude;
+            if (distance < 0.01f) return true;
+            int count = Physics.RaycastNonAlloc(from, delta / distance, _sightHits, distance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                // Bodies (the target, the local player, other players, dummies) never block the tag.
+                if (_sightHits[i].collider.GetComponentInParent<PlayerCombat>() == null)
+                    return false;
+            }
+            return true;
         }
 
         private void DrawPlayer(ref Entry e, float x, float y)
