@@ -1,0 +1,142 @@
+using BuyucuArena.Progression;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace BuyucuArena.Tests.Progression
+{
+    public class ProgressionLedgerTests
+    {
+        private ProgressionLedger ledger;
+        private ProgressionRules rules;
+
+        [SetUp] public void SetUp()
+        {
+            var settings = ScriptableObject.CreateInstance<ProgressionSettings>();
+            rules = settings.BuildRules();
+            ledger = new ProgressionLedger(rules);
+            Object.DestroyImmediate(settings);
+            ledger.Join(1);
+            ledger.Join(2);
+        }
+
+        [Test] public void AddXp_AppliesCatchUpFromAverage()
+        {
+            ledger.AddXp(2, 330);
+            Assert.That(ledger.LevelOf(2), Is.EqualTo(5));
+            Assert.That(ledger.AverageLevel, Is.EqualTo(3f));
+            ledger.AddXp(1, 40);
+            Assert.That(ledger.XpOf(1), Is.EqualTo(60));
+            Assert.That(ledger.LevelOf(1), Is.EqualTo(2));
+        }
+
+        [Test] public void AddPassive_KeepsFractions_NoCatchUp()
+        {
+            ledger.AddXp(2, 330);
+            for (int i = 0; i < 3; i++) ledger.AddPassive(0.4f);
+            Assert.That(ledger.XpOf(1), Is.EqualTo(1));
+            Assert.That(ledger.XpOf(2), Is.EqualTo(331));
+            ledger.AddPassive(0.8f);
+            Assert.That(ledger.XpOf(1), Is.EqualTo(2));
+        }
+
+        [Test] public void PowerLevel_FollowsHighest_AndDropsWhenLeaderLeaves()
+        {
+            MakeLeaderAndFollower();
+            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(5));
+            Assert.That(rules.StatsFor(ledger.PowerLevelOf(2)).MaxHealth, Is.EqualTo(160));
+            ledger.Leave(1);
+            Assert.That(ledger.HighestLevel, Is.EqualTo(3));
+            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(3));
+            Assert.That(rules.StatsFor(ledger.PowerLevelOf(2)).MaxHealth, Is.EqualTo(150));
+        }
+
+        [Test] public void Eliminated_LeavesAverageAndHighest()
+        {
+            MakeLeaderAndFollower();
+            var picks = ledger.PicksOf(1);
+            ledger.SetEliminated(1);
+            Assert.That(ledger.Contains(1), Is.True);
+            Assert.That(ledger.LevelOf(1), Is.EqualTo(7));
+            Assert.That(ledger.PicksOf(1), Is.SameAs(picks));
+            Assert.That(ledger.AverageLevel, Is.EqualTo(3f));
+            Assert.That(ledger.HighestLevel, Is.EqualTo(3));
+            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(3));
+            Assert.That(rules.StatsFor(ledger.PowerLevelOf(2)).MaxHealth, Is.EqualTo(150));
+            ledger.AddPassive(100);
+            ledger.AddXp(1, 100);
+            Assert.That(ledger.XpOf(1), Is.EqualTo(680));
+            ledger.SetEliminated(2);
+            Assert.That(ledger.AverageLevel, Is.EqualTo(1f));
+            Assert.That(ledger.HighestLevel, Is.EqualTo(1));
+        }
+
+        [Test] public void Changed_FiresOncePerLevelChange()
+        {
+            int changed = 0;
+            ledger.Changed += () => changed++;
+            ledger.AddXp(1, 680); // Several levels and the other player's power change.
+            Assert.That(changed, Is.EqualTo(1));
+            ledger.AddPassive(40); // Both XP balances change in one call.
+            Assert.That(changed, Is.EqualTo(2));
+            ledger.Leave(1);
+            Assert.That(changed, Is.EqualTo(3));
+        }
+
+        [Test] public void Changed_AlsoReportsXpWithoutLevelChange_OncePerCall()
+        {
+            int changed = 0;
+            ledger.Changed += () => changed++;
+            ledger.AddXp(1, 1);
+            Assert.That(changed, Is.EqualTo(1));
+            ledger.AddPassive(1);
+            Assert.That(changed, Is.EqualTo(2));
+            ledger.AddXp(99, 100);
+            ledger.AddXp(1, 0);
+            Assert.That(changed, Is.EqualTo(2));
+        }
+
+        [Test] public void Leave_ThenJoin_StartsAtLevelOne()
+        {
+            ledger.AddXp(1, 680);
+            ledger.PicksOf(1).TryChoose(0, 1, 5);
+            ledger.Leave(1);
+            Assert.That(ledger.Contains(1), Is.False);
+            ledger.Join(1);
+            Assert.That(ledger.LevelOf(1), Is.EqualTo(1));
+            Assert.That(ledger.XpOf(1), Is.Zero);
+            Assert.That(ledger.PicksOf(1).ChosenCount(0), Is.Zero);
+        }
+
+        [Test] public void DeadPlayer_PassiveLevelsAndFloorChanges_PreservePicks()
+        {
+            // Death has no ledger operation: only elimination removes XP eligibility.
+            ledger.AddPassive(40);
+            var picks = ledger.PicksOf(2);
+            picks.TryChoose(0, 1, 1);
+            ledger.AddXp(1, 640);
+            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(5));
+            ledger.AddPassive(60);
+            Assert.That(ledger.LevelOf(2), Is.EqualTo(3));
+            ledger.Leave(1);
+            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(3));
+            Assert.That(ledger.PicksOf(2), Is.SameAs(picks));
+            Assert.That(picks.OptionAt(0, 0), Is.EqualTo(1));
+        }
+
+        [Test] public void AddXp_KeepsCatchUpFractions()
+        {
+            ledger.AddXp(2, 330);
+            ledger.AddXp(1, 1);
+            ledger.AddXp(1, 1);
+            Assert.That(ledger.XpOf(1), Is.EqualTo(3));
+        }
+
+        private void MakeLeaderAndFollower()
+        {
+            ledger.AddXp(1, 680);
+            ledger.AddXp(2, 60); // Average 4, catch-up 1.75: 105 XP, level 3.
+            Assert.That(ledger.LevelOf(1), Is.EqualTo(7));
+            Assert.That(ledger.LevelOf(2), Is.EqualTo(3));
+        }
+    }
+}
