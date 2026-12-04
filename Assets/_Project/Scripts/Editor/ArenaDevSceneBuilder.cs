@@ -24,7 +24,10 @@ namespace BuyucuArena.Editor
     public static class ArenaDevSceneBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/Arena_Dev.unity";
-        private const float ArenaHalfSize = 20f;
+        public const string TrainingAreaName = "TrainingArea";
+        private const float ArenaHalfSize = 35f;
+        private const float WallHeight = 4f;
+        private const float WallThickness = 1f;
 
         [MenuItem("Buyucu Arena/Build Arena_Dev Scene")]
         public static void Build()
@@ -36,7 +39,9 @@ namespace BuyucuArena.Editor
             var playerPrefab = PlayerPrefabBuilder.Build();
 
             CreateGround();
+            CreateWalls();
             CreateObstacles();
+            CreateTrainingArea();
             var spawnPoints = CreateSpawnPoints();
             CreateThirdPersonCamera();
             var networkManager = CreateNetworkManager(playerPrefab.GetComponent<NetworkObject>(), spawnPoints);
@@ -84,30 +89,84 @@ namespace BuyucuArena.Editor
             }
         }
 
+        private static void CreateWalls()
+        {
+            var parent = new GameObject("Walls").transform;
+            const float length = ArenaHalfSize * 2f + WallThickness * 2f;
+            const float offset = ArenaHalfSize + WallThickness * 0.5f;
+            (string name, Vector3 position, Vector3 scale)[] walls =
+            {
+                ("Wall_North", new Vector3(0f, WallHeight * 0.5f, offset), new Vector3(length, WallHeight, WallThickness)),
+                ("Wall_South", new Vector3(0f, WallHeight * 0.5f, -offset), new Vector3(length, WallHeight, WallThickness)),
+                ("Wall_East", new Vector3(offset, WallHeight * 0.5f, 0f), new Vector3(WallThickness, WallHeight, length)),
+                ("Wall_West", new Vector3(-offset, WallHeight * 0.5f, 0f), new Vector3(WallThickness, WallHeight, length)),
+            };
+            foreach (var (name, position, scale) in walls)
+            {
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.name = name;
+                cube.transform.SetParent(parent);
+                cube.transform.position = position;
+                cube.transform.localScale = scale;
+            }
+        }
+
         private static void CreateObstacles()
         {
             var parent = new GameObject("Obstacles").transform;
-            Vector3[] positions =
+            // x, z, height, footprint width (X), footprint depth (Z)
+            (float x, float z, float height, float width, float depth)[] obstacles =
             {
-                new(6f, 1f, 6f), new(-6f, 1f, 6f), new(6f, 1f, -6f), new(-6f, 1f, -6f), new(0f, 1.5f, 0f),
+                (15f, 15f, 4f, 2f, 2f), (-12f, -12f, 3.5f, 2f, 2f), (15f, -15f, 3f, 2f, 2f),
+                (22f, 6f, 4f, 2f, 2f), (-24f, -4f, 3.5f, 2f, 2f), (5f, -24f, 3f, 2f, 2f),
+                (10f, 0f, 1.2f, 4f, 1.2f), (0f, 12f, 1.2f, 4f, 1.2f), (-10f, 0f, 1.2f, 1.2f, 4f),
+                (0f, -10f, 1.2f, 4f, 1.2f), (22f, -8f, 1.2f, 1.2f, 4f), (8f, 22f, 1.2f, 4f, 1.2f),
+                (-22f, -18f, 1.2f, 4f, 1.2f), (-6f, -20f, 1.2f, 1.2f, 4f),
             };
-            foreach (var position in positions)
+            foreach (var (x, z, height, width, depth) in obstacles)
             {
                 var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 cube.name = "Obstacle";
                 cube.transform.SetParent(parent);
-                cube.transform.position = position;
-                cube.transform.localScale = new Vector3(2f, position.y * 2f, 2f);
+                cube.transform.position = new Vector3(x, height * 0.5f, z);
+                cube.transform.localScale = new Vector3(width, height, depth);
+            }
+        }
+
+        private static void CreateTrainingArea()
+        {
+            var area = new GameObject(TrainingAreaName).transform;
+            area.position = new Vector3(-19.5f, 0f, 30f);
+
+            // World x: statics at -31, -27, -23, -19; strafers (anchors 5-6) at -15 and -8.
+            float[] anchorX = { -11.5f, -7.5f, -3.5f, 0.5f, 4.5f, 11.5f };
+            for (int i = 0; i < anchorX.Length; i++)
+            {
+                var anchor = new GameObject($"DummyAnchor_{i + 1}").transform;
+                anchor.SetParent(area, false);
+                anchor.localPosition = new Vector3(anchorX[i], 0f, 0f);
+                anchor.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            }
+
+            float[] distances = { 8f, 14f, 20f, 26f };
+            foreach (float distance in distances)
+            {
+                var marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                marker.name = $"DistanceMarker_{distance:0}m";
+                Object.DestroyImmediate(marker.GetComponent<Collider>());
+                marker.transform.SetParent(area, false);
+                marker.transform.localPosition = new Vector3(0f, 0.01f, -distance);
+                marker.transform.localScale = new Vector3(30f, 0.02f, 0.3f);
             }
         }
 
         private static Transform[] CreateSpawnPoints()
         {
             var parent = new GameObject("SpawnPoints").transform;
-            const float distance = ArenaHalfSize * 0.75f;
             Vector3[] positions =
             {
-                new(distance, 0f, 0f), new(-distance, 0f, 0f), new(0f, 0f, distance), new(0f, 0f, -distance),
+                new(29f, 0f, 0f), new(28f, 0f, 28f), new(0f, 0f, 29f), new(28f, 0f, -28f),
+                new(0f, 0f, -29f), new(-28f, 0f, -28f), new(-29f, 0f, -12f), new(-16f, 0f, -18f),
             };
             for (int i = 0; i < positions.Length; i++)
             {
