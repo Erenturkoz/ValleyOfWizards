@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Fire_2_X
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "\u0130ri Ate\u015F"
+  Description: "Ate\u015F Topu b\xFCy\xFCr, daha yava\u015F gider."
+  TargetSlot: 0
+  GrantSpellId: 0
+  DamageMultiplier: 1
+  CooldownMultiplier: 1
+  SpeedMultiplier: 0.8
+  RadiusMultiplier: 1.8
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0

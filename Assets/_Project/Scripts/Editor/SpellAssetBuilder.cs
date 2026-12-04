@@ -12,6 +12,7 @@ namespace BuyucuArena.Editor
         private const string FolderPath = "Assets/_Project/Spells";
         private const string ElementsPath = "Assets/_Project/Elements";
         private const string KitsPath = FolderPath + "/Kits";
+        private const string ModifiersPath = FolderPath + "/Modifiers";
         public const string FireBoltPath = FolderPath + "/FireBolt.asset";
         public const string BlastPath = FolderPath + "/Blast.asset";
         public const string CatalogPath = FolderPath + "/SpellCatalog.asset";
@@ -22,6 +23,7 @@ namespace BuyucuArena.Editor
         {
             EnsureFolder(FolderPath);
             EnsureFolder(KitsPath);
+            EnsureFolder(ModifiersPath);
             EnsureFolder(ElementsPath + "/Statuses");
             EnsureFolder(ElementsPath + "/Reactions");
             EnsureFolder(ElementsPath + "/Zones");
@@ -83,16 +85,121 @@ namespace BuyucuArena.Editor
                 ConfigureSpell(FolderPath + "/Lightning.asset", 6, "Yıldırım", SpellKind.Projectile,
                     ElementKind.Lightning, 14, 45f, 0.25f, 35f, 1f, 0f, 2f),
                 ConfigureSpell(FolderPath + "/WindBlast.asset", 7, "Rüzgâr Darbesi", SpellKind.GroundArea,
-                    ElementKind.Wind, 6, 0f, 3.5f, 18f, 4f, 0.2f, 12f)
+                    ElementKind.Wind, 6, 0f, 3.5f, 18f, 4f, 0.2f, 12f),
+                ConfigureSpell(FolderPath + "/Meteor.asset", 8, "Meteor", SpellKind.GroundArea,
+                    ElementKind.Fire, 45, 0f, 6f, 30f, 25f, 1.2f, 10f, StatusKind.Burning,
+                    leavesZone: burningGround),
+                ConfigureSpell(FolderPath + "/GlacialAge.asset", 9, "Buzul Çağı", SpellKind.GroundArea,
+                    ElementKind.Frost, 20, 0f, 7f, 30f, 25f, 0.8f, 4f, StatusKind.Frozen),
+                ConfigureSpell(FolderPath + "/Cyclone.asset", 10, "Kasırga", SpellKind.GroundArea,
+                    ElementKind.Wind, 25, 0f, 6f, 30f, 25f, 0.5f, 16f, StatusKind.Wet)
             };
             var catalog = LoadOrCreate<SpellCatalog>(CatalogPath);
             catalog.SetSpells(spells);
             EditorUtility.SetDirty(catalog);
 
-            ConfigureKit("FireKit", "Ateş", 1, 2);
-            ConfigureKit("FrostKit", "Buz", 3, 4);
-            ConfigureKit("StormKit", "Fırtına", 6, 5, 7);
+            ConfigureKit("FireKit", "Ateş", ConfigureFireOptions(), 8, 1, 2);
+            ConfigureKit("FrostKit", "Buz", ConfigureFrostOptions(), 9, 3, 4);
+            ConfigureKit("StormKit", "Fırtına", ConfigureStormOptions(), 10, 6, 5, 7);
+            ProgressionAssetBuilder.Build();
             AssetDatabase.SaveAssets();
+        }
+
+        // Pick i, option o is stored at 2*i+o; each pair is Z then X.
+        private static SpellModifier[] ConfigureFireOptions() => new[]
+        {
+            ConfigureModifier("Fire_2_Z", "Hızlı Ateş", "Ateş Topu hızlanır, daha az hasar verir.", 0,
+                speed: 1.4f, damage: 0.85f),
+            ConfigureModifier("Fire_2_X", "İri Ateş", "Ateş Topu büyür, daha yavaş gider.", 0,
+                radius: 1.8f, speed: 0.8f),
+            ConfigureModifier("Fire_4_Z", "Geniş Patlama", "Patlama genişler, daha az hasar verir.", 1,
+                radius: 1.4f, damage: 0.8f),
+            ConfigureModifier("Fire_4_X", "Ani Patlama", "Patlama daha erken gerçekleşir, alanı daralır.", 1,
+                delay: 0.5f, radius: 0.85f),
+            ConfigureModifier("Fire_5_Z", "Rüzgâr Ustası", "Q slotuna Rüzgâr Darbesi eklenir.", 2, grantSpellId: 7),
+            ConfigureModifier("Fire_5_X", "Buz Kıvılcımı", "Q slotuna Buz Mızrağı eklenir.", 2, grantSpellId: 3),
+            ConfigureModifier("Fire_6_Z", "Saçma Ateş", "Ateş Topu 10° yayılmayla üç mermi atar, mermi başına hasarı ve menzili azalır.", 0,
+                count: 3, spread: 10f, damage: 0.45f, range: 0.6f),
+            ConfigureModifier("Fire_6_X", "Uzun Menzil", "Ateş Topu daha uzağa ve hızlı gider, bekleme süresi uzar.", 0,
+                range: 1.5f, speed: 1.2f, cooldown: 1.15f),
+            ConfigureModifier("Fire_7_Z", "Sarsıcı Patlama", "Patlama daha güçlü savurur, daha az hasar verir.", 1,
+                knockback: 1.6f, damage: 0.85f),
+            ConfigureModifier("Fire_7_X", "Kısa Fitil", "Patlama daha sık kullanılabilir, daha az hasar verir.", 1,
+                cooldown: 0.75f, damage: 0.8f),
+            ConfigureModifier("Fire_9_Z", "Saf Alev", "Ateş Topu daha çok hasar verir, Yanıyor durumu uygulamaz.", 0,
+                damage: 1.15f, overridesStatus: true),
+            ConfigureModifier("Fire_9_X", "Q Ustalığı", "Q büyüsünün bekleme süresi kısalır.", 2, cooldown: 0.8f)
+        };
+
+        private static SpellModifier[] ConfigureFrostOptions() => new[]
+        {
+            ConfigureModifier("Frost_2_Z", "İnce Mızrak", "Buz Mızrağı hızlanır ve daha çok hasar verir, incelir.", 0,
+                speed: 1.3f, radius: 0.7f, damage: 1.1f),
+            ConfigureModifier("Frost_2_X", "Kalın Mızrak", "Buz Mızrağı kalınlaşır, daha yavaş gider.", 0,
+                radius: 1.6f, speed: 0.85f),
+            ConfigureModifier("Frost_4_Z", "Parça Yağmuru", "Parçala 14° yayılmayla üç mermi atar, mermi başına hasarı azalır.", 1,
+                count: 3, spread: 14f, damage: 0.5f),
+            ConfigureModifier("Frost_4_X", "Ağır Parça", "Parçala daha güçlü savurur ve daha uzağa gider.", 1,
+                knockback: 1.8f, range: 1.3f),
+            ConfigureModifier("Frost_5_Z", "Bulut Çağır", "Q slotuna Yağmur Bulutu eklenir.", 2, grantSpellId: 5),
+            ConfigureModifier("Frost_5_X", "Kış Şimşeği", "Q slotuna Yıldırım eklenir.", 2, grantSpellId: 6),
+            ConfigureModifier("Frost_6_Z", "Çift Mızrak", "Buz Mızrağı 6° yayılmayla iki mermi atar, mermi başına hasarı azalır.", 0,
+                count: 2, spread: 6f, damage: 0.55f),
+            ConfigureModifier("Frost_6_X", "Uzak Mızrak", "Buz Mızrağı daha uzağa gider, bekleme süresi uzar.", 0,
+                range: 1.4f, cooldown: 1.1f),
+            ConfigureModifier("Frost_7_Z", "Seri Parça", "Parçala daha sık kullanılabilir, daha az hasar verir.", 1,
+                cooldown: 0.75f, damage: 0.8f),
+            ConfigureModifier("Frost_7_X", "Ağır Darbe", "Parçala daha çok hasar verir, bekleme süresi uzar.", 1,
+                damage: 1.25f, cooldown: 1.25f),
+            ConfigureModifier("Frost_9_Z", "Q Ustalığı", "Q büyüsünün bekleme süresi kısalır.", 2, cooldown: 0.8f),
+            ConfigureModifier("Frost_9_X", "Islak Mızrak", "Buz Mızrağı Su elementine geçer, Üşümüş yerine Islak uygular.", 0,
+                element: ElementKind.Water, overridesStatus: true, status: StatusKind.Wet)
+        };
+
+        private static SpellModifier[] ConfigureStormOptions() => new[]
+        {
+            ConfigureModifier("Storm_2_Z", "Seri Şimşek", "Yıldırım daha sık kullanılabilir, daha az hasar verir.", 0,
+                cooldown: 0.8f, damage: 0.8f),
+            ConfigureModifier("Storm_2_X", "Ağır Şimşek", "Yıldırım daha çok hasar verir, bekleme süresi uzar.", 0,
+                damage: 1.25f, cooldown: 1.25f),
+            ConfigureModifier("Storm_4_Z", "Geniş Bulut", "Yağmur Bulutu genişler, daha geç gerçekleşir.", 1,
+                radius: 1.4f, delay: 1.4f),
+            ConfigureModifier("Storm_4_X", "Ani Sağanak", "Yağmur Bulutu daha erken gerçekleşir, alanı daralır.", 1,
+                delay: 0.5f, radius: 0.8f),
+            ConfigureModifier("Storm_5_Z", "Sert Rüzgâr", "Rüzgâr Darbesi daha güçlü savurur, alanı daralır.", 2,
+                knockback: 1.4f, radius: 0.8f),
+            ConfigureModifier("Storm_5_X", "Geniş Rüzgâr", "Rüzgâr Darbesi genişler, daha az savurur.", 2,
+                radius: 1.35f, knockback: 0.8f),
+            ConfigureModifier("Storm_6_Z", "Çatallı Şimşek", "Yıldırım 12° yayılmayla üç mermi atar, mermi başına hasarı ve menzili azalır.", 0,
+                count: 3, spread: 12f, damage: 0.45f, range: 0.6f),
+            ConfigureModifier("Storm_6_X", "Uzun Şimşek", "Yıldırım daha hızlı ve daha uzağa gider.", 0,
+                speed: 1.3f, range: 1.3f),
+            ConfigureModifier("Storm_7_Z", "Sık Bulut", "Yağmur Bulutu daha sık kullanılabilir.", 1, cooldown: 0.75f),
+            ConfigureModifier("Storm_7_X", "Soğuk Yağmur", "Yağmur Bulutu Buz elementine geçer, Islak yerine Üşümüş uygular.", 1,
+                element: ElementKind.Frost, overridesStatus: true, status: StatusKind.Chilled),
+            ConfigureModifier("Storm_9_Z", "Seri Rüzgâr", "Rüzgâr Darbesi daha sık kullanılabilir, daha az savurur.", 2,
+                cooldown: 0.75f, knockback: 0.85f),
+            ConfigureModifier("Storm_9_X", "Kesici Rüzgâr", "Rüzgâr Darbesi iki kat hasar verir, daha az savurur.", 2,
+                damage: 2f, knockback: 0.8f)
+        };
+
+        private static SpellModifier ConfigureModifier(string assetName, string displayName,
+            string description, int targetSlot, byte grantSpellId = 0, float damage = 1f,
+            float cooldown = 1f, float speed = 1f, float radius = 1f, float range = 1f,
+            float delay = 1f, float knockback = 1f, int count = 1, float spread = 0f,
+            ElementKind element = ElementKind.None, bool overridesStatus = false,
+            StatusKind status = StatusKind.None)
+        {
+            var asset = LoadOrCreate<SpellModifier>(ModifiersPath + "/" + assetName + ".asset");
+            SetValues(asset, ("DisplayName", displayName), ("Description", description),
+                ("TargetSlot", targetSlot), ("GrantSpellId", grantSpellId),
+                ("DamageMultiplier", damage), ("CooldownMultiplier", cooldown),
+                ("SpeedMultiplier", speed), ("RadiusMultiplier", radius),
+                ("RangeMultiplier", range), ("DelayMultiplier", delay),
+                ("KnockbackMultiplier", knockback), ("ProjectileCount", count),
+                ("SpreadDegrees", spread), ("ElementOverride", element),
+                ("OverridesStatus", overridesStatus), ("StatusOverride", status));
+            return asset;
         }
 
         private static StatusDefinition ConfigureStatus(string assetName, StatusKind kind,
@@ -158,7 +265,8 @@ namespace BuyucuArena.Editor
             return asset;
         }
 
-        private static void ConfigureKit(string assetName, string displayName, params byte[] spellIds)
+        private static void ConfigureKit(string assetName, string displayName,
+            SpellModifier[] pickOptions, byte ultimateSpellId, params byte[] spellIds)
         {
             var asset = LoadOrCreate<SpellKit>(KitsPath + "/" + assetName + ".asset");
             var serialized = new SerializedObject(asset);
@@ -167,6 +275,11 @@ namespace BuyucuArena.Editor
             ids.arraySize = spellIds.Length;
             for (int i = 0; i < spellIds.Length; i++)
                 ids.GetArrayElementAtIndex(i).intValue = spellIds[i];
+            var options = serialized.FindProperty("pickOptions");
+            options.arraySize = pickOptions.Length;
+            for (int i = 0; i < pickOptions.Length; i++)
+                options.GetArrayElementAtIndex(i).objectReferenceValue = pickOptions[i];
+            serialized.FindProperty("ultimateSpellId").intValue = ultimateSpellId;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);
         }

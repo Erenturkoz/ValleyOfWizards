@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Storm_6_Z
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "\xC7atall\u0131 \u015Eim\u015Fek"
+  Description: "Y\u0131ld\u0131r\u0131m 12\xB0 yay\u0131lmayla \xFC\xE7 mermi atar,
+    mermi ba\u015F\u0131na hasar\u0131 ve menzili azal\u0131r."
+  TargetSlot: 0
+  GrantSpellId: 0
+  DamageMultiplier: 0.45
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 0.6
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 3
+  SpreadDegrees: 12
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0

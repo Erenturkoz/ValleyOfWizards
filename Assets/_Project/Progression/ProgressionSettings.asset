@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: def694257554fb14cbc01d6d71cd9cba, type: 3}
+  m_Name: ProgressionSettings
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Progression.ProgressionSettings
+  XpToReach: 000000002800000064000000c80000004a010000ea010000a8020000840300007e040000aa050000
+  DamageMultipliers:
+  - 0.5
+  - 0.6
+  - 1
+  - 1.04
+  - 1.08
+  - 1.12
+  - 1.16
+  - 1.22
+  - 1.26
+  - 1.3
+  MaxHealth: 9600000096000000960000009b000000a0000000a5000000aa000000b4000000b9000000be000000
+  CooldownMultipliers:
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 0.97
+  - 0.95
+  - 0.8
+  - 0.78
+  - 0.75
+  ProjectileSpeedMultipliers:
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1.15
+  - 1.15
+  - 1.2
+  PickLevels: 020000000400000005000000060000000700000009000000
+  UltimateLevel: 10
+  PerDamage: 1
+  Kill: 60
+  Assist: 30
+  Reaction: 15
+  PassivePerSecond: 1
+  CatchUpPerLevel: 0.25
+  CatchUpMax: 2
+  BountyPerLevel: 30
+  PowerFloorGap: 2

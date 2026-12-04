@@ -14,3 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellKit
   displayName: "F\u0131rt\u0131na"
   spellIds: 060507
+  pickOptions:
+  - {fileID: 11400000, guid: d46cf59feffc39648acdf401dc87b9b9, type: 2}
+  - {fileID: 11400000, guid: 4345f0a3131f4c5429cd5dce8f1a0a4e, type: 2}
+  - {fileID: 11400000, guid: 98bd8ff5297a791429a47b3200cc438a, type: 2}
+  - {fileID: 11400000, guid: 37a511edc957339409b656d66d844e7b, type: 2}
+  - {fileID: 11400000, guid: ea839fe9f7c91c346acc1e903a735abb, type: 2}
+  - {fileID: 11400000, guid: 14e99e16462e7b14eb3e0c8287166d8c, type: 2}
+  - {fileID: 11400000, guid: ae1a114c83c9639498ed1659d388ec15, type: 2}
+  - {fileID: 11400000, guid: d7c06f949def1104e8bd32dc76411304, type: 2}
+  - {fileID: 11400000, guid: fbb4f302831c8404794fffa8a1957b4f, type: 2}
+  - {fileID: 11400000, guid: c45ef0418f7c9274390e84a4bc90d961, type: 2}
+  - {fileID: 11400000, guid: bf764229bdab6dd4ea86763f1038a797, type: 2}
+  - {fileID: 11400000, guid: bebab312b5e7af245aa4f86cc74f66ee, type: 2}
+  ultimateSpellId: 10
