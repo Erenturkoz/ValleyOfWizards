@@ -108,8 +108,11 @@ namespace BuyucuArena.Networking
         }
 
         public float ServerDamageMultiplierOf(int clientId) =>
-            ServerRunning && clientId >= 0 && _progression.Contains(clientId)
-                ? _progressionRules.StatsFor(_progression.PowerLevelOf(clientId)).DamageMultiplier : 1f;
+            !ServerRunning || clientId < 0 ? 1f
+            : _progression.Contains(clientId)
+                ? _progressionRules.StatsFor(_progression.PowerLevelOf(clientId)).DamageMultiplier
+                // A departed player's lingering projectile or zone keeps the weakest multiplier.
+                : _progressionRules.StatsFor(1).DamageMultiplier;
 
         public void ServerAwardDamageXp(int attacker, int damageDealt)
         {
@@ -122,6 +125,11 @@ namespace BuyucuArena.Networking
             if (ServerRunning && attacker >= 0)
                 _progression.AddXp(attacker, _progressionRules.Xp.Reaction);
         }
+
+        // Dummy kills pass the attacker's current real level to suppress bounty.
+        public int ServerLevelOf(int clientId) =>
+            ServerRunning && clientId >= 0 && _progression.Contains(clientId)
+                ? _progression.LevelOf(clientId) : 1;
 
         public void ServerAwardKillXp(int attacker, int victimLevel)
         {

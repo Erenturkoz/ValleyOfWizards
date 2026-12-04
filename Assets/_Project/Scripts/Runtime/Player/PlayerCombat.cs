@@ -3,13 +3,13 @@ using BuyucuArena.Combat;
 using BuyucuArena.Elements;
 using BuyucuArena.Networking;
 using BuyucuArena.Spells;
+using BuyucuArena.Training;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
 
 namespace BuyucuArena.Player
 {
-    [RequireComponent(typeof(NetworkPlayerMotor))]
     public sealed class PlayerCombat : NetworkBehaviour
     {
         [SerializeField] private CombatSettings settings;
@@ -20,6 +20,10 @@ namespace BuyucuArena.Player
         public readonly SyncVar<bool> IsProtected = new();
         public event Action<HitInfo, DamageResult> OnHitClient;
 
+        private bool? _isTrainingDummy;
+        public bool IsTrainingDummy => _isTrainingDummy ??= GetComponent<TrainingDummy>() != null;
+        private TrainingDummy _dummy;
+        private bool GrantsHitXp => _dummy == null || _dummy.GrantsXp;
         private Combat.Health _health;
         private NetworkPlayerMotor _motor;
         private PlayerSpawner _spawner;
@@ -47,6 +51,7 @@ namespace BuyucuArena.Player
         public override void OnStartServer()
         {
             base.OnStartServer();
+            _dummy = GetComponent<TrainingDummy>();
             _motor = GetComponent<NetworkPlayerMotor>();
             _status = GetComponent<PlayerStatus>();
             _progression = GetComponent<PlayerProgression>();
@@ -54,7 +59,7 @@ namespace BuyucuArena.Player
             Health.Value = _health.Current;
             MaxHealth.Value = _health.Max;
             Stocks.Value = _spawnStocks;
-            ServerStartSpawnProtection();
+            if (_dummy == null) ServerStartSpawnProtection();
             TimeManager.OnTick += OnServerTick;
         }
 
@@ -68,7 +73,7 @@ namespace BuyucuArena.Player
         [Server]
         public void ServerStartSpawnProtection()
         {
-            if (_health == null || TimeManager == null) return;
+            if (IsTrainingDummy || _health == null || TimeManager == null) return;
             uint now = TimeManager.LocalTick;
             uint ticks = (uint)Math.Ceiling(Math.Max(0f, settings.SpawnProtectionSeconds) / TimeManager.TickDelta);
             _health.SetInvulnerableUntil(now + ticks);
@@ -83,7 +88,7 @@ namespace BuyucuArena.Player
 
         internal void RefreshProgression()
         {
-            if (_progression == null) return;
+            if (IsTrainingDummy || _progression == null) return;
             _progression.RefreshFromLedger();
             if (_health == null || _health.IsDead) return;
             int maximum = _progression.Stats.MaxHealth;
@@ -96,10 +101,11 @@ namespace BuyucuArena.Player
         public DamageResult ServerApplyHit(HitInfo hit)
         {
             // 1. Reject self hits and unavailable/protected targets.
-            if (!CanReceiveServerHit || Owner == null || hit.AttackerClientId == Owner.ClientId)
+            if (!CanReceiveServerHit || (!IsTrainingDummy &&
+                (Owner == null || hit.AttackerClientId == Owner.ClientId)))
                 return DamageResult.Ignored;
 
-            int victimId = Owner.ClientId;
+            int victimId = IsTrainingDummy ? HitInfo.NoAttacker : Owner.ClientId;
             int damage = hit.Damage;
             Vector3 knockback = hit.IsPeriodic ? Vector3.zero : hit.Knockback;
             byte reactionId = hit.ReactionId;
@@ -110,39 +116,64 @@ namespace BuyucuArena.Player
 
             // 3. Apply damage and record attribution.
             if (damage > 0 && hit.AttackerClientId >= 0 && _spawner != null)
-                damage = Math.Max(1, (int)Math.Round(damage *
-                    _spawner.ServerDamageMultiplierOf(hit.AttackerClientId), MidpointRounding.AwayFromZero));
+                damage = Progression.ProgressionRules.ScaleDamage(damage,
+                    _spawner.ServerDamageMultiplierOf(hit.AttackerClientId));
             int healthBefore = _health.Current;
             DamageResult result = _health.ApplyDamage(damage, TimeManager.LocalTick);
             int damageDealt = healthBefore - _health.Current;
             Health.Value = _health.Current;
             if (result != DamageResult.Ignored && hit.AttackerClientId >= 0 && _spawner != null)
             {
-                _spawner.ServerRecordDamage(victimId, hit.AttackerClientId);
-                _spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);
+                if (!IsTrainingDummy) _spawner.ServerRecordDamage(victimId, hit.AttackerClientId);
+                // A lethal hit on a player awards damage XP after the kill, so the bounty uses the killer's pre-hit level.
+                if (GrantsHitXp && (result != DamageResult.Killed || _dummy != null))
+                    _spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);
             }
-            if (_motor != null && !hit.IsPeriodic) _motor.ServerApplyKnockback(knockback);
+            if (damageDealt > 0 && _dummy != null) _dummy.RecordDamage();
+            if (!hit.IsPeriodic)
+            {
+                if (_dummy != null) _dummy.ApplyKnockback(knockback);
+                else if (_motor != null) _motor.ServerApplyKnockback(knockback);
+            }
             // 4. Apply the spell status only without a reaction. Periodic source metadata never applies.
             if (!reacted && !hit.IsPeriodic && _status != null &&
                 _status.ServerTryApply(hit.AppliesStatus, hit.AttackerClientId))
                 appliedStatus = hit.AppliesStatus;
 
             // 5. Publish the actual outcome, then finish secondary hits and death handling.
-            // Send primitive fields because HitInfo is immutable.
+            // Send primitive fields because HitInfo is immutable. Dummies reset in place, so their
+            // lethal hit must not trigger the player's client-only death stand-in effect.
             RpcHit(hit.AttackerClientId, damage, knockback, hit.SpellId,
-                hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic, result);
+                hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic,
+                IsTrainingDummy && result == DamageResult.Killed ? DamageResult.Damaged : result);
             if (reacted)
             {
                 if (_spawner != null)
                 {
-                    _spawner.ServerAwardReactionXp(hit.AttackerClientId);
+                    // Dummy rewards are damage + kill only; observers still see reactions.
+                    if (!IsTrainingDummy) _spawner.ServerAwardReactionXp(hit.AttackerClientId);
                     _spawner.ServerNotifyReaction(reactionId, transform.position, hit.AttackerClientId, victimId);
                 }
                 ApplyReactionArea(reaction, hit.AttackerClientId, hit.SpellId);
             }
-            if (result == DamageResult.Killed && _spawner != null)
-                _spawner.ServerHandleDeath(this, new HitInfo(hit.AttackerClientId, damage, knockback,
-                    hit.SpellId, hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic));
+            if (result == DamageResult.Killed)
+            {
+                if (_dummy != null)
+                {
+                    if (_dummy.GrantsXp && _spawner != null)
+                        _spawner.ServerAwardKillXp(hit.AttackerClientId,
+                            _spawner.ServerLevelOf(hit.AttackerClientId));
+                    _dummy.ResetAfterKill();
+                }
+                else if (_spawner != null)
+                {
+                    var spawner = _spawner;
+                    spawner.ServerHandleDeath(this, new HitInfo(hit.AttackerClientId, damage, knockback,
+                        hit.SpellId, hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic));
+                    if (hit.AttackerClientId >= 0)
+                        spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);
+                }
+            }
             return result;
         }
 
@@ -170,7 +201,7 @@ namespace BuyucuArena.Player
                 var rule = _status.Catalog.StatusRules[i];
                 if ((reaction.ConsumesStatus & rule.Kind) == 0) continue;
                 int applier = _status.ApplierOf(rule.Kind);
-                if (applier != hit.AttackerClientId && _spawner != null)
+                if (!IsTrainingDummy && applier != hit.AttackerClientId && _spawner != null)
                     _spawner.ServerRecordConsumedStatus(victimId, applier);
             }
             _status.ServerRemove(reaction.ConsumesStatus);
@@ -201,7 +232,7 @@ namespace BuyucuArena.Player
                 if (collider == null) continue;
                 var target = collider.GetComponentInParent<PlayerCombat>();
                 if (target == null || target == this || !target.IsServerStarted ||
-                    target.Owner == null || target.Owner.ClientId == triggerer) continue;
+                    (!target.IsTrainingDummy && (target.Owner == null || target.Owner.ClientId == triggerer))) continue;
                 bool duplicate = false;
                 for (int j = 0; j < victims; j++)
                     if (_reactionVictims[j] == target) { duplicate = true; break; }
@@ -216,6 +247,16 @@ namespace BuyucuArena.Player
                 target.ServerApplyHit(new HitInfo(triggerer, reaction.AreaDamage, Vector3.zero,
                     spellId, ElementKind.None, SpellTags.None, reaction.AreaStatus, reaction.Id, false));
             }
+        }
+
+        [Server]
+        internal void ServerResetDummyHealth()
+        {
+            if (!IsTrainingDummy) return;
+            _health = new Combat.Health(TrainingDummy.MaximumHealth);
+            Health.Value = _health.Current;
+            MaxHealth.Value = _health.Max;
+            IsProtected.Value = false;
         }
 
         [ObserversRpc]

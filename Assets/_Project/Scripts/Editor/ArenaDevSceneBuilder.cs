@@ -5,6 +5,7 @@ using BuyucuArena.Elements;
 using BuyucuArena.Networking;
 using BuyucuArena.Steam;
 using BuyucuArena.Spells;
+using BuyucuArena.Training;
 using FishNet.Managing;
 using FishNet.Managing.Transporting;
 using FishNet.Object;
@@ -37,14 +38,16 @@ namespace BuyucuArena.Editor
             SpellAssetBuilder.Build();
             FeedbackAssetBuilder.Build();
             var playerPrefab = PlayerPrefabBuilder.Build();
+            var dummyPrefab = DummyPrefabBuilder.Build();
 
             CreateGround();
             CreateWalls();
             CreateObstacles();
-            CreateTrainingArea();
+            var dummyAnchors = CreateTrainingArea();
             var spawnPoints = CreateSpawnPoints();
             CreateThirdPersonCamera();
             var networkManager = CreateNetworkManager(playerPrefab.GetComponent<NetworkObject>(), spawnPoints);
+            ConfigureDummies(networkManager, dummyPrefab.GetComponent<NetworkObject>(), dummyAnchors);
             CreateBootstrap(networkManager);
             BuyucuArena.Editor.HudSetup.ConfigureScene();
             FeedbackAssetBuilder.ConfigureScene();
@@ -133,19 +136,22 @@ namespace BuyucuArena.Editor
             }
         }
 
-        private static void CreateTrainingArea()
+        private static Transform[] CreateTrainingArea()
         {
             var area = new GameObject(TrainingAreaName).transform;
             area.position = new Vector3(-19.5f, 0f, 30f);
 
-            // World x: statics at -31, -27, -23, -19; strafers (anchors 5-6) at -15 and -8.
-            float[] anchorX = { -11.5f, -7.5f, -3.5f, 0.5f, 4.5f, 11.5f };
+            // World x: statics -32, -28, -24, -20; strafers -14, -6 sweep local X +/-3 m.
+            // Adjacent sweep endpoints stay at least 2 m apart; all anchors face south.
+            float[] anchorX = { -12.5f, -8.5f, -4.5f, -0.5f, 5.5f, 13.5f };
+            var anchors = new Transform[anchorX.Length];
             for (int i = 0; i < anchorX.Length; i++)
             {
                 var anchor = new GameObject($"DummyAnchor_{i + 1}").transform;
                 anchor.SetParent(area, false);
                 anchor.localPosition = new Vector3(anchorX[i], 0f, 0f);
                 anchor.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                anchors[i] = anchor;
             }
 
             float[] distances = { 8f, 14f, 20f, 26f };
@@ -158,6 +164,23 @@ namespace BuyucuArena.Editor
                 marker.transform.localPosition = new Vector3(0f, 0.01f, -distance);
                 marker.transform.localScale = new Vector3(30f, 0.02f, 0.3f);
             }
+            return anchors;
+        }
+
+        private static void ConfigureDummies(NetworkManager manager, NetworkObject prefab, Transform[] anchors)
+        {
+            var spawner = manager.gameObject.AddComponent<DummySpawner>();
+            var serialized = new SerializedObject(spawner);
+            serialized.FindProperty("dummyPrefab").objectReferenceValue = prefab;
+            serialized.FindProperty("grantsXp").boolValue = true;
+            var points = serialized.FindProperty("anchors");
+            points.arraySize = anchors.Length;
+            for (int i = 0; i < anchors.Length; i++)
+                points.GetArrayElementAtIndex(i).objectReferenceValue = anchors[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            // Use the same default collection as Player.prefab, now also containing TrainingDummy.
+            manager.SpawnablePrefabs = AssetDatabase.LoadAssetAtPath<FishNet.Managing.Object.DefaultPrefabObjects>(
+                DummyPrefabBuilder.PrefabCollectionPath);
         }
 
         private static Transform[] CreateSpawnPoints()
@@ -165,7 +188,7 @@ namespace BuyucuArena.Editor
             var parent = new GameObject("SpawnPoints").transform;
             Vector3[] positions =
             {
-                new(29f, 0f, 0f), new(28f, 0f, 28f), new(0f, 0f, 29f), new(28f, 0f, -28f),
+                new(29f, 0f, 0f), new(28f, 0f, 28f), new(12f, 0f, 29f), new(28f, 0f, -28f),
                 new(0f, 0f, -29f), new(-28f, 0f, -28f), new(-29f, 0f, -12f), new(-16f, 0f, -18f),
             };
             for (int i = 0; i < positions.Length; i++)

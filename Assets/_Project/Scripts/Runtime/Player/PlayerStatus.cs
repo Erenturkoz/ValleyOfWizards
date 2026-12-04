@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace BuyucuArena.Player
 {
-    [RequireComponent(typeof(NetworkPlayerMotor), typeof(PlayerCombat))]
+    [RequireComponent(typeof(PlayerCombat))]
     public sealed class PlayerStatus : NetworkBehaviour
     {
         [SerializeField] private ElementCatalog catalog;
@@ -22,6 +22,7 @@ namespace BuyucuArena.Player
             ? _statuses != null && _statuses.IsControlLocked
             : catalog != null && catalog.LocksControl(Active.Value);
         internal ElementCatalog Catalog => catalog;
+        internal float ServerMoveMultiplier => _statuses?.MoveMultiplier ?? 1f;
         /// <summary>Server's authoritative mask (the SyncVar mirrors it for clients).</summary>
         internal StatusKind ServerActive => _statuses?.Active ?? StatusKind.None;
         internal bool ServerCanApplyLock => _statuses != null && _statuses.CanApplyLock(TimeManager.LocalTick);
@@ -74,7 +75,7 @@ namespace BuyucuArena.Player
             for (int i = 0; i < _periodicHits.Count; i++)
             {
                 var pulse = _periodicHits[i];
-                if (Owner == null || pulse.ApplierClientId == Owner.ClientId) continue;
+                if (!_combat.IsTrainingDummy && (Owner == null || pulse.ApplierClientId == Owner.ClientId)) continue;
                 _combat.ServerApplyHit(HitInfo.Periodic(pulse.ApplierClientId, pulse.Damage, pulse.Kind));
                 if (this == null || !IsServerStarted || _combat == null || !_combat.CanReceiveServerHit) break;
             }
@@ -85,7 +86,7 @@ namespace BuyucuArena.Player
         public bool ServerTryApply(StatusKind kind, int applier)
         {
             if (_statuses == null || _combat == null || !_combat.CanReceiveServerHit ||
-                Owner == null || applier == Owner.ClientId) return false;
+                (!_combat.IsTrainingDummy && (Owner == null || applier == Owner.ClientId))) return false;
             uint tick = TimeManager.LocalTick;
             bool wasLocked = _statuses.IsControlLocked;
             bool applied = _statuses.TryApply(kind, applier, tick);
@@ -105,6 +106,17 @@ namespace BuyucuArena.Player
                 if ((_periodicHits[i].Kind & kind) != 0)
                     _periodicHits.RemoveAt(i);
             PublishMovementEffects(wasLocked);
+        }
+
+        [Server]
+        internal void ServerResetDummyStatuses()
+        {
+            if (_combat == null || !_combat.IsTrainingDummy || catalog == null) return;
+            // Clear immunity as well as statuses and queued periodic damage for the new life.
+            _statuses = new StatusSet(catalog.StatusRules,
+                (uint)TickMath.SecondsToTicks(catalog.ControlImmunitySeconds, (float)TimeManager.TickDelta));
+            _periodicHits.Clear();
+            Active.Value = StatusKind.None;
         }
 
         [Server]
