@@ -12,6 +12,30 @@ namespace BuyucuArena.Tests.Spells
             new SpellCooldowns(new[] { 0.6f, 4f }, TickDelta, Tolerance);
 
         [Test]
+        public void SetCooldown_KeepsLastCast_ChangesGap()
+        {
+            var cooldowns = new SpellCooldowns(new[] { 1f }, TickDelta, 0);
+            cooldowns.Record(0, 30);
+            cooldowns.SetCooldown(0, 0.25f);
+            Assert.That(cooldowns.CanCast(0, 44), Is.False);
+            Assert.That(cooldowns.CanCast(0, 45), Is.True);
+        }
+
+        [Test]
+        public void SetCooldown_PreservesToleranceAndSharedLock()
+        {
+            var cooldowns = NewCooldowns();
+            cooldowns.Record(0, 30);
+            cooldowns.SetCooldown(0, 1f);
+            Assert.That(cooldowns.CanCast(0, 83), Is.False);
+            Assert.That(cooldowns.CanCast(0, 84), Is.True);
+            cooldowns.LockAll(100);
+            cooldowns.SetCooldown(0, 0f);
+            Assert.That(cooldowns.CanCast(0, 99), Is.False);
+            Assert.That(cooldowns.CanCast(0, 100), Is.True);
+        }
+
+        [Test]
         public void LockAll_BlocksEverySlotUntilTick()
         {
             var cooldowns = new SpellCooldowns(new[] { 0.6f, 4f, 0f }, TickDelta, Tolerance);

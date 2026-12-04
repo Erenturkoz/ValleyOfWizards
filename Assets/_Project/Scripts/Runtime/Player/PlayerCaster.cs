@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using BuyucuArena.Common;
+using BuyucuArena.Progression;
 using BuyucuArena.Spells;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -10,9 +12,10 @@ namespace BuyucuArena.Player
     [RequireComponent(typeof(PlayerStatus))]
     public sealed class PlayerCaster : NetworkBehaviour
     {
-        private const int FixedSlotCount = 3;
+        private const int FixedSlotCount = 4;
         private const uint ServerCooldownToleranceTicks = 6;
         [SerializeField] private SpellCatalog catalog;
+        [SerializeField] private ProgressionSettings progressionSettings;
         public readonly SyncVar<byte> Kit = new();
 
         // Allocate and validate once at network start, never in Update or a kit-change callback.
@@ -20,6 +23,10 @@ namespace BuyucuArena.Player
         private sealed class KitState
         {
             public string Name;
+            public SpellKit Definition;
+            public readonly SpellDefinition[] BaseSpells = new SpellDefinition[FixedSlotCount];
+            public readonly ResolvedSpell[] Resolved = new ResolvedSpell[FixedSlotCount];
+            public readonly List<SpellModifier>[] Modifiers = { new(6), new(6), new(6), new(6) };
             public readonly SpellDefinition[] Spells = new SpellDefinition[FixedSlotCount];
             public SpellCooldowns ServerCooldowns;
             public SpellCooldowns LocalCooldowns;
@@ -29,6 +36,8 @@ namespace BuyucuArena.Player
             public bool LocalHasLock;
         }
 
+        private PlayerProgression _progression;
+        private ProgressionRules _rules;
         private PlayerInputReader _input;
         private PlayerAim _aim;
         private PlayerCombat _combat;
@@ -50,6 +59,8 @@ namespace BuyucuArena.Player
             return ValidSlot(state, slot) ? state.Spells[slot].DisplayName ?? "" : "";
         }
 
+        public bool SlotUnlocked(int slot) => ValidSlot(LocalKit, slot);
+
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
@@ -57,23 +68,28 @@ namespace BuyucuArena.Player
             _aim = GetComponent<PlayerAim>();
             _combat = GetComponent<PlayerCombat>();
             _status = GetComponent<PlayerStatus>();
+            _progression = GetComponent<PlayerProgression>();
             var kits = GetComponent<SpellLoadout>().Kits;
             _hasPendingKit = false;
             _kits = null;
             Kit.OnChange += OnKitChanged;
-            if (catalog == null || kits == null || _combat == null)
+            if (catalog == null || kits == null || _combat == null || _progression == null || progressionSettings == null)
             {
-                Debug.LogError("[PlayerCaster] Missing catalog, kits, or combat component; casting disabled.", this);
+                Debug.LogError("[PlayerCaster] Missing catalog, kits, combat, progression, or progression settings; casting disabled.", this);
                 return;
             }
 
-            _kits = new KitState[Mathf.Min(kits.Length, 256)];
+            _rules = progressionSettings.BuildRules();
+            _progression.PicksChanged += ResolveKits;
+            _progression.Level.OnChange += OnProgressionChanged;
+            _progression.PowerLevel.OnChange += OnProgressionChanged;
+            _kits = new KitState[Mathf.Min(kits.Length, 3)];
             float tickDelta = (float)TimeManager.TickDelta;
             for (int kit = 0; kit < _kits.Length; kit++)
             {
                 var definition = kits[kit];
                 if (definition == null) continue;
-                var state = new KitState { Name = definition.DisplayName ?? "" };
+                var state = new KitState { Name = definition.DisplayName ?? "", Definition = definition };
                 var cooldowns = new float[FixedSlotCount];
                 var ids = definition.SpellIds;
                 // Validate every ID; invalid entries stay empty rather than shifting other slots.
@@ -84,29 +100,91 @@ namespace BuyucuArena.Player
                         Debug.LogError($"[PlayerCaster] Unknown spell ID {ids[slot]} in kit {kit}; slot left empty.", this);
                         continue;
                     }
-                    if (slot >= FixedSlotCount) continue;
-                    state.Spells[slot] = spell;
+                    if (slot >= 3) continue;
+                    state.BaseSpells[slot] = spell;
                     cooldowns[slot] = spell.CooldownSeconds;
                 }
                 state.ServerCooldowns = new SpellCooldowns(cooldowns, tickDelta, ServerCooldownToleranceTicks);
                 state.LocalCooldowns = new SpellCooldowns(cooldowns, tickDelta, 0);
                 _kits[kit] = state;
             }
+            ResolveKits();
         }
 
         public override void OnStartServer()
         {
             base.OnStartServer();
+            ResolveKits();
             SetKit(_pendingInitialKit ?? Kit.Value, false);
             _pendingInitialKit = null;
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            // Resolve the complete initial SyncVar snapshot, including respawns/late joins.
+            ResolveKits();
         }
 
         public override void OnStopNetwork()
         {
             Kit.OnChange -= OnKitChanged;
+            if (_progression != null)
+            {
+                _progression.PicksChanged -= ResolveKits;
+                _progression.Level.OnChange -= OnProgressionChanged;
+                _progression.PowerLevel.OnChange -= OnProgressionChanged;
+            }
             _kits = null;
             _hasPendingKit = false;
             base.OnStopNetwork();
+        }
+
+        private void OnProgressionChanged(byte previous, byte next, bool asServer)
+        {
+            if (!asServer && IsServerStarted) return;
+            ResolveKits();
+        }
+
+        private void ResolveKits()
+        {
+            if (_kits == null) return;
+            var stats = _progression.Stats;
+            for (int kit = 0; kit < _kits.Length; kit++)
+            {
+                var state = _kits[kit];
+                if (state == null) continue;
+                for (int slot = 0; slot < FixedSlotCount; slot++)
+                {
+                    state.Spells[slot] = state.BaseSpells[slot];
+                    state.Modifiers[slot].Clear();
+                }
+                ushort picks = _progression.PicksOf(kit);
+                for (int pick = 0; pick < _rules.PickCount; pick++)
+                {
+                    if (!state.Definition.TryGetPickOption(pick, PickBook.DecodeOption(picks, pick), out var modifier))
+                        continue;
+                    if (modifier.GrantSpellId != 0)
+                    {
+                        if (state.Spells[2] == null && catalog.TryGet(modifier.GrantSpellId, out var granted))
+                            state.Spells[2] = granted;
+                    }
+                    else if (modifier.TargetSlot >= 0 && modifier.TargetSlot < 3)
+                        state.Modifiers[modifier.TargetSlot].Add(modifier);
+                }
+                if (_rules.HasUltimate(_progression.Level.Value) &&
+                    catalog.TryGet(state.Definition.UltimateSpellId, out var ultimate))
+                    state.Spells[3] = ultimate;
+                for (int slot = 0; slot < FixedSlotCount; slot++)
+                {
+                    state.Resolved[slot] = state.Spells[slot] != null
+                        ? SpellResolver.Resolve(state.Spells[slot], state.Modifiers[slot],
+                            stats.CooldownMultiplier, stats.ProjectileSpeedMultiplier) : default;
+                    float cooldown = state.Resolved[slot].CooldownSeconds;
+                    state.ServerCooldowns.SetCooldown(slot, cooldown);
+                    state.LocalCooldowns.SetCooldown(slot, cooldown);
+                }
+            }
         }
 
         private bool IsControlLocked => _status != null && _status.IsControlLocked;
@@ -142,7 +220,7 @@ namespace BuyucuArena.Player
             if (state.LocalHasCast[slot])
             {
                 float elapsed = (float)((now - state.LocalCastTicks[slot]) * TimeManager.TickDelta);
-                remaining = Mathf.Max(0f, state.Spells[slot].CooldownSeconds - elapsed);
+                remaining = Mathf.Max(0f, state.Resolved[slot].CooldownSeconds - elapsed);
             }
             if (state.LocalHasLock)
             {
@@ -158,6 +236,10 @@ namespace BuyucuArena.Player
             if (_hasPendingKit && (Kit.Value == _pendingKit ||
                 Time.realtimeSinceStartupAsDouble >= _pendingKitDeadline))
                 _hasPendingKit = false;
+            // Picks remain available while control-locked; discard presses while dead.
+            if (_input.ConsumePickPressed(out int option) && _combat != null && _combat.Health.Value > 0 &&
+                _progression != null && HasKit(Kit.Value) && _progression.PendingPicks(Kit.Value) > 0)
+                _progression.RequestPick((byte)option);
             bool canAct = _combat != null && _combat.Health.Value > 0 && !IsControlLocked &&
                           Cursor.lockState == CursorLockMode.Locked;
             bool changingKit = false;
@@ -181,7 +263,7 @@ namespace BuyucuArena.Player
                     continue;
                 uint now = TimeManager.LocalTick;
                 if (!state.LocalCooldowns.CanCast(slot, now)) continue;
-                var spell = state.Spells[slot];
+                var spell = state.Resolved[slot];
                 Vector3 aim = _aim.AimPoint;
                 if (!AimMath.IsFinite(aim)) continue;
                 Vector3 clamped = AimMath.ClampToRange(CastOrigin, aim, spell.Range);
@@ -236,7 +318,7 @@ namespace BuyucuArena.Player
             if (world == null || !world.IsServerStarted) return;
             uint now = TimeManager.LocalTick;
             if (!state.ServerCooldowns.CanCast(slot, now)) return;
-            var spell = state.Spells[slot];
+            var spell = state.Resolved[slot];
             Vector3 origin = CastOrigin;
             Vector3 clamped = AimMath.ClampToRange(origin, aimPoint, spell.Range);
             if (!AimMath.TryGetDirection(origin, clamped, out _)) return;

@@ -11,18 +11,27 @@ namespace BuyucuArena.Spells
         private readonly bool[] _hasCast;
         private uint _lockedUntilTick;
         private bool _hasLock;
+        private readonly float _tickDelta;
+        private readonly uint _toleranceTicks;
 
         public SpellCooldowns(float[] cooldownSeconds, float tickDelta, uint toleranceTicks)
         {
+            _tickDelta = tickDelta;
+            _toleranceTicks = toleranceTicks;
             _minimumGapTicks = new uint[cooldownSeconds.Length];
             _lastCastTicks = new uint[cooldownSeconds.Length];
             _hasCast = new bool[cooldownSeconds.Length];
 
             for (int slot = 0; slot < cooldownSeconds.Length; slot++)
-            {
-                uint cooldownTicks = (uint)Mathf.Max(0, TickMath.SecondsToTicks(cooldownSeconds[slot], tickDelta));
-                _minimumGapTicks[slot] = cooldownTicks > toleranceTicks ? cooldownTicks - toleranceTicks : 0u;
-            }
+                SetCooldown(slot, cooldownSeconds[slot]);
+        }
+
+        /// <summary>Changes the interval without resetting cast history or the shared lock.</summary>
+        public void SetCooldown(int slot, float seconds)
+        {
+            if (!IsValidSlot(slot)) return;
+            uint ticks = (uint)Mathf.Max(0, TickMath.SecondsToTicks(seconds, _tickDelta));
+            _minimumGapTicks[slot] = ticks > _toleranceTicks ? ticks - _toleranceTicks : 0u;
         }
 
         public bool CanCast(int slot, uint tick) =>

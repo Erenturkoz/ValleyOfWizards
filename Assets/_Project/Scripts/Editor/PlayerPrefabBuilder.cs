@@ -62,6 +62,7 @@ namespace BuyucuArena.Editor
             root.AddComponent<SpellLoadout>();
             var caster = root.AddComponent<PlayerCaster>();
             SetField(caster, "catalog", p => p.objectReferenceValue = AssetDatabase.LoadAssetAtPath<SpellCatalog>("Assets/_Project/Spells/SpellCatalog.asset"));
+            SetField(caster, "progressionSettings", p => p.objectReferenceValue = progressionSettings);
 
             SetField(networkObject, "_enablePrediction", p => p.boolValue = true);
             SetField(networkObject, "_graphicalObject", p => p.objectReferenceValue = graphics);

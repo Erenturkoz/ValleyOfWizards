@@ -85,6 +85,33 @@
                                          "processors":  "",
                                          "interactions":  "",
                                          "initialStateCheck":  false
+                                     },
+                                     {
+                                         "name": "Cast3",
+                                         "type": "Button",
+                                         "id": "73ac7a8e-fcac-41bf-9aff-58fd5fab6752",
+                                         "expectedControlType": "Button",
+                                         "processors": "",
+                                         "interactions": "",
+                                         "initialStateCheck": false
+                                     },
+                                     {
+                                         "name": "PickLeft",
+                                         "type": "Button",
+                                         "id": "2721e7bb-4c39-4cd2-9024-7436c5188ddf",
+                                         "expectedControlType": "Button",
+                                         "processors": "",
+                                         "interactions": "",
+                                         "initialStateCheck": false
+                                     },
+                                     {
+                                         "name": "PickRight",
+                                         "type": "Button",
+                                         "id": "e7202b3e-0014-4271-b06c-80567ab0cd91",
+                                         "expectedControlType": "Button",
+                                         "processors": "",
+                                         "interactions": "",
+                                         "initialStateCheck": false
                                      }
                                  ],
                      "bindings":  [
@@ -241,6 +268,39 @@
                                           "action":  "Kit2",
                                           "isComposite":  false,
                                           "isPartOfComposite":  false
+                                      },
+                                      {
+                                          "name": "",
+                                          "id": "ba7a46db-88b3-4b9e-bbf8-fe89aabca21b",
+                                          "path": "<Keyboard>/r",
+                                          "interactions": "",
+                                          "processors": "",
+                                          "groups": "",
+                                          "action": "Cast3",
+                                          "isComposite": false,
+                                          "isPartOfComposite": false
+                                      },
+                                      {
+                                          "name": "",
+                                          "id": "079da0fb-d41e-4c7c-ac1a-e9de0dd91085",
+                                          "path": "<Keyboard>/z",
+                                          "interactions": "",
+                                          "processors": "",
+                                          "groups": "",
+                                          "action": "PickLeft",
+                                          "isComposite": false,
+                                          "isPartOfComposite": false
+                                      },
+                                      {
+                                          "name": "",
+                                          "id": "391be0e6-8332-40c1-8127-38330f0ccd3a",
+                                          "path": "<Keyboard>/x",
+                                          "interactions": "",
+                                          "processors": "",
+                                          "groups": "",
+                                          "action": "PickRight",
+                                          "isComposite": false,
+                                          "isPartOfComposite": false
                                       }
                                   ]
                  }
