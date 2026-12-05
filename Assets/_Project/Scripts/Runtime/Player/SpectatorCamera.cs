@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BuyucuArena.Match;
 using FishNet.Object;
@@ -10,12 +11,14 @@ namespace BuyucuArena.Player
     /// <summary>
     /// Takes the scene camera when the local player cannot play: follows other players
     /// (click to cycle) while a match runs, or slowly orbits the arena otherwise.
-    /// Yields and restores the camera as soon as a live local player exists.
+    /// Never holds the camera while a live local player exists; hands the target back
+    /// to the local player's CameraTarget and never leaves it null.
     /// </summary>
     public sealed class SpectatorCamera : MonoBehaviour
     {
         private const float RefreshSeconds = 0.25f;
         private const string CameraTargetName = "CameraTarget";
+        private static readonly Comparison<NetworkObject> ByObjectId = (a, b) => a.ObjectId.CompareTo(b.ObjectId);
 
         [SerializeField] private Vector3 overviewCenter = new Vector3(0f, 1f, 0f);
         [SerializeField] private float overviewDistance = 32f;
@@ -37,7 +40,12 @@ namespace BuyucuArena.Player
         private bool _taken;
         private float _yaw;
         private float _nextRefresh;
+        private bool _blockedLastFrame;
+        private int _lastTargetId = -1;
+        private PlayerCombat _targetCombat;
+        private Transform _anchor;
         private readonly List<PlayerCombat> _candidates = new();
+        private readonly List<NetworkObject> _live = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -46,51 +54,60 @@ namespace BuyucuArena.Player
 
         private void OnDestroy()
         {
-            Release();
+            if (_taken)
+            {
+                RestoreFollowShape();
+                TryHandBack();
+            }
+            if (_pivot != null) Destroy(_pivot.gameObject);
             if (Instance == this) Instance = null;
         }
 
         private void LateUpdate()
         {
+            bool blocked = PlayerInputReader.AnyLocalBlock;
+            bool clickAllowed = !blocked && !_blockedLastFrame;
+            _blockedLastFrame = blocked;
+
             var director = MatchDirector.Instance;
             if (director == null || !director.IsClientStarted)
             {
-                Release();
+                SetTarget(null);
+                if (_taken) ReleaseStep();
                 return;
-            }
-
-            if (Time.unscaledTime >= _nextRefresh)
-            {
-                _nextRefresh = Time.unscaledTime + RefreshSeconds;
-                RefreshCandidates();
             }
 
             bool playing = director.Phase.Value == MatchPhase.Playing;
-            bool spectatingMatch = playing && director.LocalIsSpectator;
-            bool wantOverview = !playing && !HasLiveLocalPlayer();
+            LocalPlayerState(director, out bool hasLocal, out bool hasLive);
+            bool spectatingMatch = playing && director.LocalIsSpectator && !hasLive;
+            bool wantOverview = !playing && !hasLocal;
+
             if (!spectatingMatch && !wantOverview)
             {
-                Release();
+                SetTarget(null);
+                if (_taken) ReleaseStep();
                 return;
             }
 
-            if (!Acquire())
-                return;
+            if (!_taken)
+            {
+                if (!Acquire()) return;
+                RefreshCandidates();
+            }
+            else if (Time.unscaledTime >= _nextRefresh)
+                RefreshCandidates();
 
             if (spectatingMatch)
-                FollowTarget();
+                FollowTarget(clickAllowed);
             else
             {
-                Target = null;
-                Overview();
+                SetTarget(null);
+                Overview(true);
             }
         }
 
         private bool Acquire()
         {
-            if (_taken)
-                return _vcam != null;
-
             if (_vcam == null)
             {
                 _vcam = FindAnyObjectByType<CinemachineCamera>();
@@ -112,36 +129,42 @@ namespace BuyucuArena.Player
             return true;
         }
 
-        private void Release()
+        private void ReleaseStep()
         {
-            Target = null;
-            if (!_taken)
-                return;
-            _taken = false;
-
-            if (_vcam == null)
-                return;
-            if (_follow != null)
-            {
-                _follow.CameraDistance = _restoreDistance;
-                _follow.ShoulderOffset = _restoreShoulder;
-                _follow.VerticalArmLength = _restoreArm;
-            }
-
-            Transform back = LocalPlayerCameraTarget();
-            if (back == null && _restoreTarget != null && _restoreTarget != _pivot)
-                back = _restoreTarget;
-            if (back != null || _vcam.Target.TrackingTarget == _pivot)
-                _vcam.Target.TrackingTarget = back;
-            _restoreTarget = null;
+            RestoreFollowShape();
+            if (TryHandBack())
+                _taken = false;
         }
 
-        private void FollowTarget()
+        private bool TryHandBack()
         {
-            if (!IsValidTarget(Target))
-                Target = FirstValidTarget();
+            if (_vcam == null) return true;
 
-            if (Target != null && !AnyBlock() && Mouse.current != null)
+            Transform current = _vcam.Target.TrackingTarget;
+            if (current != null && current != _pivot)
+                return true;
+
+            Transform local = LocalCameraTarget(out bool hasLocal);
+            if (local != null)
+            {
+                _vcam.Target.TrackingTarget = local;
+                return true;
+            }
+
+            if (hasLocal)
+                return false;
+
+            if (_restoreTarget != null && _restoreTarget != _pivot)
+                _vcam.Target.TrackingTarget = _restoreTarget;
+            return true;
+        }
+
+        private void FollowTarget(bool clickAllowed)
+        {
+            if (!IsValidTarget())
+                SetTarget(NextLiveAfter(_lastTargetId));
+
+            if (Target != null && clickAllowed && Mouse.current != null)
             {
                 if (Mouse.current.leftButton.wasPressedThisFrame) Cycle(1);
                 else if (Mouse.current.rightButton.wasPressedThisFrame) Cycle(-1);
@@ -149,20 +172,19 @@ namespace BuyucuArena.Player
 
             if (Target == null)
             {
-                Overview();
+                Overview(false);
                 return;
             }
 
-            Transform anchor = FindDeep(Target.transform, CameraTargetName) ?? Target.transform;
-            if (_follow != null)
-                RestoreFollowShape();
-            if (_vcam.Target.TrackingTarget != anchor)
-                _vcam.Target.TrackingTarget = anchor;
+            RestoreFollowShape();
+            if (_vcam.Target.TrackingTarget != _anchor)
+                _vcam.Target.TrackingTarget = _anchor;
         }
 
-        private void Overview()
+        private void Overview(bool advance)
         {
-            _yaw += overviewDegreesPerSecond * Time.unscaledDeltaTime;
+            if (advance)
+                _yaw += overviewDegreesPerSecond * Time.unscaledDeltaTime;
             _pivot.SetPositionAndRotation(overviewCenter, Quaternion.Euler(overviewPitch, _yaw, 0f));
             if (_follow != null)
             {
@@ -177,6 +199,7 @@ namespace BuyucuArena.Player
 
         private void RestoreFollowShape()
         {
+            if (_follow == null) return;
             _follow.CameraDistance = _restoreDistance;
             _follow.ShoulderOffset = _restoreShoulder;
             _follow.VerticalArmLength = _restoreArm;
@@ -185,36 +208,39 @@ namespace BuyucuArena.Player
         private void Cycle(int direction)
         {
             RefreshCandidates();
-            var live = LiveTargets();
-            if (live.Count == 0) return;
-            int index = Target == null ? -1 : live.IndexOf(Target);
-            index = index < 0 ? (direction > 0 ? 0 : live.Count - 1)
-                : (index + direction + live.Count) % live.Count;
-            Target = live[index];
+            if (_live.Count == 0) return;
+            int index = Target == null ? -1 : _live.IndexOf(Target);
+            index = index < 0 ? (direction > 0 ? 0 : _live.Count - 1)
+                : (index + direction + _live.Count) % _live.Count;
+            SetTarget(_live[index]);
         }
 
-        private NetworkObject FirstValidTarget()
+        private void SetTarget(NetworkObject target)
         {
-            var live = LiveTargets();
-            return live.Count > 0 ? live[0] : null;
+            if (target == Target && (target == null || _anchor != null)) return;
+            Target = target;
+            if (target == null)
+            {
+                _targetCombat = null;
+                _anchor = null;
+                return;
+            }
+
+            _lastTargetId = target.ObjectId;
+            _targetCombat = target.GetComponent<PlayerCombat>();
+            _anchor = FindDeep(target.transform, CameraTargetName) ?? target.transform;
         }
 
-        private List<NetworkObject> LiveTargets()
+        private NetworkObject NextLiveAfter(int lastId)
         {
-            var result = new List<NetworkObject>(_candidates.Count);
-            foreach (var combat in _candidates)
-                if (IsLive(combat))
-                    result.Add(combat.NetworkObject);
-            result.Sort((a, b) => a.ObjectId.CompareTo(b.ObjectId));
-            return result;
+            if (_live.Count == 0) return null;
+            foreach (var candidate in _live)
+                if (candidate.ObjectId > lastId) return candidate;
+            return _live[0];
         }
 
-        private bool IsValidTarget(NetworkObject target)
-        {
-            if (target == null || !target.IsSpawned) return false;
-            var combat = target.GetComponent<PlayerCombat>();
-            return IsLive(combat);
-        }
+        private bool IsValidTarget() =>
+            Target != null && Target.IsSpawned && IsLive(_targetCombat);
 
         private static bool IsLive(PlayerCombat combat) =>
             combat != null && combat.IsSpawned && !combat.IsTrainingDummy && !combat.IsOwner &&
@@ -222,35 +248,59 @@ namespace BuyucuArena.Player
 
         private void RefreshCandidates()
         {
+            _nextRefresh = Time.unscaledTime + RefreshSeconds;
             _candidates.Clear();
             _candidates.AddRange(FindObjectsByType<PlayerCombat>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
+            _live.Clear();
+            foreach (var combat in _candidates)
+                if (IsLive(combat))
+                    _live.Add(combat.NetworkObject);
+            _live.Sort(ByObjectId);
         }
 
-        private bool HasLiveLocalPlayer()
+        private static void LocalPlayerState(MatchDirector director, out bool hasLocal, out bool hasLive)
         {
-            foreach (var combat in _candidates)
-                if (combat != null && combat.IsSpawned && combat.IsOwner && !combat.IsTrainingDummy)
-                    return true;
-            return false;
-        }
-
-        private Transform LocalPlayerCameraTarget()
-        {
-            foreach (var combat in _candidates)
+            hasLocal = false;
+            hasLive = false;
+            var connection = director.ClientManager != null ? director.ClientManager.Connection : null;
+            if (connection == null) return;
+            foreach (var obj in connection.Objects)
             {
-                if (combat == null || !combat.IsSpawned || !combat.IsOwner || combat.IsTrainingDummy) continue;
-                return FindDeep(combat.transform, CameraTargetName);
+                if (obj == null || !obj.IsSpawned) continue;
+                var combat = obj.GetComponent<PlayerCombat>();
+                if (combat == null || combat.IsTrainingDummy) continue;
+                hasLocal = true;
+                if (combat.Health.Value > 0 && combat.Stocks.Value > 0) hasLive = true;
+            }
+        }
+
+        private Transform LocalCameraTarget(out bool hasLocal)
+        {
+            hasLocal = false;
+            var director = MatchDirector.Instance;
+            var connection = director != null && director.ClientManager != null ? director.ClientManager.Connection : null;
+            if (connection == null) return null;
+            foreach (var obj in connection.Objects)
+            {
+                if (obj == null || !obj.IsSpawned) continue;
+                var combat = obj.GetComponent<PlayerCombat>();
+                if (combat == null || combat.IsTrainingDummy) continue;
+                hasLocal = true;
+                var anchor = FindDeep(obj.transform, CameraTargetName);
+                if (anchor != null) return anchor;
             }
             return null;
         }
 
         private static Transform FindDeep(Transform root, string name)
         {
-            foreach (var child in root.GetComponentsInChildren<Transform>(true))
-                if (child.name == name) return child;
+            if (root.name == name) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var found = FindDeep(root.GetChild(i), name);
+                if (found != null) return found;
+            }
             return null;
         }
-
-        private static bool AnyBlock() => PlayerInputReader.AnyLocalBlock;
     }
 }

@@ -1,5 +1,6 @@
 using BuyucuArena.Match;
 using BuyucuArena.Player;
+using FishNet.Object;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -14,6 +15,12 @@ namespace BuyucuArena.UI
         private VisualElement _root;
         private Label _caption;
         private VisualElement _health;
+        private NetworkObject _cachedTarget;
+        private PlayerProgression _progression;
+        private PlayerCombat _combat;
+        private string _shownName;
+        private int _shownLevel = -1;
+        private float _shownFraction = -1f;
 
         private void OnEnable()
         {
@@ -23,6 +30,7 @@ namespace BuyucuArena.UI
             _caption = root.Q<Label>("spectator-caption");
             _health = root.Q<VisualElement>("spectator-health");
             if (_caption != null) _caption.enableRichText = false;
+            _cachedTarget = null;
         }
 
         private void Update()
@@ -34,20 +42,38 @@ namespace BuyucuArena.UI
             if (target == null || !target.IsSpawned || director == null)
             {
                 _root.EnableInClassList("hidden", true);
+                _cachedTarget = null;
                 return;
             }
 
-            string name = director.TryGetEntry(target.OwnerId, out var entry) ? entry.Name : "?";
-            var progression = target.GetComponent<PlayerProgression>();
-            int level = progression != null ? progression.Level.Value : 1;
-            _caption.text = $"İzleniyor: {name} · Lv {level}";
+            if (target != _cachedTarget)
+            {
+                _cachedTarget = target;
+                _progression = target.GetComponent<PlayerProgression>();
+                _combat = target.GetComponent<PlayerCombat>();
+                _shownName = null;
+                _shownLevel = -1;
+                _shownFraction = -1f;
+            }
 
-            var combat = target.GetComponent<PlayerCombat>();
-            float fraction = combat != null && combat.MaxHealth.Value > 0
-                ? Mathf.Clamp01(combat.Health.Value / (float)combat.MaxHealth.Value) : 0f;
-            _health.style.width = Length.Percent(fraction * 100f);
-            _health.EnableInClassList("bar__fill--low", fraction <= LowHealthFraction);
-            _health.EnableInClassList("bar__fill--health", fraction > LowHealthFraction);
+            string name = director.TryGetEntry(target.OwnerId, out var entry) ? entry.Name : "?";
+            int level = _progression != null ? _progression.Level.Value : 1;
+            if (name != _shownName || level != _shownLevel)
+            {
+                _shownName = name;
+                _shownLevel = level;
+                _caption.text = $"İzleniyor: {name} · Lv {level}";
+            }
+
+            float fraction = _combat != null && _combat.MaxHealth.Value > 0
+                ? Mathf.Clamp01(_combat.Health.Value / (float)_combat.MaxHealth.Value) : 0f;
+            if (!Mathf.Approximately(fraction, _shownFraction))
+            {
+                _shownFraction = fraction;
+                _health.style.width = Length.Percent(fraction * 100f);
+                _health.EnableInClassList("bar__fill--low", fraction <= LowHealthFraction);
+                _health.EnableInClassList("bar__fill--health", fraction > LowHealthFraction);
+            }
             _root.EnableInClassList("hidden", false);
         }
     }
