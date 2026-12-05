@@ -1,0 +1,96 @@
+using System.Reflection;
+using BuyucuArena.Player;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace BuyucuArena.Tests
+{
+    public sealed class PlayerInputReaderTests
+    {
+        private readonly object _menu = new();
+        private readonly object _settings = new();
+        private GameObject _player;
+        private PlayerInputReader _reader;
+
+        [SetUp]
+        public void SetUp()
+        {
+            // Keep inactive: exercise the public input buffer contract without devices or an action asset.
+            _player = new GameObject("InputReaderTest");
+            _player.SetActive(false);
+            _reader = _player.AddComponent<PlayerInputReader>();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            PlayerInputReader.SetBlocked(_menu, false);
+            PlayerInputReader.SetBlocked(_settings, false);
+            Object.DestroyImmediate(_player);
+        }
+
+        [Test]
+        public void OverlappingOwners_RequireBothReleases_AndRepeatedBlockIsIdempotent()
+        {
+            PlayerInputReader.SetBlocked(_menu, true);
+            PlayerInputReader.SetBlocked(_menu, true);
+            PlayerInputReader.SetBlocked(_settings, true);
+            PlayerInputReader.SetBlocked(_menu, false);
+            Assert.That(PlayerInputReader.AnyLocalBlock, Is.True);
+            Assert.That(_reader.Move, Is.EqualTo(Vector2.zero));
+            Assert.That(_reader.Look, Is.EqualTo(Vector2.zero));
+            PlayerInputReader.SetBlocked(_settings, false);
+            Assert.That(PlayerInputReader.AnyLocalBlock, Is.False);
+        }
+
+        [Test]
+        public void BlockedPresses_AreDiscardedByEveryConsumer_AndDoNotReplayOnRelease()
+        {
+            PlayerInputReader.SetBlocked(_menu, true);
+            QueueEveryPress();
+            AssertNoPress();
+            PlayerInputReader.SetBlocked(_menu, false);
+            AssertNoPress();
+            QueueEveryPress();
+            AssertEveryPress();
+            AssertNoPress();
+        }
+
+        [Test]
+        public void BlockOpenedAndClosedBetweenReads_DiscardsPreviouslyQueuedPresses()
+        {
+            QueueEveryPress();
+            PlayerInputReader.SetBlocked(_menu, true);
+            PlayerInputReader.SetBlocked(_menu, false);
+            AssertNoPress();
+            QueueEveryPress();
+            AssertEveryPress();
+        }
+
+        private void QueueEveryPress()
+        {
+            // Invoke the action callbacks without taking ownership of global InputSystem devices.
+            foreach (string callback in new[] { "QueueDodge", "QueueCast0", "QueueCast1", "QueueCast2", "QueueCast3", "QueuePickRight" })
+                typeof(PlayerInputReader).GetMethod(callback, BindingFlags.NonPublic | BindingFlags.Instance)
+                    .Invoke(_reader, new object[] { null });
+        }
+
+        private void AssertNoPress()
+        {
+            Assert.That(_reader.ConsumeDodgePressed(), Is.False);
+            for (int slot = 0; slot < 4; slot++)
+                Assert.That(_reader.ConsumeCastPressed(slot), Is.False);
+            Assert.That(_reader.ConsumePickPressed(out int option), Is.False);
+            Assert.That(option, Is.EqualTo(-1));
+        }
+
+        private void AssertEveryPress()
+        {
+            Assert.That(_reader.ConsumeDodgePressed(), Is.True);
+            for (int slot = 0; slot < 4; slot++)
+                Assert.That(_reader.ConsumeCastPressed(slot), Is.True);
+            Assert.That(_reader.ConsumePickPressed(out int option), Is.True);
+            Assert.That(option, Is.EqualTo(1));
+        }
+    }
+}

@@ -34,7 +34,9 @@ namespace BuyucuArena.Player
         private readonly Collider[] _reactionHits = new Collider[32];
         private readonly PlayerCombat[] _reactionVictims = new PlayerCombat[32];
 
-        internal bool CanReceiveServerHit => IsServerStarted && _health != null &&
+        internal bool ServerMatchLive => _spawner != null && _spawner.ServerMatchLive;
+
+        internal bool CanReceiveServerHit => IsServerStarted && ServerMatchLive && _health != null &&
             !_health.IsDead && !_health.IsInvulnerable(TimeManager.LocalTick);
 
         /// <summary>Called by the server spawner before Spawn, so initial SyncVars are ready for observers.</summary>
@@ -126,7 +128,12 @@ namespace BuyucuArena.Player
             Health.Value = _health.Current;
             if (result != DamageResult.Ignored && hit.AttackerClientId >= 0 && _spawner != null)
             {
-                if (!IsTrainingDummy) _spawner.ServerRecordDamage(victimId, hit.AttackerClientId);
+                if (!IsTrainingDummy)
+                {
+                    _spawner.ServerRecordDamage(victimId, hit.AttackerClientId);
+                    if (damageDealt > 0)
+                        _spawner.ServerRecordDamageDealt(hit.AttackerClientId, damageDealt);
+                }
                 // A lethal hit on a player awards damage XP after the kill, so the bounty uses the killer's pre-hit level.
                 if (GrantsHitXp && (result != DamageResult.Killed || _dummy != null))
                     _spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);

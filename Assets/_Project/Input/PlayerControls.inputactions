@@ -60,33 +60,6 @@
                                          "initialStateCheck":  false
                                      },
                                      {
-                                         "name":  "Kit0",
-                                         "type":  "Button",
-                                         "id":  "43a757da-3268-4fc3-af50-dae921f36e38",
-                                         "expectedControlType":  "Button",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
-                                         "name":  "Kit1",
-                                         "type":  "Button",
-                                         "id":  "5f9cb488-a93b-427b-8317-c7081bad69c4",
-                                         "expectedControlType":  "Button",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
-                                         "name":  "Kit2",
-                                         "type":  "Button",
-                                         "id":  "6795bed4-dda0-4677-8449-86e42d4305d3",
-                                         "expectedControlType":  "Button",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
                                          "name": "Cast3",
                                          "type": "Button",
                                          "id": "73ac7a8e-fcac-41bf-9aff-58fd5fab6752",
@@ -233,39 +206,6 @@
                                           "processors":  "",
                                           "groups":  "",
                                           "action":  "Cast2",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "5c242a3b-af33-4d59-80f5-4deb54b0df2f",
-                                          "path":  "\u003cKeyboard\u003e/1",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Kit0",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "46dfb665-6339-4674-b9bd-2834ecdfc9e7",
-                                          "path":  "\u003cKeyboard\u003e/2",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Kit1",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "5b076b06-1f7b-4120-8e3c-36e6c79c1e1d",
-                                          "path":  "\u003cKeyboard\u003e/3",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Kit2",
                                           "isComposite":  false,
                                           "isPartOfComposite":  false
                                       },

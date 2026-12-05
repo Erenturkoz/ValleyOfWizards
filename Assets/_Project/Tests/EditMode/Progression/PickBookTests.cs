@@ -50,7 +50,7 @@ namespace BuyucuArena.Tests.Progression
             Assert.That(PickBook.DecodeOption(bits, 3), Is.EqualTo(-1));
         }
 
-        [Test] public void SwitchingKits_PreservesOrderAndNeverExceedsUnlockedCount()
+        [Test] public void IndependentKitBooks_PreserveOrderAndNeverExceedUnlockedCount()
         {
             var book = new PickBook(3, 6);
             for (int i = 0; i < 6; i++)

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,6 +12,38 @@ namespace BuyucuArena.Player
     /// </summary>
     public sealed class PlayerInputReader : MonoBehaviour
     {
+        // Static so UI can block input before a local player exists (and across respawns).
+        private sealed class OwnerComparer : IEqualityComparer<object>
+        {
+            public new bool Equals(object x, object y) => ReferenceEquals(x, y);
+            public int GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
+        }
+
+        private static readonly HashSet<object> BlockOwners = new(new OwnerComparer());
+        private static uint _blockVersion;
+        private uint _observedBlockVersion;
+
+        public static bool AnyLocalBlock => BlockOwners.Count > 0;
+
+        /// <summary>Each UI owner must release its own block when it closes or is disabled.</summary>
+        public static void SetBlocked(object owner, bool blocked)
+        {
+            if (ReferenceEquals(owner, null)) throw new ArgumentNullException(nameof(owner));
+            if (blocked)
+            {
+                // Invalidate buffered presses even if the UI opens and closes between input ticks.
+                if (BlockOwners.Add(owner)) _blockVersion++;
+            }
+            else BlockOwners.Remove(owner);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetBlocks()
+        {
+            BlockOwners.Clear();
+            _blockVersion++;
+        }
+
         [SerializeField] private InputActionAsset actions;
 
         private InputActionAsset _actionInstance;
@@ -24,14 +59,10 @@ namespace BuyucuArena.Player
         private InputAction _pickLeft;
         private InputAction _pickRight;
         private int _pickQueued = -1;
-        private InputAction _kit0;
-        private InputAction _kit1;
-        private InputAction _kit2;
-        private int _kitQueued = -1;
         private readonly bool[] _castQueued = new bool[4];
 
-        public Vector2 Move => _move.ReadValue<Vector2>();
-        public Vector2 Look => _look.ReadValue<Vector2>();
+        public Vector2 Move => AnyLocalBlock ? Vector2.zero : _move.ReadValue<Vector2>();
+        public Vector2 Look => AnyLocalBlock ? Vector2.zero : _look.ReadValue<Vector2>();
 
         /// <summary>Yaw of the rendering camera, or of this object when there is none.</summary>
         public float CameraYaw
@@ -56,9 +87,6 @@ namespace BuyucuArena.Player
             _cast3 = _map.FindAction("Cast3", throwIfNotFound: true);
             _pickLeft = _map.FindAction("PickLeft", throwIfNotFound: true);
             _pickRight = _map.FindAction("PickRight", throwIfNotFound: true);
-            _kit0 = _map.FindAction("Kit0", throwIfNotFound: true);
-            _kit1 = _map.FindAction("Kit1", throwIfNotFound: true);
-            _kit2 = _map.FindAction("Kit2", throwIfNotFound: true);
         }
 
         private void OnDestroy()
@@ -76,9 +104,6 @@ namespace BuyucuArena.Player
             _cast3.performed += QueueCast3;
             _pickLeft.performed += QueuePickLeft;
             _pickRight.performed += QueuePickRight;
-            _kit0.performed += QueueKit0;
-            _kit1.performed += QueueKit1;
-            _kit2.performed += QueueKit2;
             _map.Enable();
         }
 
@@ -92,18 +117,30 @@ namespace BuyucuArena.Player
             _cast3.performed -= QueueCast3;
             _pickLeft.performed -= QueuePickLeft;
             _pickRight.performed -= QueuePickRight;
-            _kit0.performed -= QueueKit0;
-            _kit1.performed -= QueueKit1;
-            _kit2.performed -= QueueKit2;
+            ClearQueuedPresses();
+        }
+
+        private void ClearQueuedPresses()
+        {
             _castQueued[0] = _castQueued[1] = _castQueued[2] = _castQueued[3] = false;
-            _kitQueued = -1;
             _dodgeQueued = false;
             _pickQueued = -1;
+        }
+
+        private bool CanReadPress()
+        {
+            if (_observedBlockVersion != _blockVersion)
+            {
+                ClearQueuedPresses();
+                _observedBlockVersion = _blockVersion;
+            }
+            return !AnyLocalBlock;
         }
 
         /// <summary>Returns true once per dodge press, so a press between ticks is never lost or repeated.</summary>
         public bool ConsumeDodgePressed()
         {
+            if (!CanReadPress()) return false;
             bool pressed = _dodgeQueued;
             _dodgeQueued = false;
             return pressed;
@@ -111,6 +148,7 @@ namespace BuyucuArena.Player
 
         public bool ConsumeCastPressed(int slot)
         {
+            if (!CanReadPress()) return false;
             if (slot < 0 || slot >= _castQueued.Length)
                 return false;
             bool pressed = _castQueued[slot];
@@ -120,31 +158,24 @@ namespace BuyucuArena.Player
 
         public bool ConsumePickPressed(out int option)
         {
+            if (!CanReadPress())
+            {
+                option = -1;
+                return false;
+            }
             option = _pickQueued;
             _pickQueued = -1;
             return option >= 0;
         }
 
-        private void QueuePickLeft(InputAction.CallbackContext _) => _pickQueued = 0;
-        private void QueuePickRight(InputAction.CallbackContext _) => _pickQueued = 1;
-        private void QueueCast3(InputAction.CallbackContext _) => _castQueued[3] = true;
-        private void QueueCast0(InputAction.CallbackContext _) => _castQueued[0] = true;
-        private void QueueCast1(InputAction.CallbackContext _) => _castQueued[1] = true;
-        private void QueueCast2(InputAction.CallbackContext _) => _castQueued[2] = true;
+        private void QueuePickLeft(InputAction.CallbackContext _) { if (CanReadPress()) _pickQueued = 0; }
+        private void QueuePickRight(InputAction.CallbackContext _) { if (CanReadPress()) _pickQueued = 1; }
+        private void QueueCast3(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[3] = true; }
+        private void QueueCast0(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[0] = true; }
+        private void QueueCast1(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[1] = true; }
+        private void QueueCast2(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[2] = true; }
 
-        /// <summary>Consumes the most recent kit press, including presses discarded while locked.</summary>
-        public bool ConsumeKitPressed(out int kit)
-        {
-            kit = _kitQueued;
-            _kitQueued = -1;
-            return kit >= 0;
-        }
-
-        private void QueueKit0(InputAction.CallbackContext _) => _kitQueued = 0;
-        private void QueueKit1(InputAction.CallbackContext _) => _kitQueued = 1;
-        private void QueueKit2(InputAction.CallbackContext _) => _kitQueued = 2;
-
-        private void QueueDodge(InputAction.CallbackContext _) => _dodgeQueued = true;
+        private void QueueDodge(InputAction.CallbackContext _) { if (CanReadPress()) _dodgeQueued = true; }
     }
 }
 
