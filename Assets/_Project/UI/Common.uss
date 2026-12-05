@@ -1,0 +1,399 @@
+/*
+ * Büyücü Arena — shared visual language (Common.uss)
+ * ------------------------------------------------------------------
+ * Loaded for every panel through BuyucuTheme.tss (PanelSettings.asset), so every
+ * UXML screen can use these classes without referencing this file. Screen-specific
+ * .uss files may add LAYOUT (sizes, positions, flex) but must not invent new colours:
+ * use the variables below or the classes listed here.
+ *
+ * Look: dark, slightly violet translucent stone panels with a thin warm rim; chunky
+ * rounded corners (matches the chunky low-poly KayKit art); parchment-white text with a
+ * dark outline/shadow so it stays readable over a bright, busy arena. Arcane violet is
+ * the action colour because red/blue/yellow belong to the classes.
+ * Text uses the default theme font (covers ç ğ ı İ ö ş ü). Sizes assume a 1920x1080
+ * reference resolution (PanelSettings scales).
+ *
+ * Containers
+ *   .overlay          Full-screen dimmed layer that blocks clicks behind it; centres its child.
+ *   .panel            Dark translucent panel with rounded rim and padding. Use for any box.
+ *   .panel--solid     Less transparent variant (for panels over a busy 3D view, e.g. HUD cards).
+ *   .row              Horizontal flex row, children centred vertically.
+ *   .spacer           flex-grow: 1 filler inside a .row.
+ *   .hidden           display: none (prefer this over disabling a UIDocument; disabling a
+ *                     UIDocument rebuilds its tree and drops elements added from code).
+ *
+ * Text
+ *   .title            Big gold-white heading (screen titles, "Büyücü Arena", winner line).
+ *   .subtitle         Section heading inside a panel ("Oyuncular", "Ayarlar").
+ *   .label            Normal body text (also the default look of plain Labels in a panel).
+ *   .label-muted      Secondary text (hints, "Bekliyor", "ayrıldı", column headers).
+ *   .label-big        Huge centred number/word (3-2-1 countdown, respawn seconds).
+ *   .text-good        Positive state text (e.g. "Hazır").
+ *   .text-bad         Negative state text (errors: "Bağlanılamadı", "Elendin").
+ *
+ * Buttons (put on ui:Button; also works on a plain VisualElement+Label)
+ *   .button           Standard button: dark stone, light rim, hover brightens, press sinks.
+ *   .button--primary  Main action of a screen (Başlat, Lobi kur, Hazırım): arcane violet.
+ *   .button--danger   Leaving/ending actions (Çık, Ayrıl, Maçı bitir): muted red rim.
+ *   .button--disabled Looks inactive. Calling SetEnabled(false) gets the same look via :disabled;
+ *                     add this class only when the element must stay clickable for a tooltip.
+ *   .button--selected Toggle-button "on" state (e.g. the picked class / Hak / Süre option).
+ *
+ * Class colours (from ClassPalette.UssClassOf; 0 Ateş, 1 Buz, 2 Fırtına)
+ *   .class-fire / .class-frost / .class-storm / .class-none
+ *                     Tint border and text with the class colour. On a .bar__fill they
+ *                     tint the fill; on a .button they make a class-coloured choice button.
+ *
+ * Bars (a .bar containing one .bar__fill; set fill width in code as a percentage)
+ *   .bar              Track: dark, rounded, thin light rim.
+ *   .bar__fill        Fill (default: arcane violet).
+ *   .bar__fill--health  Green health fill.  .bar__fill--low  Red low-health fill.
+ *   .bar__fill--xp      Gold XP fill.       .bar__fill--cooldown  Translucent white cooldown sweep.
+ *
+ * Lists / tables
+ *   .list-row         One row of a list/table (lobby players, results).
+ *   .list-row--highlight  Emphasised row (local player, winner).
+ *
+ * Settings panel (SettingsPanel.uxml / SettingsPanel.cs)
+ *   .settings         The settings box (width), .settings__field rows, .settings__value number.
+ */
+
+:root {
+    --ba-text: #F4EFE6;
+    --ba-text-muted: #ADA6BD;
+    --ba-text-title: #FFE9B8;
+    --ba-outline: rgba(10, 6, 18, 0.9);
+
+    --ba-panel: rgba(20, 16, 34, 0.84);
+    --ba-panel-solid: rgba(20, 16, 34, 0.94);
+    --ba-panel-rim: rgba(255, 233, 184, 0.22);
+    --ba-overlay: rgba(6, 4, 12, 0.62);
+
+    --ba-button: rgba(48, 40, 72, 0.95);
+    --ba-button-hover: rgba(70, 60, 104, 0.98);
+    --ba-button-press: rgba(34, 28, 52, 1);
+    --ba-button-rim: rgba(255, 255, 255, 0.18);
+
+    --ba-primary: #7B5CD6;
+    --ba-primary-hover: #9277E6;
+    --ba-primary-press: #6247B8;
+    --ba-primary-rim: #C3B2FF;
+
+    --ba-danger: #B8433A;
+    --ba-good: #6FD383;
+    --ba-bad: #FF6B5B;
+
+    --ba-fire: #E5533D;
+    --ba-frost: #4FA3E8;
+    --ba-storm: #F2C94C;
+    --ba-none: #8A8F98;
+
+    --ba-bar-track: rgba(8, 6, 14, 0.8);
+    --ba-health: #5FCB6B;
+    --ba-xp: #F2B84C;
+
+    color: var(--ba-text);
+    font-size: 22px;
+}
+
+/* ---------- Containers ---------- */
+
+.overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--ba-overlay);
+    align-items: center;
+    justify-content: center;
+}
+
+.panel {
+    background-color: var(--ba-panel);
+    border-width: 2px;
+    border-color: var(--ba-panel-rim);
+    border-radius: 16px;
+    padding: 24px 28px;
+    color: var(--ba-text);
+}
+
+.panel--solid {
+    background-color: var(--ba-panel-solid);
+}
+
+.row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.spacer {
+    flex-grow: 1;
+}
+
+.hidden {
+    display: none;
+}
+
+/* ---------- Text ---------- */
+
+.title {
+    font-size: 56px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--ba-text-title);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--ba-outline);
+    text-shadow: 0 3px 6px rgba(0, 0, 0, 0.6);
+    margin-bottom: 16px;
+}
+
+.subtitle {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--ba-text-title);
+    margin-bottom: 10px;
+}
+
+.label {
+    font-size: 22px;
+    color: var(--ba-text);
+    -unity-text-outline-width: 0.5px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
+.label-muted {
+    font-size: 20px;
+    color: var(--ba-text-muted);
+}
+
+.label-big {
+    font-size: 160px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--ba-text-title);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: var(--ba-outline);
+    text-shadow: 0 6px 12px rgba(0, 0, 0, 0.7);
+}
+
+.text-good {
+    color: var(--ba-good);
+}
+
+.text-bad {
+    color: var(--ba-bad);
+}
+
+/* ---------- Buttons ---------- */
+
+.button {
+    min-height: 52px;
+    min-width: 180px;
+    margin: 6px 0;
+    padding: 8px 24px;
+    background-color: var(--ba-button);
+    border-width: 2px;
+    border-color: var(--ba-button-rim);
+    border-radius: 12px;
+    color: var(--ba-text);
+    font-size: 24px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    transition-property: background-color, border-color, translate, scale;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-out;
+}
+
+.button:hover {
+    background-color: var(--ba-button-hover);
+    border-color: var(--ba-panel-rim);
+    scale: 1.03 1.03;
+}
+
+.button:focus {
+    border-color: var(--ba-text-title);
+}
+
+.button:active,
+.button:hover:active {
+    background-color: var(--ba-button-press);
+    translate: 0 2px;
+    scale: 1 1;
+}
+
+.button--primary {
+    background-color: var(--ba-primary);
+    border-color: var(--ba-primary-rim);
+    color: #FFFFFF;
+}
+
+.button--primary:hover {
+    background-color: var(--ba-primary-hover);
+    border-color: #FFFFFF;
+}
+
+.button--primary:active,
+.button--primary:hover:active {
+    background-color: var(--ba-primary-press);
+}
+
+.button--danger {
+    border-color: var(--ba-danger);
+}
+
+.button--danger:hover {
+    background-color: var(--ba-danger);
+    border-color: var(--ba-bad);
+}
+
+.button--selected {
+    background-color: var(--ba-button-hover);
+    border-color: var(--ba-text-title);
+    border-width: 3px;
+}
+
+.button:disabled,
+.button--disabled,
+.button--disabled:hover,
+.button--disabled:active {
+    background-color: rgba(40, 36, 52, 0.7);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: rgba(244, 239, 230, 0.35);
+    scale: 1 1;
+    translate: 0 0;
+}
+
+/* ---------- Class colours ---------- */
+
+.class-fire {
+    border-color: var(--ba-fire);
+    color: var(--ba-fire);
+}
+
+.class-frost {
+    border-color: var(--ba-frost);
+    color: var(--ba-frost);
+}
+
+.class-storm {
+    border-color: var(--ba-storm);
+    color: var(--ba-storm);
+}
+
+.class-none {
+    border-color: var(--ba-none);
+    color: var(--ba-none);
+}
+
+.bar__fill.class-fire { background-color: var(--ba-fire); }
+.bar__fill.class-frost { background-color: var(--ba-frost); }
+.bar__fill.class-storm { background-color: var(--ba-storm); }
+.bar__fill.class-none { background-color: var(--ba-none); }
+
+.button.class-fire:hover,
+.button.class-frost:hover,
+.button.class-storm:hover {
+    color: #FFFFFF;
+}
+
+.button--selected.class-fire { background-color: rgba(229, 83, 61, 0.35); }
+.button--selected.class-frost { background-color: rgba(79, 163, 232, 0.35); }
+.button--selected.class-storm { background-color: rgba(242, 201, 76, 0.30); }
+
+/* ---------- Bars ---------- */
+
+.bar {
+    height: 22px;
+    background-color: var(--ba-bar-track);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    overflow: hidden;
+    flex-direction: row;
+}
+
+.bar__fill {
+    height: 100%;
+    width: 100%;
+    background-color: var(--ba-primary);
+    border-radius: 6px;
+    transition-property: width;
+    transition-duration: 0.12s;
+}
+
+.bar__fill--health { background-color: var(--ba-health); }
+.bar__fill--low { background-color: var(--ba-bad); }
+.bar__fill--xp { background-color: var(--ba-xp); }
+.bar__fill--cooldown { background-color: rgba(255, 255, 255, 0.28); }
+
+/* ---------- Lists ---------- */
+
+.list-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 12px;
+    margin: 2px 0;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.list-row--highlight {
+    background-color: rgba(255, 233, 184, 0.14);
+    border-width: 2px;
+    border-color: var(--ba-text-title);
+}
+
+/* ---------- Settings panel ---------- */
+
+.settings {
+    width: 640px;
+}
+
+.settings__field {
+    margin: 10px 0;
+}
+
+.settings__field .unity-base-field__label,
+.settings__field > .unity-label {
+    min-width: 280px;
+    font-size: 22px;
+    color: var(--ba-text);
+}
+
+.settings__value {
+    min-width: 72px;
+    -unity-text-align: middle-right;
+    color: var(--ba-text-title);
+    -unity-font-style: bold;
+}
+
+.settings .unity-slider {
+    flex-grow: 1;
+}
+
+.settings .unity-base-slider__tracker {
+    background-color: var(--ba-bar-track);
+    border-color: rgba(255, 255, 255, 0.16);
+    border-radius: 4px;
+}
+
+.settings .unity-base-slider__dragger {
+    background-color: var(--ba-primary);
+    border-color: var(--ba-primary-rim);
+    border-radius: 8px;
+}
+
+.settings .unity-toggle__checkmark {
+    width: 28px;
+    height: 28px;
+    background-color: var(--ba-bar-track);
+    border-color: var(--ba-panel-rim);
+    border-radius: 6px;
+}
+
+.settings__close {
+    margin-top: 20px;
+    align-self: center;
+}

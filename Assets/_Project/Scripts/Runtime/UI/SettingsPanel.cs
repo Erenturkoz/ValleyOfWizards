@@ -1,0 +1,203 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BuyucuArena.UI
+{
+    /// <summary>
+    /// The shared settings overlay (main menu and ESC menu). Not a UIDocument: <see cref="Attach"/>
+    /// adds (or binds) the overlay inside a screen's existing visual tree and returns the controller.
+    /// Changes are written to <see cref="GameSettings"/> immediately; prefs are saved on close.
+    /// The controller's GameObject lives as long as the host stays in a panel.
+    /// </summary>
+    public sealed class SettingsPanel : MonoBehaviour
+    {
+        public const string RootName = "settings-panel";
+        public const string SensitivityName = "settings-sensitivity";
+        public const string SensitivityValueName = "settings-sensitivity-value";
+        public const string InvertYName = "settings-invert-y";
+        public const string FullscreenName = "settings-fullscreen";
+        public const string CloseName = "settings-close";
+
+        public event Action Closed;
+
+        public bool IsOpen => _root != null && _root.style.display != DisplayStyle.None;
+
+        private VisualElement _host;
+        private VisualElement _root;
+        private Slider _sensitivity;
+        private Label _sensitivityValue;
+        private Toggle _invertY;
+        private Toggle _fullscreen;
+        private Button _close;
+        private bool _ownsRoot;
+
+        /// <summary>
+        /// Attaches the settings overlay to <paramref name="host"/> (typically a UIDocument's
+        /// rootVisualElement). Reuses an element named "settings-panel" if the host already has one.
+        /// The panel starts hidden.
+        /// </summary>
+        public static SettingsPanel Attach(VisualElement host)
+        {
+            if (host == null) throw new ArgumentNullException(nameof(host));
+
+            var root = host.Q<VisualElement>(RootName);
+            bool owns = root == null;
+            if (owns)
+            {
+                root = BuildTree();
+                host.Add(root);
+            }
+
+            var go = new GameObject("SettingsPanel");
+            var panel = go.AddComponent<SettingsPanel>();
+            panel.Bind(host, root, owns);
+            return panel;
+        }
+
+        public void Show()
+        {
+            if (_root == null) return;
+            Refresh();
+            _root.RemoveFromClassList("hidden");
+            _root.style.display = DisplayStyle.Flex;
+            _root.BringToFront();
+            _close?.Focus();
+        }
+
+        public void Hide()
+        {
+            if (_root == null) return;
+            bool wasOpen = IsOpen;
+            _root.style.display = DisplayStyle.None;
+            if (!wasOpen) return;
+            GameSettings.Save();
+            Closed?.Invoke();
+        }
+
+        private void Bind(VisualElement host, VisualElement root, bool ownsRoot)
+        {
+            _host = host;
+            _root = root;
+            _ownsRoot = ownsRoot;
+            _root.style.display = DisplayStyle.None;
+            _root.pickingMode = PickingMode.Position;
+
+            _sensitivity = root.Q<Slider>(SensitivityName);
+            _sensitivityValue = root.Q<Label>(SensitivityValueName);
+            _invertY = root.Q<Toggle>(InvertYName);
+            _fullscreen = root.Q<Toggle>(FullscreenName);
+            _close = root.Q<Button>(CloseName);
+
+            if (_sensitivity != null)
+            {
+                _sensitivity.lowValue = GameSettings.MinSensitivity;
+                _sensitivity.highValue = GameSettings.MaxSensitivity;
+                _sensitivity.RegisterValueChangedCallback(OnSensitivityChanged);
+            }
+            _invertY?.RegisterValueChangedCallback(OnInvertYChanged);
+            _fullscreen?.RegisterValueChangedCallback(OnFullscreenChanged);
+            if (_close != null) _close.clicked += Hide;
+
+            _host.RegisterCallback<DetachFromPanelEvent>(OnHostDetached);
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            float sensitivity = GameSettings.MouseSensitivity;
+            _sensitivity?.SetValueWithoutNotify(sensitivity);
+            UpdateSensitivityText(sensitivity);
+            _invertY?.SetValueWithoutNotify(GameSettings.InvertY);
+            _fullscreen?.SetValueWithoutNotify(GameSettings.Fullscreen);
+        }
+
+        private void OnSensitivityChanged(ChangeEvent<float> evt)
+        {
+            GameSettings.MouseSensitivity = evt.newValue;
+            UpdateSensitivityText(GameSettings.MouseSensitivity);
+        }
+
+        private void OnInvertYChanged(ChangeEvent<bool> evt) => GameSettings.InvertY = evt.newValue;
+
+        private void OnFullscreenChanged(ChangeEvent<bool> evt)
+        {
+            GameSettings.Fullscreen = evt.newValue;
+            GameSettings.ApplyDisplay();
+        }
+
+        private void UpdateSensitivityText(float value)
+        {
+            // Turkish decimal comma: 1,25
+            if (_sensitivityValue != null)
+                _sensitivityValue.text = value.ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ',');
+        }
+
+        private void OnHostDetached(DetachFromPanelEvent evt)
+        {
+            if (evt.target != _host) return;
+            if (this != null) Destroy(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            if (_sensitivity != null) _sensitivity.UnregisterValueChangedCallback(OnSensitivityChanged);
+            _invertY?.UnregisterValueChangedCallback(OnInvertYChanged);
+            _fullscreen?.UnregisterValueChangedCallback(OnFullscreenChanged);
+            if (_close != null) _close.clicked -= Hide;
+            _host?.UnregisterCallback<DetachFromPanelEvent>(OnHostDetached);
+            if (_ownsRoot) _root?.RemoveFromHierarchy();
+            else if (_root != null) _root.style.display = DisplayStyle.None;
+            _root = null;
+            Closed = null;
+        }
+
+        /// <summary>Same tree as SettingsPanel.uxml, built from code so no asset loading is needed.</summary>
+        private static VisualElement BuildTree()
+        {
+            var root = new VisualElement { name = RootName };
+            root.AddToClassList("overlay");
+
+            var box = new VisualElement { name = "settings-box" };
+            box.AddToClassList("panel");
+            box.AddToClassList("settings");
+            root.Add(box);
+
+            var title = new Label("Ayarlar");
+            title.AddToClassList("title");
+            box.Add(title);
+
+            var sensitivityRow = new VisualElement();
+            sensitivityRow.AddToClassList("row");
+            sensitivityRow.AddToClassList("settings__field");
+            var slider = new Slider("Fare hassasiyeti", GameSettings.MinSensitivity, GameSettings.MaxSensitivity)
+            {
+                name = SensitivityName,
+                value = GameSettings.DefaultSensitivity
+            };
+            slider.style.flexGrow = 1;
+            sensitivityRow.Add(slider);
+            var value = new Label("1,00") { name = SensitivityValueName };
+            value.AddToClassList("settings__value");
+            sensitivityRow.Add(value);
+            box.Add(sensitivityRow);
+
+            var invertY = new Toggle("Y eksenini ters çevir") { name = InvertYName };
+            invertY.AddToClassList("settings__field");
+            box.Add(invertY);
+
+            var fullscreen = new Toggle("Tam ekran") { name = FullscreenName, value = true };
+            fullscreen.AddToClassList("settings__field");
+            box.Add(fullscreen);
+
+            var close = new Button { name = CloseName, text = "Kapat" };
+            close.AddToClassList("button");
+            close.AddToClassList("button--primary");
+            close.AddToClassList("settings__close");
+            box.Add(close);
+
+            return root;
+        }
+    }
+}

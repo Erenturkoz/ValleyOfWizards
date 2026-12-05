@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <!--
+        Settings overlay. SettingsPanel.Attach(host) binds to an element named "settings-panel"
+        if the host already contains one (e.g. a screen that instances this file with
+        <ui:Template src="SettingsPanel.uxml"/> + <ui:Instance template=...>), otherwise it builds
+        the same tree from code. Keep names and classes in sync with SettingsPanel.cs.
+        Styles come from Common.uss (loaded by the theme).
+    -->
+    <ui:VisualElement name="settings-panel" class="overlay hidden">
+        <ui:VisualElement name="settings-box" class="panel settings">
+            <ui:Label text="Ayarlar" class="title" />
+            <ui:VisualElement class="row settings__field">
+                <ui:Slider name="settings-sensitivity" label="Fare hassasiyeti" low-value="0.25" high-value="3" value="1" style="flex-grow: 1;" />
+                <ui:Label name="settings-sensitivity-value" text="1,00" class="settings__value" />
+            </ui:VisualElement>
+            <ui:Toggle name="settings-invert-y" label="Y eksenini ters çevir" class="settings__field" />
+            <ui:Toggle name="settings-fullscreen" label="Tam ekran" value="true" class="settings__field" />
+            <ui:Button name="settings-close" text="Kapat" class="button button--primary settings__close" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
