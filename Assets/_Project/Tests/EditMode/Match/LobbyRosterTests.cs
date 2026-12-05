@@ -7,6 +7,38 @@ namespace BuyucuArena.Tests.Match
     public class LobbyRosterTests
     {
         [Test]
+        public void SanitizeName_DropsUnicodeFormatCharacters()
+        {
+            Assert.That(LobbyRoster.SanitizeName("E\u200Br\u202Een\uFEFF", 0), Is.EqualTo("Eren"));
+            Assert.That(LobbyRoster.SanitizeName("\u200B\u202E\uFEFF", 0), Is.EqualTo("Oyuncu 1"));
+            Assert.That(LobbyRoster.SanitizeName("E\U000E0001ren", 0), Is.EqualTo("Eren"));
+        }
+
+        [Test]
+        public void SanitizeName_LimitDoesNotSplitSurrogatePair()
+        {
+            string prefix = new string('a', 15);
+            Assert.That(LobbyRoster.SanitizeName(prefix + "\U0001F600", 0), Is.EqualTo(prefix));
+            string fits = new string('a', 14) + "\U0001F600";
+            Assert.That(LobbyRoster.SanitizeName(fits + "extra", 0), Is.EqualTo(fits));
+        }
+
+        [Test]
+        public void ClearInMatch_ResetsParticipantsAndPreservesKitAndName()
+        {
+            var roster = new LobbyRoster();
+            roster.TryJoin(1);
+            roster.SetKit(1, 2);
+            roster.SetName(1, "Eren");
+            roster.MarkAllInMatch();
+            roster.TryJoin(2);
+            roster.ClearInMatch();
+            Assert.That(roster.Members.All(member => !member.InMatch), Is.True);
+            Assert.That(roster.Members[0].Kit, Is.EqualTo(2));
+            Assert.That(roster.Members[0].Name, Is.EqualTo("Eren"));
+        }
+
+        [Test]
         public void Join_NinthPlayer_Rejected()
         {
             var roster = new LobbyRoster();

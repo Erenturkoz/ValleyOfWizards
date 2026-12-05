@@ -32,6 +32,7 @@ namespace BuyucuArena.Feedback
         private ZoneWorld _world;
         private bool _dirty;
         private bool _wasLive;
+        private bool _awaitingClear;
         private int _generation;
 
         private void Awake() => _pool = new EffectPool(transform);
@@ -56,6 +57,14 @@ namespace BuyucuArena.Feedback
             }
 
             bool live = _world != null && _world.IsClientStarted;
+            if (_awaitingClear)
+            {
+                // Reliable RPCs may precede the SyncList clear in the same server tick.
+                // Do not recreate the old zones while that delta is still in flight.
+                if (live && _world.Zones.Count != 0) return;
+                _awaitingClear = false;
+                _dirty = true;
+            }
             if (live != _wasLive)
             {
                 _wasLive = live;
@@ -76,6 +85,7 @@ namespace BuyucuArena.Feedback
         {
             _world = world;
             _world.Zones.OnChange += HandleZonesChanged;
+            _world.ClientCleared += HandleClear;
             _dirty = true; // Pick up entries that already exist (late join, host).
         }
 
@@ -83,12 +93,23 @@ namespace BuyucuArena.Feedback
         {
             // Unsubscribing works even if the Unity object was destroyed.
             if (_world is not null)
+            {
                 _world.Zones.OnChange -= HandleZonesChanged;
+                _world.ClientCleared -= HandleClear;
+            }
             _world = null;
+            _awaitingClear = false;
+        }
+
+        private void HandleClear()
+        {
+            ClearAll();
+            _awaitingClear = true;
         }
 
         private void HandleZonesChanged(SyncListOperation op, int index, ZoneSnapshot oldItem, ZoneSnapshot newItem, bool asServer)
         {
+            if (op == SyncListOperation.Clear) _awaitingClear = false;
             // Indices differ between server and client callbacks on a host; reconciling the
             // whole (small) list by Id next frame is simpler and always correct.
             _dirty = true;

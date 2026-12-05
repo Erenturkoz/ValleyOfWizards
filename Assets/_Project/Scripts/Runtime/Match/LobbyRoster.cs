@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using System.Globalization;
 
 namespace BuyucuArena.Match
 {
@@ -48,13 +49,19 @@ namespace BuyucuArena.Match
         {
             var clean = new StringBuilder();
             if (raw != null)
-                foreach (char character in raw)
-                    if (!char.IsControl(character))
-                        clean.Append(character);
+                for (int i = 0; i < raw.Length; i++)
+                {
+                    var category = CharUnicodeInfo.GetUnicodeCategory(raw, i);
+                    int width = char.IsHighSurrogate(raw[i]) && i + 1 < raw.Length &&
+                        char.IsLowSurrogate(raw[i + 1]) ? 2 : 1;
+                    if (category != UnicodeCategory.Control && category != UnicodeCategory.Format)
+                        clean.Append(raw, i, width);
+                    i += width - 1;
+                }
 
             string name = clean.ToString().Trim();
             if (name.Length > 16)
-                name = name.Substring(0, 16).TrimEnd();
+                name = name.Substring(0, char.IsHighSurrogate(name[15]) ? 15 : 16).TrimEnd();
             return name.Length == 0 ? $"Oyuncu {(long)clientId + 1}" : name;
         }
 
@@ -88,6 +95,12 @@ namespace BuyucuArena.Match
         {
             foreach (var member in _members)
                 member.Ready = false;
+        }
+
+        public void ClearInMatch()
+        {
+            foreach (var member in _members)
+                member.InMatch = false;
         }
 
         public void MarkAllInMatch()

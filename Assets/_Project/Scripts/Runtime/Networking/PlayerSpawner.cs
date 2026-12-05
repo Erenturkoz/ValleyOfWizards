@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using BuyucuArena.Match;
 using BuyucuArena.Combat;
 using BuyucuArena.Common;
 using BuyucuArena.Elements;
@@ -14,6 +16,19 @@ using UnityEngine;
 
 namespace BuyucuArena.Networking
 {
+    public readonly struct DeathReport
+    {
+        public readonly int KillerClientId;
+        public readonly int VictimClientId;
+        public readonly bool Eliminated;
+        public DeathReport(int killerClientId, int victimClientId, bool eliminated)
+        {
+            KillerClientId = killerClientId;
+            VictimClientId = victimClientId;
+            Eliminated = eliminated;
+        }
+    }
+
     /// <summary>Server-owned roster and player lifetimes, including delayed respawns.</summary>
     public sealed class PlayerSpawner : MonoBehaviour
     {
@@ -44,8 +59,6 @@ namespace BuyucuArena.Networking
         private void OnEnable()
         {
             if (_networkManager == null) return;
-            _networkManager.SceneManager.OnClientLoadedStartScenes += OnClientLoadedStartScenes;
-            _networkManager.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
             _networkManager.ServerManager.OnServerConnectionState += OnServerConnectionState;
             _networkManager.TimeManager.OnTick += OnServerTick;
         }
@@ -54,8 +67,6 @@ namespace BuyucuArena.Networking
         {
             if (_networkManager != null)
             {
-                _networkManager.SceneManager.OnClientLoadedStartScenes -= OnClientLoadedStartScenes;
-                _networkManager.ServerManager.OnRemoteConnectionState -= OnRemoteConnectionState;
                 _networkManager.ServerManager.OnServerConnectionState -= OnServerConnectionState;
                 _networkManager.TimeManager.OnTick -= OnServerTick;
             }
@@ -98,7 +109,7 @@ namespace BuyucuArena.Networking
 
         private void OnServerTick()
         {
-            if (ServerRunning) _progression.AddPassive((float)_networkManager.TimeManager.TickDelta);
+            if (ServerMatchLive) _progression.AddPassive((float)_networkManager.TimeManager.TickDelta);
         }
 
         private void OnProgressionChanged()
@@ -117,13 +128,13 @@ namespace BuyucuArena.Networking
 
         public void ServerAwardDamageXp(int attacker, int damageDealt)
         {
-            if (ServerRunning && attacker >= 0 && damageDealt > 0)
+            if (ServerMatchLive && attacker >= 0 && damageDealt > 0)
                 _progression.AddXp(attacker, damageDealt * _progressionRules.Xp.PerDamage);
         }
 
         public void ServerAwardReactionXp(int attacker)
         {
-            if (ServerRunning && attacker >= 0)
+            if (ServerMatchLive && attacker >= 0)
                 _progression.AddXp(attacker, _progressionRules.Xp.Reaction);
         }
 
@@ -134,45 +145,81 @@ namespace BuyucuArena.Networking
 
         public void ServerAwardKillXp(int attacker, int victimLevel)
         {
-            if (ServerRunning && attacker >= 0 && _progression.Contains(attacker))
+            if (ServerMatchLive && attacker >= 0 && _progression.Contains(attacker))
                 _progression.AddXp(attacker, _progressionRules.KillXp(_progression.LevelOf(attacker), victimLevel));
         }
 
-        private void OnRemoteConnectionState(NetworkConnection connection, RemoteConnectionStateArgs args)
+        public bool ServerMatchLive => ServerRunning && MatchDirector.Instance != null &&
+            MatchDirector.Instance.Phase.Value == MatchPhase.Playing;
+        public int ServerPlayersWithStocks => _roster.PlayersWithStocks;
+        public int ServerParticipantCount => _roster.ParticipantCount;
+        public event Action<DeathReport> ServerDeath;
+
+        public void ServerStartMatch(IReadOnlyList<LobbyMember> members, MatchConfig config)
         {
-            if (args.ConnectionState != RemoteConnectionState.Stopped)
-                return;
+            if (!ServerMatchLive) return;
+            ServerResetToLobby();
+            _roster = new MatchRoster(config.Stocks);
+            foreach (var member in members)
+            {
+                if (!_networkManager.ServerManager.Clients.TryGetValue(member.ClientId, out var connection) ||
+                    !connection.IsActive) continue;
+                _roster.Join(member.ClientId);
+                _progression.Join(member.ClientId);
+                _kits[connection] = member.Kit;
+                SpawnPlayer(connection);
+            }
+        }
+
+        public void ServerResetToLobby()
+        {
+            if (!ServerRunning) return;
+            ServerCancelRespawns();
+            var players = new List<PlayerCombat>(_players.Values);
+            _players.Clear();
+            foreach (var player in players)
+                if (player != null && player.IsSpawned)
+                    _networkManager.ServerManager.Despawn(player.NetworkObject);
+            ResetMatch();
+        }
+
+        public void ServerCancelRespawns()
+        {
+            StopAllCoroutines();
+            _respawns.Clear();
+        }
+
+        public void ServerForfeit(NetworkConnection connection)
+        {
+            if (!ServerRunning) return;
             if (_respawns.TryGetValue(connection, out var pending))
             {
                 StopCoroutine(pending);
                 _respawns.Remove(connection);
             }
-            _players.Remove(connection);
+            if (_players.TryGetValue(connection, out var player))
+            {
+                _players.Remove(connection);
+                if (player != null && player.IsSpawned)
+                    _networkManager.ServerManager.Despawn(player.NetworkObject);
+            }
             _kits.Remove(connection);
             _assists.ClearVictim(connection.ClientId);
-            _roster.Leave(connection.ClientId);
-            _progression.Leave(connection.ClientId);
+            _roster.Forfeit(connection.ClientId);
+            // Retain final level for results; eliminated entries receive no more XP.
+            _progression.SetEliminated(connection.ClientId);
         }
 
-        private void OnClientLoadedStartScenes(NetworkConnection connection, bool asServer)
+        public void ServerSnapshot(List<PlayerTally> into) => _roster.Snapshot(into);
+
+        public void ServerRecordDamageDealt(int attackerClientId, int amount)
         {
-            if (!asServer || !connection.IsActive)
-                return;
-            _roster.Join(connection.ClientId);
-            _progression.Join(connection.ClientId);
-            if (_roster.IsEliminated(connection.ClientId))
-            {
-                _progression.SetEliminated(connection.ClientId);
-                _kits.Remove(connection);
-                matchEvents.RpcLocalDied(connection, 0f, true, 0);
-                return;
-            }
-            SpawnPlayer(connection);
+            if (ServerMatchLive) _roster.RecordDamage(attackerClientId, amount);
         }
 
         private void SpawnPlayer(NetworkConnection connection)
         {
-            if (!_networkManager.ServerManager.Started || !connection.IsActive ||
+            if (!ServerMatchLive || !connection.IsActive ||
                 _players.ContainsKey(connection) || _respawns.ContainsKey(connection) ||
                 _roster.StocksOf(connection.ClientId) <= 0)
                 return;
@@ -213,7 +260,7 @@ namespace BuyucuArena.Networking
 
         public void ServerHandleDeath(PlayerCombat victim, HitInfo hit)
         {
-            if (_networkManager == null || !_networkManager.ServerManager.Started || victim == null)
+            if (!ServerMatchLive || victim == null)
                 return;
             NetworkConnection connection = victim.Owner;
             if (connection == null || !_players.TryGetValue(connection, out var current) || current != victim)
@@ -242,23 +289,20 @@ namespace BuyucuArena.Networking
                 _progression.SetEliminated(connection.ClientId);
                 _kits.Remove(connection);
             }
-            else
-                _kits[connection] = victim.GetComponent<PlayerCaster>().Kit.Value;
+            // The selected lobby kit is retained across every life of this match.
             int remainingStocks = _roster.StocksOf(connection.ClientId);
             victim.Stocks.Value = remainingStocks;
             float delay = Mathf.Max(0f, combatSettings.RespawnSeconds);
             _networkManager.ServerManager.Despawn(victim.NetworkObject);
-            if (!connection.IsActive)
-            {
-                _kits.Remove(connection);
-                return;
-            }
             // Schedule the next life before notification code can fail.
-            if (!eliminated)
+            if (!eliminated && connection.IsActive)
                 _respawns.Add(connection, StartCoroutine(RespawnAfter(connection, delay)));
             // The despawned player's final SyncVar writes may never reach the owner.
-            if (matchEvents != null && matchEvents.IsServerStarted)
+            if (connection.IsActive && matchEvents != null && matchEvents.IsServerStarted)
                 matchEvents.RpcLocalDied(connection, eliminated ? 0f : delay, eliminated, remainingStocks);
+            ServerDeath?.Invoke(new DeathReport(
+                hit.AttackerClientId < 0 || hit.AttackerClientId == connection.ClientId ? -1 : hit.AttackerClientId,
+                connection.ClientId, eliminated));
         }
 
         private IEnumerator RespawnAfter(NetworkConnection connection, float delay)

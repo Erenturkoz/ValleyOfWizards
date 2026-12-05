@@ -101,7 +101,11 @@ namespace BuyucuArena.Networking
         private IEnumerator StopHost()
         {
             _stoppingHost = true;
-            BeforeHostStops?.Invoke();
+            var subscribers = BeforeHostStops;
+            if (subscribers != null)
+                foreach (Action subscriber in subscribers.GetInvocationList())
+                    try { subscriber(); }
+                    catch (Exception exception) { Debug.LogException(exception); }
             yield return new WaitForSecondsRealtime(0.25f);
             _manager.ClientManager.StopConnection();
             _manager.ServerManager.StopConnection(sendDisconnectMessage: true);

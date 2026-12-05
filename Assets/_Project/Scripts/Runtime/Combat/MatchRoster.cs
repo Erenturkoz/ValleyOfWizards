@@ -7,6 +7,7 @@ namespace BuyucuArena.Combat
     public sealed class MatchRoster
     {
         private readonly int _stocksPerPlayer;
+        private readonly List<int> _joinOrder = new();
         private readonly Dictionary<int, StockCounter> _stocks = new();
         private readonly Dictionary<int, int> _kills = new();
         private readonly Dictionary<int, int> _assists = new();
@@ -36,6 +37,7 @@ namespace BuyucuArena.Combat
             if (_stocks.ContainsKey(clientId))
                 return;
             _stocks.Add(clientId, new StockCounter(_stocksPerPlayer));
+            _joinOrder.Add(clientId);
             _kills.Add(clientId, 0);
             _assists.Add(clientId, 0);
             _damage.Add(clientId, 0);
@@ -49,6 +51,7 @@ namespace BuyucuArena.Combat
             if (IsEliminated(clientId))
                 return;
             _stocks.Remove(clientId);
+            _joinOrder.Remove(clientId);
             _kills.Remove(clientId);
             _assists.Remove(clientId);
             _damage.Remove(clientId);
@@ -94,13 +97,12 @@ namespace BuyucuArena.Combat
         public void Snapshot(List<PlayerTally> into)
         {
             into.Clear();
-            foreach (var entry in _stocks)
+            foreach (int id in _joinOrder)
             {
-                int id = entry.Key;
                 into.Add(new PlayerTally
                 {
                     ClientId = id,
-                    Stocks = entry.Value.Remaining,
+                    Stocks = _stocks[id].Remaining,
                     Kills = _kills[id],
                     Assists = _assists[id],
                     Deaths = _deaths[id],

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BuyucuArena.Combat;
 using BuyucuArena.Common;
 using BuyucuArena.Elements;
+using BuyucuArena.Match;
 using BuyucuArena.Player;
 using FishNet.Object;
 using UnityEngine;
@@ -116,6 +117,18 @@ namespace BuyucuArena.Spells
             _impacts.Clear();
         }
 
+        [Server]
+        public void ServerClearAll()
+        {
+            _projectiles.Clear();
+            _areas.Clear();
+            _areaVictims.Clear();
+            RpcClearAll();
+        }
+
+        [ObserversRpc]
+        private void RpcClearAll() => ClearVisuals();
+
         public void PlayLocalCast(PlayerCaster caster, ResolvedSpell spell, Vector3 origin, Vector3 aimPoint, byte castSequence)
         {
             if (!IsClientStarted || catalog == null || !catalog.TryGet(spell.SpellId, out var definition)) return;
@@ -141,6 +154,7 @@ namespace BuyucuArena.Spells
         [Server]
         public void ServerCast(PlayerCaster caster, ResolvedSpell spell, Vector3 origin, Vector3 aimPoint, byte castSequence)
         {
+            if (MatchDirector.Instance == null || MatchDirector.Instance.Phase.Value != MatchPhase.Playing) return;
             if (!AimMath.TryGetDirection(origin, aimPoint, out var forward)) return;
             int attacker = caster.Owner.ClientId;
             ulong volleyId = unchecked(++_nextVolleyId);
@@ -194,7 +208,8 @@ namespace BuyucuArena.Spells
 
         private void OnServerTick()
         {
-            if (!IsServerStarted) return;
+            if (!IsServerStarted || MatchDirector.Instance == null ||
+                MatchDirector.Instance.Phase.Value != MatchPhase.Playing) return;
             float delta = (float)TimeManager.TickDelta;
             for (int i = _projectiles.Count - 1; i >= 0; i--)
             {

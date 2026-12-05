@@ -3,6 +3,7 @@ using System.Reflection;
 using BuyucuArena.Combat;
 using BuyucuArena.Elements;
 using BuyucuArena.Networking;
+using BuyucuArena.Match;
 using BuyucuArena.Spells;
 using BuyucuArena.Training;
 using FishNet.Object;
@@ -44,6 +45,8 @@ namespace BuyucuArena.Editor
             CreateThirdPersonCamera();
             var systems = CreateArenaSystems(playerPrefab.GetComponent<NetworkObject>(), spawnPoints);
             ConfigureDummies(systems, dummyPrefab.GetComponent<NetworkObject>(), dummyAnchors);
+            systems.AddComponent<NetworkObject>();
+            systems.AddComponent<MatchDirector>();
             BuyucuArena.Editor.HudSetup.ConfigureScene();
             FeedbackAssetBuilder.ConfigureScene();
 

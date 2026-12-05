@@ -9,6 +9,27 @@ namespace BuyucuArena.Tests.Combat
     public class MatchRosterTests
     {
         [Test]
+        public void Snapshot_PreservesJoinOrderAfterLeaveAndRejoin()
+        {
+            var roster = new MatchRoster(3);
+            roster.Join(9);
+            roster.Join(2);
+            roster.Join(7);
+            roster.Leave(2);
+            roster.Join(5);
+            roster.Join(2);
+            roster.Join(9);
+            var snapshot = new List<PlayerTally>();
+            roster.Snapshot(snapshot);
+            Assert.That(snapshot.Select(player => player.ClientId), Is.EqualTo(new[] { 9, 7, 5, 2 }));
+            var winners = new List<int>();
+            var ranked = new List<PlayerTally>();
+            MatchRules.DecideWinners(snapshot, winners);
+            MatchRules.Rank(snapshot, winners, ranked);
+            Assert.That(ranked.Select(player => player.ClientId), Is.EqualTo(new[] { 9, 7, 5, 2 }));
+        }
+
+        [Test]
         public void Forfeit_CountsAsElimination()
         {
             var roster = new MatchRoster(1);

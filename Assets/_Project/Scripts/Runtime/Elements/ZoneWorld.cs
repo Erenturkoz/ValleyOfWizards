@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BuyucuArena.Combat;
+using BuyucuArena.Match;
 using BuyucuArena.Networking;
 using BuyucuArena.Player;
 using BuyucuArena.Spells;
@@ -26,6 +27,7 @@ namespace BuyucuArena.Elements
         [SerializeField] private PlayerSpawner spawner;
         public static ZoneWorld Instance { get; private set; }
         public readonly SyncList<ZoneSnapshot> Zones = new();
+        public event Action ClientCleared;
 
         private ZoneSet _zones;
         private readonly List<ZonePulse> _pulses = new(32);
@@ -81,6 +83,21 @@ namespace BuyucuArena.Elements
         }
 
         [Server]
+        public void ServerClearAll()
+        {
+            _zones = new ZoneSet(catalog.ZoneRules);
+            _pulses.Clear();
+            _expired.Clear();
+            Array.Clear(_overlaps, 0, _overlaps.Length);
+            Array.Clear(_victims, 0, _victims.Length);
+            Zones.Clear();
+            RpcClearAll();
+        }
+
+        [ObserversRpc]
+        private void RpcClearAll() => ClientCleared?.Invoke();
+
+        [Server]
         public void ServerAdd(byte kind, Vector3 center, int owner)
         {
             if (_zones == null) return;
@@ -129,7 +146,8 @@ namespace BuyucuArena.Elements
 
         private void OnServerPreTick()
         {
-            if (!IsServerStarted || _zones == null) return;
+            if (!IsServerStarted || _zones == null || MatchDirector.Instance == null ||
+                MatchDirector.Instance.Phase.Value != MatchPhase.Playing) return;
             _pulses.Clear();
             _expired.Clear();
             _zones.Tick(TimeManager.LocalTick, _pulses, _expired);
