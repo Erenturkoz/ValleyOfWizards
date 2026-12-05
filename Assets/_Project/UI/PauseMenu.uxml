@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <!--
+        ESC menu. Names are looked up by PauseMenu.cs; keep them in sync.
+        The settings overlay is attached to this document's root by SettingsPanel.Attach.
+    -->
+    <Style src="Hud.uss" />
+    <ui:VisualElement name="pause-overlay" class="overlay hidden">
+        <ui:VisualElement name="pause-box" class="panel pause__panel">
+            <ui:Button name="pause-resume" text="Devam" class="button button--primary" />
+            <ui:Button name="pause-settings" text="Ayarlar" class="button" />
+            <ui:Button name="pause-end" text="Maçı bitir" class="button button--danger hidden" />
+            <ui:Button name="pause-leave" text="Ayrıl" class="button button--danger" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

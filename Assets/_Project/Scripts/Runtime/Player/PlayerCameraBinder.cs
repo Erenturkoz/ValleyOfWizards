@@ -1,13 +1,14 @@
+using BuyucuArena.UI;
 using FishNet.Object;
 using Unity.Cinemachine;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace BuyucuArena.Player
 {
     /// <summary>
     /// Points the scene's third-person camera at the local player and turns it with the mouse.
-    /// Esc frees the cursor (to click menus); Esc again recaptures it.
+    /// The cursor is captured unless a UI (pause menu, lobby, results) blocks player input;
+    /// sensitivity and Y inversion come from <see cref="GameSettings"/>.
     /// </summary>
     [RequireComponent(typeof(PlayerInputReader))]
     public sealed class PlayerCameraBinder : NetworkBehaviour
@@ -21,6 +22,8 @@ namespace BuyucuArena.Player
         private float _yaw;
         private float _pitch;
         private bool _active;
+        private float _sensitivity = 1f;
+        private float _ySign = 1f;
 
         private void Awake() => _input = GetComponent<PlayerInputReader>();
 
@@ -40,7 +43,9 @@ namespace BuyucuArena.Player
             vcam.Target.TrackingTarget = cameraTarget;
             _yaw = transform.eulerAngles.y;
             _active = true;
-            SetCursorCaptured(true);
+            ReadSettings();
+            GameSettings.Changed += ReadSettings;
+            SetCursorCaptured(!PlayerInputReader.AnyLocalBlock);
         }
 
         public override void OnStopClient()
@@ -49,7 +54,14 @@ namespace BuyucuArena.Player
             if (!_active)
                 return;
             _active = false;
+            GameSettings.Changed -= ReadSettings;
             SetCursorCaptured(false);
+        }
+
+        private void ReadSettings()
+        {
+            _sensitivity = GameSettings.MouseSensitivity;
+            _ySign = GameSettings.InvertY ? -1f : 1f;
         }
 
         private void LateUpdate()
@@ -57,14 +69,16 @@ namespace BuyucuArena.Player
             if (!_active)
                 return;
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                SetCursorCaptured(Cursor.lockState != CursorLockMode.Locked);
+            bool wantCaptured = !PlayerInputReader.AnyLocalBlock;
+            if (wantCaptured != (Cursor.lockState == CursorLockMode.Locked))
+                SetCursorCaptured(wantCaptured);
 
-            if (Cursor.lockState == CursorLockMode.Locked)
+            if (wantCaptured)
             {
                 Vector2 look = _input.Look;
-                _yaw += look.x * degreesPerPixel;
-                _pitch = Mathf.Clamp(_pitch - look.y * degreesPerPixel, minPitch, maxPitch);
+                float scale = degreesPerPixel * _sensitivity;
+                _yaw += look.x * scale;
+                _pitch = Mathf.Clamp(_pitch - look.y * scale * _ySign, minPitch, maxPitch);
             }
 
             cameraTarget.rotation = Quaternion.Euler(_pitch, _yaw, 0f);

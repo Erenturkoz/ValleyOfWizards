@@ -1,0 +1,81 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <!--
+        Match HUD (layout A). Names are looked up by HudScreen.cs and KillFeedView.cs; keep them in sync.
+        Colours come from Common.uss; Hud.uss only adds layout.
+    -->
+    <Style src="Hud.uss" />
+    <ui:VisualElement name="hud-root" class="hud hidden" picking-mode="Ignore">
+
+        <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
+            <ui:Label name="hud-timer" text="0:00" class="hud-timer" picking-mode="Ignore" />
+            <ui:Label name="hud-remaining" text="" class="label hud-remaining" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="hud-killfeed" class="hud-killfeed" picking-mode="Ignore" />
+
+        <ui:VisualElement name="hud-center" class="hud-center" picking-mode="Ignore">
+            <ui:Label name="hud-reaction" text="" class="hud-announce hidden" picking-mode="Ignore" />
+            <ui:Label name="hud-milestone" text="" class="hud-announce hidden" picking-mode="Ignore" />
+            <ui:Label name="hud-death" text="" class="hud-death hidden" picking-mode="Ignore" />
+            <ui:Label name="hud-death-sub" text="" class="label hud-death-sub hidden" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="hud-picks" class="panel panel--solid hud-picks hidden" picking-mode="Ignore">
+            <ui:Label name="hud-pick-header" text="" class="subtitle hud-pick-header" picking-mode="Ignore" />
+            <ui:Label name="hud-pick-left" text="" class="label hud-pick-card" picking-mode="Ignore" />
+            <ui:Label name="hud-pick-right" text="" class="label hud-pick-card" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="hud-bottom" class="hud-bottom" picking-mode="Ignore">
+            <ui:VisualElement name="hud-statuses" class="row hud-statuses" picking-mode="Ignore" />
+
+            <ui:VisualElement name="hud-player" class="hud-player" picking-mode="Ignore">
+                <ui:VisualElement class="row hud-info" picking-mode="Ignore">
+                    <ui:Label name="hud-level" text="Lv 1" class="label hud-level" picking-mode="Ignore" />
+                    <ui:Label name="hud-class" text="" class="label hud-class" picking-mode="Ignore" />
+                    <ui:VisualElement name="hud-hearts" class="row hud-hearts" picking-mode="Ignore" />
+                    <ui:Label name="hud-protected" text="Korumalı" class="label hud-protected hidden" picking-mode="Ignore" />
+                    <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                    <ui:Label name="hud-health-text" text="" class="label hud-health-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="hud-health-bar" class="bar hud-health-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-health-fill" class="bar__fill bar__fill--health" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="hud-xp-bar" class="bar hud-xp-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-xp-fill" class="bar__fill bar__fill--xp" picking-mode="Ignore" />
+                    <ui:Label name="hud-xp-text" text="" class="hud-xp-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="hud-slots" class="row hud-slots" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-slot-0" class="panel panel--solid hud-slot" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-slot-0-cd" class="bar__fill--cooldown hud-slot__cooldown" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-0-key" text="Sol" class="label-muted hud-slot__key" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-0-name" text="" class="label hud-slot__name" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-0-time" text="" class="hud-slot__time" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="hud-slot-1" class="panel panel--solid hud-slot" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-slot-1-cd" class="bar__fill--cooldown hud-slot__cooldown" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-1-key" text="Sağ" class="label-muted hud-slot__key" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-1-name" text="" class="label hud-slot__name" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-1-time" text="" class="hud-slot__time" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="hud-slot-2" class="panel panel--solid hud-slot" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-slot-2-cd" class="bar__fill--cooldown hud-slot__cooldown" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-2-key" text="Q" class="label-muted hud-slot__key" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-2-name" text="" class="label hud-slot__name" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-2-time" text="" class="hud-slot__time" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="hud-slot-3" class="panel panel--solid hud-slot" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-slot-3-cd" class="bar__fill--cooldown hud-slot__cooldown" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-3-key" text="R" class="label-muted hud-slot__key" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-3-name" text="" class="label hud-slot__name" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-3-time" text="" class="hud-slot__time" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,267 @@
+/* Layout only. Colours and typography come from Common.uss. */
+
+.hud {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ---------- Top centre: timer ---------- */
+
+.hud-top {
+    position: absolute;
+    top: 14px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+
+.hud-timer {
+    font-size: 44px;
+    -unity-font-style: bold;
+    color: var(--ba-text-title);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
+.hud-remaining {
+    margin-top: -4px;
+}
+
+/* ---------- Top right: kill feed ---------- */
+
+.hud-killfeed {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    align-items: flex-end;
+}
+
+.killfeed__row {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 12px;
+    margin-bottom: 4px;
+    border-radius: 8px;
+    background-color: var(--ba-panel);
+}
+
+.killfeed__part {
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 0.5px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
+.killfeed__arrow {
+    margin: 0 10px;
+    color: var(--ba-text);
+}
+
+.killfeed__tail {
+    margin-left: 10px;
+    color: var(--ba-bad);
+}
+
+/* ---------- Centre messages ---------- */
+
+.hud-center {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 22%;
+    align-items: center;
+}
+
+.hud-announce {
+    font-size: 40px;
+    -unity-font-style: bold;
+    color: var(--ba-text-title);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--ba-outline);
+    margin-bottom: 8px;
+}
+
+.hud-death {
+    font-size: 54px;
+    -unity-font-style: bold;
+    color: var(--ba-bad);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--ba-outline);
+    margin-top: 120px;
+}
+
+.hud-death-sub {
+    margin-top: 6px;
+}
+
+/* ---------- Right middle: pick cards ---------- */
+
+.hud-picks {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    translate: 0 -50%;
+    width: 440px;
+    padding: 14px 18px;
+}
+
+.hud-pick-header {
+    font-size: 22px;
+    white-space: normal;
+    margin-bottom: 8px;
+}
+
+.hud-pick-card {
+    white-space: normal;
+    font-size: 20px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* ---------- Bottom centre: player panel ---------- */
+
+.hud-bottom {
+    position: absolute;
+    bottom: 18px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+
+.hud-statuses {
+    margin-bottom: 6px;
+}
+
+.hud-status {
+    font-size: 22px;
+    -unity-font-style: bold;
+    margin: 0 8px;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
+.hud-player {
+    width: 560px;
+}
+
+.hud-info {
+    margin-bottom: 4px;
+}
+
+.hud-level {
+    -unity-font-style: bold;
+    margin-right: 10px;
+}
+
+.hud-class {
+    -unity-font-style: bold;
+    margin-right: 14px;
+}
+
+.hud-hearts {
+    margin-right: 12px;
+}
+
+.hud-heart {
+    width: 16px;
+    height: 16px;
+    margin-right: 5px;
+    border-radius: 8px;
+    border-width: 2px;
+    border-color: var(--ba-bad);
+    background-color: var(--ba-bad);
+}
+
+.hud-heart--empty {
+    background-color: rgba(8, 6, 14, 0.7);
+}
+
+.hud-protected {
+    color: var(--ba-good);
+    -unity-font-style: bold;
+}
+
+.hud-health-text {
+    -unity-font-style: bold;
+}
+
+.hud-health-bar {
+    height: 24px;
+}
+
+.hud-xp-bar {
+    height: 12px;
+    margin-top: 4px;
+    justify-content: center;
+}
+
+.hud-xp-text {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: -4px;
+    font-size: 12px;
+    -unity-text-align: middle-center;
+    color: var(--ba-text);
+}
+
+.hud-slots {
+    margin-top: 8px;
+    justify-content: center;
+}
+
+.hud-slot {
+    width: 130px;
+    height: 68px;
+    margin: 0 4px;
+    padding: 4px 6px;
+    border-radius: 10px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.hud-slot--locked {
+    opacity: 0.4;
+}
+
+.hud-slot__cooldown {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0;
+}
+
+.hud-slot__key {
+    font-size: 16px;
+}
+
+.hud-slot__name {
+    font-size: 18px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.hud-slot__time {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: var(--ba-text-title);
+}
+
+/* ---------- Pause menu ---------- */
+
+.pause__panel {
+    width: 420px;
+    align-items: stretch;
+}
+
+.pause__panel .button {
+    min-width: 0;
+    align-self: stretch;
+}

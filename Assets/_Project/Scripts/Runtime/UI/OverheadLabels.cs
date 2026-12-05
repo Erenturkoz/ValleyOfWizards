@@ -1,10 +1,11 @@
 using BuyucuArena.Elements;
+using BuyucuArena.Match;
 using BuyucuArena.Player;
 using UnityEngine;
 
 namespace BuyucuArena.UI
 {
-    /// <summary>IMGUI labels above other players (level) and training dummies (health bar, statuses).</summary>
+    /// <summary>IMGUI labels above other players (name · level, class colour) and training dummies (health bar, statuses).</summary>
     public sealed class OverheadLabels : MonoBehaviour
     {
         [SerializeField] private ElementCatalog catalog;
@@ -33,6 +34,9 @@ namespace BuyucuArena.UI
             public StatusKind ShownStatus;
             public string StatusText;
             public bool Visible;
+            public int ShownLevel;
+            public string TagText;
+            public Color TagColor;
         }
 
         private Entry[] _entries = new Entry[0];
@@ -70,7 +74,9 @@ namespace BuyucuArena.UI
                     Status = all[i].GetComponent<PlayerStatus>(),
                     ShownStatus = (StatusKind)255,
                     StatusText = string.Empty,
-                    Visible = false
+                    Visible = false,
+                    ShownLevel = -1,
+                    TagText = null
                 };
             }
         }
@@ -156,7 +162,25 @@ namespace BuyucuArena.UI
             if (e.Progression == null)
                 return;
             int level = Mathf.Clamp(e.Progression.Level.Value, 0, MaxLevel);
-            GUI.Label(new Rect(x - 50f, y - RowH, 100f, RowH), LevelTexts[level], _style);
+            if (level != e.ShownLevel || e.TagText == null)
+            {
+                e.ShownLevel = level;
+                string name = string.Empty;
+                byte kit = byte.MaxValue;
+                var director = MatchDirector.Instance;
+                if (director != null && director.TryGetEntry(e.Combat.OwnerId, out var entry))
+                {
+                    name = entry.Name;
+                    kit = entry.Kit;
+                }
+                e.TagText = string.IsNullOrEmpty(name) ? LevelTexts[level] : name + " · " + LevelTexts[level];
+                e.TagColor = ClassPalette.ColorOf(kit);
+            }
+            var rect = new Rect(x - 110f, y - RowH, 220f, RowH);
+            _style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+            GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), e.TagText, _style);
+            _style.normal.textColor = e.TagColor;
+            GUI.Label(rect, e.TagText, _style);
         }
 
         private void DrawDummy(ref Entry e, float x, float y)
