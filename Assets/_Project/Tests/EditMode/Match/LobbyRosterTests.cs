@@ -7,6 +7,38 @@ namespace BuyucuArena.Tests.Match
     public class LobbyRosterTests
     {
         [Test]
+        public void SanitizeName_DropsUnpairedSurrogatesAndPreservesValidPairs()
+        {
+            Assert.That(LobbyRoster.SanitizeName("\uD800E\uDC00ren\uD800", 0), Is.EqualTo("Eren"));
+            Assert.That(LobbyRoster.SanitizeName("\uDC00\uD800", 0), Is.EqualTo("Oyuncu 1"));
+            Assert.That(LobbyRoster.SanitizeName("\uD800\U0001F600\uDC00", 0), Is.EqualTo("\U0001F600"));
+        }
+
+        [Test]
+        public void Leave_ReturnsTrueOnlyWhenMemberWasRemoved()
+        {
+            var roster = new LobbyRoster();
+            Assert.That(roster.Leave(1), Is.False);
+            roster.TryJoin(1);
+            Assert.That(roster.Leave(1), Is.True);
+            Assert.That(roster.Leave(1), Is.False);
+            Assert.That(roster.Members, Is.Empty);
+        }
+
+        [Test]
+        public void CountdownRejoin_DoesNotInheritParticipantSeat()
+        {
+            var roster = new LobbyRoster();
+            roster.TryJoin(1);
+            roster.Locked = true;
+            roster.MarkAllInMatch();
+            Assert.That(roster.Leave(1), Is.True);
+            Assert.That(roster.TryJoin(1), Is.True);
+            Assert.That(roster.TryGet(1, out var member), Is.True);
+            Assert.That(member.InMatch, Is.False);
+        }
+
+        [Test]
         public void SanitizeName_DropsUnicodeFormatCharacters()
         {
             Assert.That(LobbyRoster.SanitizeName("E\u200Br\u202Een\uFEFF", 0), Is.EqualTo("Eren"));

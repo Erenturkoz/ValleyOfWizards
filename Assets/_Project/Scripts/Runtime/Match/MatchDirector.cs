@@ -29,7 +29,9 @@ namespace BuyucuArena.Match
         private readonly SyncVar<int> _playersWithStocks = new();
         private readonly SyncList<int> _eliminated = new();
         public static event Action<KillFeedEntry> KillFeed;
+        /// <summary>Client/host notification in LateUpdate: synchronized state is consistent now.</summary>
         public static event Action PhaseChanged;
+        /// <summary>Client/host notification in LateUpdate: the complete roster and synchronized state are consistent now.</summary>
         public static event Action EntriesChanged;
 
         private LobbyRoster _lobby;
@@ -37,6 +39,7 @@ namespace BuyucuArena.Match
         private PlayerSpawner _players;
         private DummySpawner _dummies;
         private readonly Dictionary<int, LobbyEntry> _participants = new();
+        private readonly List<LobbyMember> _countdownParticipants = new(8);
         private readonly HashSet<int> _nameRequested = new();
         private readonly HashSet<int> _named = new();
         private readonly HashSet<int> _rejected = new();
@@ -44,11 +47,15 @@ namespace BuyucuArena.Match
         private readonly List<PlayerTally> _ranked = new(8);
         private readonly List<int> _winners = new(8);
         private bool _serverReady;
+        private bool _phaseDirty;
+        private bool _entriesDirty;
 
         public int PlayersWithStocks => _playersWithStocks.Value;
         public bool IsLocalHost => IsClientStarted && HostClientId.Value >= 0 &&
             ClientManager.Connection.ClientId == HostClientId.Value;
-        public bool LocalIsSpectator => !IsClientStarted ||
+        /// <summary>True for everyone in Lobby/Countdown. Consumers combine this with Phase == Playing.</summary>
+        public bool LocalIsSpectator => Phase.Value == MatchPhase.Lobby || Phase.Value == MatchPhase.Countdown ||
+            !IsClientStarted ||
             !TryGetEntry(ClientManager.Connection.ClientId, out var entry) || !entry.InMatch ||
             _eliminated.Contains(entry.ClientId);
         // A deadline on FishNet's synchronized server clock avoids one-way latency and
@@ -79,6 +86,8 @@ namespace BuyucuArena.Match
         {
             Phase.OnChange -= OnPhaseChanged;
             LobbyEntries.OnChange -= OnEntriesChanged;
+            _phaseDirty = false;
+            _entriesDirty = false;
             if (Instance == this) Instance = null;
             base.OnStopNetwork();
         }
@@ -112,6 +121,7 @@ namespace BuyucuArena.Match
             _named.Clear();
             _rejected.Clear();
             _participants.Clear();
+            _countdownParticipants.Clear();
             base.OnStopServer();
         }
 
@@ -122,8 +132,21 @@ namespace BuyucuArena.Match
             // Update runs after scene NetworkObjects initialize. Repeating the idempotent
             // path also waits for observation before sending scene-object TargetRpcs.
             foreach (var connection in ServerManager.Clients.Values)
-                if (connection.IsActive && connection.LoadedStartScenes(true))
+                if (!_named.Contains(connection.ClientId) && connection.IsActive && connection.LoadedStartScenes(true))
                     ServerJoin(connection);
+        }
+
+        private void LateUpdate()
+        {
+            if (!IsClientStarted) return;
+            // Sync callbacks run while the packet is being read (including each Clear/Add).
+            // Defer consumers until all synchronized fields and list operations are applied.
+            bool phaseDirty = _phaseDirty;
+            bool entriesDirty = _entriesDirty;
+            _phaseDirty = false;
+            _entriesDirty = false;
+            if (phaseDirty) PhaseChanged?.Invoke();
+            if (entriesDirty) EntriesChanged?.Invoke();
         }
 
         private void OnClientLoadedStartScenes(NetworkConnection connection, bool asServer)
@@ -161,8 +184,11 @@ namespace BuyucuArena.Match
         }
 
         [TargetRpc]
-        private void RpcLobbyFull(NetworkConnection connection) =>
-            ConnectionService.Instance?.SetPendingMessage("Lobi dolu");
+        private void RpcLobbyFull(NetworkConnection connection)
+        {
+            var service = ConnectionService.Instance;
+            if (service != null) service.SetPendingMessage("Lobi dolu");
+        }
 
         [TargetRpc]
         private void RpcRequestName(NetworkConnection connection) => SubmitName(PlayerIdentity.LocalName);
@@ -254,15 +280,27 @@ namespace BuyucuArena.Match
             {
                 case MatchPhase.Countdown:
                     _lobby.Locked = true;
+                    _lobby.MarkAllInMatch();
+                    _countdownParticipants.Clear();
+                    foreach (var member in _lobby.Members)
+                        _countdownParticipants.Add(new LobbyMember
+                        {
+                            ClientId = member.ClientId, Name = member.Name, Kit = member.Kit,
+                            Ready = member.Ready, InMatch = true
+                        });
                     Results.Clear();
+                    PublishEntries();
                     break;
                 case MatchPhase.Playing:
-                    _lobby.MarkAllInMatch();
                     _participants.Clear();
                     _eliminated.Clear();
-                    foreach (var member in _lobby.Members)
+                    // A same-ID rejoin has InMatch=false and cannot inherit a countdown seat.
+                    _countdownParticipants.RemoveAll(member =>
+                        !_lobby.TryGet(member.ClientId, out var current) || !current.InMatch ||
+                        !ServerManager.Clients.TryGetValue(member.ClientId, out var connection) || !connection.IsActive);
+                    foreach (var member in _countdownParticipants)
                         _participants.Add(member.ClientId, EntryOf(member));
-                    _players.ServerStartMatch(_lobby.Members, new MatchConfig(Stocks.Value, DurationSeconds.Value));
+                    _players.ServerStartMatch(_countdownParticipants, new MatchConfig(Stocks.Value, DurationSeconds.Value));
                     _playersWithStocks.Value = _players.ServerPlayersWithStocks;
                     if (_players.ServerParticipantCount == 1) _dummies.ServerSpawnDummies();
                     PublishEntries();
@@ -305,6 +343,7 @@ namespace BuyucuArena.Match
             ZoneWorld.Instance?.ServerClearAll();
             _dummies.ServerClearDummies();
             _participants.Clear();
+            _countdownParticipants.Clear();
             _eliminated.Clear();
             _playersWithStocks.Value = 0;
             _lobby.ClearInMatch();
@@ -326,11 +365,11 @@ namespace BuyucuArena.Match
                 RpcKillFeed(new KillFeedEntry { Kind = KillFeedKind.Left, ActorName = entry.Name,
                     ActorKit = entry.Kit, TargetName = entry.Name, TargetKit = entry.Kit, Eliminated = true });
             }
-            _lobby.Leave(id);
+            bool removed = _lobby.Leave(id);
             _nameRequested.Remove(id);
             _named.Remove(id);
             _rejected.Remove(id);
-            PublishEntries();
+            if (removed) PublishEntries();
         }
 
         private void OnServerDeath(DeathReport report)
@@ -358,7 +397,8 @@ namespace BuyucuArena.Match
         [ObserversRpc]
         private void RpcHostLeft()
         {
-            if (!IsServerStarted) ConnectionService.Instance?.SetPendingMessage("Ev sahibi ayrıldı");
+            var service = ConnectionService.Instance;
+            if (!IsServerStarted && service != null) service.SetPendingMessage("Ev sahibi ayrıldı");
         }
 
         private void PublishEntries()
@@ -375,12 +415,12 @@ namespace BuyucuArena.Match
 
         private void OnPhaseChanged(MatchPhase previous, MatchPhase next, bool asServer)
         {
-            if (!asServer) PhaseChanged?.Invoke();
+            _phaseDirty = true;
         }
 
         private void OnEntriesChanged(SyncListOperation operation, int index, LobbyEntry previous, LobbyEntry next, bool asServer)
         {
-            if (!asServer) EntriesChanged?.Invoke();
+            _entriesDirty = true;
         }
     }
 }

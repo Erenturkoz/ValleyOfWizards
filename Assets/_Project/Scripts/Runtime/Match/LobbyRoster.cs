@@ -31,10 +31,9 @@ namespace BuyucuArena.Match
             return true;
         }
 
-        public void Leave(int clientId)
+        public bool Leave(int clientId)
         {
-            if (TryGet(clientId, out var member))
-                _members.Remove(member);
+            return TryGet(clientId, out var member) && _members.Remove(member);
         }
 
         public bool SetName(int clientId, string raw)
@@ -54,7 +53,8 @@ namespace BuyucuArena.Match
                     var category = CharUnicodeInfo.GetUnicodeCategory(raw, i);
                     int width = char.IsHighSurrogate(raw[i]) && i + 1 < raw.Length &&
                         char.IsLowSurrogate(raw[i + 1]) ? 2 : 1;
-                    if (category != UnicodeCategory.Control && category != UnicodeCategory.Format)
+                    if (category != UnicodeCategory.Control && category != UnicodeCategory.Format &&
+                        category != UnicodeCategory.Surrogate)
                         clean.Append(raw, i, width);
                     i += width - 1;
                 }
