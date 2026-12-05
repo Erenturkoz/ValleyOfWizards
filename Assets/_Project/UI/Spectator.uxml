@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <!--
+        Spectator caption. Names are looked up by SpectatorView.cs; keep them in sync.
+        Colours come from Common.uss; Spectator.uss only adds layout.
+    -->
+    <Style src="Spectator.uss" />
+    <ui:VisualElement name="spectator-root" class="spectator hidden" picking-mode="Ignore">
+        <ui:VisualElement class="panel panel--solid spectator__card" picking-mode="Ignore">
+            <ui:Label name="spectator-caption" text="" class="label" picking-mode="Ignore" />
+            <ui:VisualElement class="bar spectator__bar" picking-mode="Ignore">
+                <ui:VisualElement name="spectator-health" class="bar__fill bar__fill--health" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label text="Sol tık: sonraki   Sağ tık: önceki" class="label-muted" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

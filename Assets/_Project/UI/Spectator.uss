@@ -1,0 +1,23 @@
+.spectator {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 48px;
+    align-items: center;
+}
+
+.spectator__card {
+    align-items: center;
+    min-width: 420px;
+}
+
+.spectator__bar {
+    width: 360px;
+    height: 14px;
+    margin-top: 6px;
+    margin-bottom: 6px;
+}
+
+.spectator__bar .bar__fill {
+    height: 100%;
+}
