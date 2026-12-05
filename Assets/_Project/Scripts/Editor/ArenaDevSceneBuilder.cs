@@ -3,14 +3,10 @@ using System.Reflection;
 using BuyucuArena.Combat;
 using BuyucuArena.Elements;
 using BuyucuArena.Networking;
-using BuyucuArena.Steam;
 using BuyucuArena.Spells;
 using BuyucuArena.Training;
-using FishNet.Managing;
-using FishNet.Managing.Transporting;
 using FishNet.Object;
 using Unity.Cinemachine;
-using FishNet.Transporting.Tugboat;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -46,9 +42,8 @@ namespace BuyucuArena.Editor
             var dummyAnchors = CreateTrainingArea();
             var spawnPoints = CreateSpawnPoints();
             CreateThirdPersonCamera();
-            var networkManager = CreateNetworkManager(playerPrefab.GetComponent<NetworkObject>(), spawnPoints);
-            ConfigureDummies(networkManager, dummyPrefab.GetComponent<NetworkObject>(), dummyAnchors);
-            CreateBootstrap(networkManager);
+            var systems = CreateArenaSystems(playerPrefab.GetComponent<NetworkObject>(), spawnPoints);
+            ConfigureDummies(systems, dummyPrefab.GetComponent<NetworkObject>(), dummyAnchors);
             BuyucuArena.Editor.HudSetup.ConfigureScene();
             FeedbackAssetBuilder.ConfigureScene();
 
@@ -56,7 +51,7 @@ namespace BuyucuArena.Editor
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");
             AssignSceneIdsAndSave(scene);
-            AddSceneToBuildSettingsFirst(ScenePath);
+            MainMenuSceneBuilder.ConfigureBuildSettings();
             Debug.Log($"[ArenaDevSceneBuilder] Saved {ScenePath}");
         }
 
@@ -167,9 +162,9 @@ namespace BuyucuArena.Editor
             return anchors;
         }
 
-        private static void ConfigureDummies(NetworkManager manager, NetworkObject prefab, Transform[] anchors)
+        private static void ConfigureDummies(GameObject systems, NetworkObject prefab, Transform[] anchors)
         {
-            var spawner = manager.gameObject.AddComponent<DummySpawner>();
+            var spawner = systems.AddComponent<DummySpawner>();
             var serialized = new SerializedObject(spawner);
             serialized.FindProperty("dummyPrefab").objectReferenceValue = prefab;
             serialized.FindProperty("grantsXp").boolValue = true;
@@ -178,9 +173,6 @@ namespace BuyucuArena.Editor
             for (int i = 0; i < anchors.Length; i++)
                 points.GetArrayElementAtIndex(i).objectReferenceValue = anchors[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            // Use the same default collection as Player.prefab, now also containing TrainingDummy.
-            manager.SpawnablePrefabs = AssetDatabase.LoadAssetAtPath<FishNet.Managing.Object.DefaultPrefabObjects>(
-                DummyPrefabBuilder.PrefabCollectionPath);
         }
 
         private static Transform[] CreateSpawnPoints()
@@ -215,28 +207,9 @@ namespace BuyucuArena.Editor
             FeedbackAssetBuilder.ConfigureCamera(vcam);
         }
 
-        /// <summary>
-        /// The NetworkManager object is saved inactive: TransportSelector picks the transport
-        /// and then activates it, because FishNet initializes its transport only once.
-        /// </summary>
-        private static NetworkManager CreateNetworkManager(NetworkObject playerPrefab, Transform[] spawnPoints)
+        private static GameObject CreateArenaSystems(NetworkObject playerPrefab, Transform[] spawnPoints)
         {
-            var go = new GameObject("NetworkManager");
-            var networkManager = go.AddComponent<NetworkManager>();
-            var tugboat = go.AddComponent<Tugboat>();
-            go.AddComponent<FishySteamworks.FishySteamworks>();
-            var transportManager = go.GetComponent<TransportManager>();
-            if (transportManager == null)
-                transportManager = go.AddComponent<TransportManager>();
-            transportManager.Transport = tugboat;
-            go.AddComponent<SteamLobbyService>();
-            go.AddComponent<ConnectionMenu>();
-            go.AddComponent<DisconnectHandler>();
-
-            var steam = new SerializedObject(go.GetComponent<FishySteamworks.FishySteamworks>());
-            steam.FindProperty("_peerToPeer").boolValue = true;
-            steam.ApplyModifiedPropertiesWithoutUndo();
-
+            var go = new GameObject("ArenaSystems");
             var spawner = go.AddComponent<PlayerSpawner>();
             var eventsObject = new GameObject("MatchEvents");
             eventsObject.AddComponent<NetworkObject>();
@@ -273,30 +246,7 @@ namespace BuyucuArena.Editor
                 points.GetArrayElementAtIndex(i).objectReferenceValue = spawnPoints[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            go.SetActive(false);
-            return networkManager;
-        }
-
-        private static void CreateBootstrap(NetworkManager networkManager)
-        {
-            var go = new GameObject("Bootstrap");
-            var steamBootstrap = go.AddComponent<SteamBootstrap>();
-            var selector = go.AddComponent<TransportSelector>();
-
-            var serialized = new SerializedObject(selector);
-            serialized.FindProperty("networkManager").objectReferenceValue = networkManager;
-            serialized.FindProperty("localTransport").objectReferenceValue = networkManager.GetComponent<Tugboat>();
-            serialized.FindProperty("steamTransport").objectReferenceValue = networkManager.GetComponent<FishySteamworks.FishySteamworks>();
-            serialized.FindProperty("steamBootstrap").objectReferenceValue = steamBootstrap;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void AddSceneToBuildSettingsFirst(string path)
-        {
-            var scenes = EditorBuildSettings.scenes.Where(s => s.path != path).ToList();
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
-            EditorBuildSettings.scenes = scenes.ToArray();
+            return go;
         }
     }
 }
-

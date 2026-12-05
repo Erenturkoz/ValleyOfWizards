@@ -43,6 +43,7 @@ namespace BuyucuArena.Networking
 
         private void OnEnable()
         {
+            if (_networkManager == null) return;
             _networkManager.SceneManager.OnClientLoadedStartScenes += OnClientLoadedStartScenes;
             _networkManager.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
             _networkManager.ServerManager.OnServerConnectionState += OnServerConnectionState;
@@ -178,6 +179,8 @@ namespace BuyucuArena.Networking
 
             Transform point = NextSpawnPoint();
             NetworkObject player = Instantiate(playerPrefab, point.position, point.rotation);
+            // The persistent manager and temporary FishNet load scenes are not gameplay scenes.
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(player.gameObject, gameObject.scene);
             var combat = player.GetComponent<PlayerCombat>();
             var progression = player.GetComponent<PlayerProgression>();
             progression.PrepareServerSpawn(_progression, _progressionRules, connection.ClientId);

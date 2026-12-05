@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BuyucuArena.Networking;
+using FishNet;
 using FishNet.Managing;
 using FishNet.Object;
 using FishNet.Transporting;
@@ -8,7 +9,6 @@ using UnityEngine;
 namespace BuyucuArena.Training
 {
     /// <summary>Only Arena_Dev installs this component; dummies never join the player roster.</summary>
-    [RequireComponent(typeof(NetworkManager))]
     public sealed class DummySpawner : MonoBehaviour
     {
         [SerializeField] private NetworkObject dummyPrefab;
@@ -21,12 +21,13 @@ namespace BuyucuArena.Training
 
         private void Awake()
         {
-            _manager = GetComponent<NetworkManager>();
+            _manager = InstanceFinder.NetworkManager;
             _players = GetComponent<PlayerSpawner>();
         }
 
         private void OnEnable()
         {
+            if (_manager == null) return;
             _manager.ServerManager.OnServerConnectionState += OnServerConnectionState;
             if (_manager.ServerManager.Started) SpawnDummies();
         }
@@ -52,6 +53,8 @@ namespace BuyucuArena.Training
             {
                 if (anchors[i] == null) continue;
                 var dummy = Instantiate(dummyPrefab, anchors[i].position, anchors[i].rotation);
+                // OnEnable may run before FishNet makes the newly loaded arena active.
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(dummy.gameObject, gameObject.scene);
                 dummy.GetComponent<TrainingDummy>().PrepareServerSpawn(this, _players, anchors[i], i >= 4);
                 _manager.ServerManager.Spawn(dummy); // No owner connection, ClientId = -1.
                 _spawned.Add(dummy);

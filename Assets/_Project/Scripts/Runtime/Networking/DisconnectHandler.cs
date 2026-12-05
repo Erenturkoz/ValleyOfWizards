@@ -9,19 +9,19 @@ namespace BuyucuArena.Networking
     /// Returns the player to the connection menu with a message when the
     /// client connection drops without the player asking to leave.
     /// </summary>
-    [RequireComponent(typeof(ConnectionMenu))]
+    [RequireComponent(typeof(ConnectionService))]
     public sealed class DisconnectHandler : MonoBehaviour
     {
         private const string ConnectionLostMessage = "Bağlantı koptu";
         private const string ConnectionFailedMessage = "Bağlanılamadı";
 
         private NetworkManager _networkManager;
-        private ConnectionMenu _menu;
+        private ConnectionService _service;
         private bool _wasConnected;
 
         private void Awake()
         {
-            _menu = GetComponent<ConnectionMenu>();
+            _service = GetComponent<ConnectionService>();
             _networkManager = InstanceFinder.NetworkManager;
         }
 
@@ -45,10 +45,10 @@ namespace BuyucuArena.Networking
                     _wasConnected = true;
                     break;
                 case LocalConnectionState.Stopped:
-                    if (!_menu.LeaveRequested)
-                        _menu.ShowMessage(_wasConnected ? ConnectionLostMessage : ConnectionFailedMessage);
+                    if (!_service.LeaveRequested && string.IsNullOrEmpty(_service.PendingMessage))
+                        _service.ShowMessage(_wasConnected ? ConnectionLostMessage : ConnectionFailedMessage);
                     _wasConnected = false;
-                    _menu.HandleConnectionStopped();
+                    _service.HandleConnectionStopped();
                     break;
             }
         }
