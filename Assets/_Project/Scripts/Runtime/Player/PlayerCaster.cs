@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using BuyucuArena.Match;
 using BuyucuArena.Progression;
 using BuyucuArena.Spells;
+using BuyucuArena.UI;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
@@ -76,7 +78,7 @@ namespace BuyucuArena.Player
             _progression.PicksChanged += OnPicksChanged;
             _progression.Level.OnChange += OnProgressionChanged;
             _progression.PowerLevel.OnChange += OnProgressionChanged;
-            _kits = new KitState[Mathf.Min(kits.Length, BuyucuArena.UI.ClassPalette.KitCount)];
+            _kits = new KitState[Mathf.Min(kits.Length, ClassPalette.KitCount)];
             float tickDelta = (float)TimeManager.TickDelta;
             for (int kit = 0; kit < _kits.Length; kit++)
             {
@@ -216,7 +218,9 @@ namespace BuyucuArena.Player
                 _pendingPickDeadline = Time.realtimeSinceStartupAsDouble + 1d;
                 _progression.RequestPick((byte)option);
             }
-            bool canAct = _combat != null && _combat.Health.Value > 0 && !IsControlLocked &&
+            var director = MatchDirector.Instance;
+            bool canAct = director != null && director.Phase.Value == MatchPhase.Playing &&
+                          _combat != null && _combat.Health.Value > 0 && !IsControlLocked &&
                           Cursor.lockState == CursorLockMode.Locked;
             var world = SpellWorld.Instance;
             var state = LocalKit;
@@ -265,7 +269,7 @@ namespace BuyucuArena.Player
         {
             if (_combat == null || !_combat.ServerMatchLive) return;
             var state = GetKit(Kit.Value);
-            if (!ValidSlot(state, slot) || _combat == null || _combat.Health.Value <= 0 ||
+            if (!ValidSlot(state, slot) || _combat.Health.Value <= 0 ||
                 IsControlLocked || !AimMath.IsFinite(aimPoint)) return;
             var world = SpellWorld.Instance;
             if (world == null || !world.IsServerStarted) return;

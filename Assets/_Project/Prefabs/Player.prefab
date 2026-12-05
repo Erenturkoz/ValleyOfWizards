@@ -356,6 +356,11 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 4717444801061760444}
   _networkObjectCache: {fileID: 0}
+  body: {fileID: 5870799848041245878}
+  classMaterials:
+  - {fileID: 2100000, guid: a63ca6c38a4d0084eb3f91d590ecf61f, type: 2}
+  - {fileID: 2100000, guid: 49433b448f5cf8549a4a904ac76a9e0f, type: 2}
+  - {fileID: 2100000, guid: f4578f100f99c194d93aa964894947a9, type: 2}
 --- !u!114 &1528221705698714433
 MonoBehaviour:
   m_ObjectHideFlags: 0

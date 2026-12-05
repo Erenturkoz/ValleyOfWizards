@@ -4,6 +4,7 @@ using BuyucuArena.Movement;
 using BuyucuArena.Player;
 using BuyucuArena.Progression;
 using BuyucuArena.Spells;
+using BuyucuArena.UI;
 using FishNet.Object;
 using UnityEditor;
 using UnityEngine;
@@ -61,7 +62,7 @@ namespace BuyucuArena.Editor
             root.AddComponent<PlayerAim>();
             root.AddComponent<SpellLoadout>();
             var caster = root.AddComponent<PlayerCaster>();
-            root.AddComponent<PlayerAppearance>();
+            var appearance = root.AddComponent<PlayerAppearance>();
             SetField(caster, "catalog", p => p.objectReferenceValue = AssetDatabase.LoadAssetAtPath<SpellCatalog>("Assets/_Project/Spells/SpellCatalog.asset"));
             SetField(caster, "progressionSettings", p => p.objectReferenceValue = progressionSettings);
 
@@ -73,12 +74,53 @@ namespace BuyucuArena.Editor
             SetField(cameraBinder, "cameraTarget", p => p.objectReferenceValue = cameraTarget);
             KitSetup.ConfigurePlayer(root);
             FeedbackAssetBuilder.ConfigurePlayer(root);
+            ConfigureAppearance(root, appearance);
             FeedbackAssetBuilder.ConfigureLevelVisuals(root);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            AssetDatabase.SaveAssets();
             Object.DestroyImmediate(root);
             Debug.Log($"[PlayerPrefabBuilder] Saved {PrefabPath}");
             return prefab;
+        }
+
+        private static void ConfigureAppearance(GameObject root, PlayerAppearance appearance)
+        {
+            var body = root.transform.Find($"Graphics/{FeedbackAssetBuilder.ModelPivotName}/Body")?.GetComponent<Renderer>();
+            if (body == null || body.sharedMaterial == null)
+                throw new System.InvalidOperationException("[PlayerPrefabBuilder] Missing body renderer or source material after ConfigurePlayer.");
+
+            var source = body.sharedMaterial;
+            var materials = new Material[ClassPalette.KitCount];
+            for (byte kit = 0; kit < materials.Length; kit++)
+            {
+                string path = $"{FeedbackAssetBuilder.EffectsFolder}/Materials/PlayerBodyClass{kit}.mat";
+                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (material == null)
+                {
+                    material = new Material(source);
+                    AssetDatabase.CreateAsset(material, path);
+                }
+                else
+                {
+                    // Update in place so repeated builder runs preserve GUIDs and references.
+                    material.shader = source.shader;
+                    material.CopyPropertiesFromMaterial(source);
+                }
+                Color color = ClassPalette.ColorOf(kit);
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+                if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+                EditorUtility.SetDirty(material);
+                materials[kit] = material;
+            }
+
+            SetField(appearance, "body", p => p.objectReferenceValue = body);
+            SetField(appearance, "classMaterials", p =>
+            {
+                p.arraySize = materials.Length;
+                for (int kit = 0; kit < materials.Length; kit++)
+                    p.GetArrayElementAtIndex(kit).objectReferenceValue = materials[kit];
+            });
         }
 
         public static ProgressionSettings LoadProgressionSettings()
