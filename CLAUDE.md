@@ -13,7 +13,7 @@ Speak Turkish. The developer does not remember the Unity editor: do the work in 
 ## Commands
 
 - Tests (Unity Editor must be closed): `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run-tests.ps1`
-- Regenerate player prefab + `Arena_Dev` scene: `Unity.exe -batchmode -nographics -quit -projectPath C:\Dev\BuyucuArena -executeMethod BuyucuArena.Editor.ArenaDevSceneBuilder.Build -logFile Logs/build-scene.log`
+- Regenerate scenes, in this order (same command, different `-executeMethod`): `BuyucuArena.Editor.UiAssetBuilder.Build` (PanelSettings + theme), `BuyucuArena.Editor.MainMenuSceneBuilder.Build` (offline `MainMenu` scene, NetworkManager, build list), `BuyucuArena.Editor.ArenaDevSceneBuilder.Build` (player prefab + online `Arena_Dev` scene): `Unity.exe -batchmode -nographics -quit -projectPath C:\Dev\BuyucuArena -executeMethod <method> -logFile Logs/build-scene.log`
 - Windows build → `Builds/Windows/`: same, with `-executeMethod BuyucuArena.Editor.BuildScript.BuildWindows`
 - Unity: `C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe`
 
