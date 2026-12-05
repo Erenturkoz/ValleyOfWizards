@@ -48,6 +48,8 @@ namespace BuyucuArena.Editor
             systems.AddComponent<NetworkObject>();
             systems.AddComponent<MatchDirector>();
             BuyucuArena.Editor.HudSetup.ConfigureScene();
+            LobbyUiSetup.ConfigureScene();
+            SpectatorSetup.ConfigureScene();
             FeedbackAssetBuilder.ConfigureScene();
 
             // FishNet needs the saved scene path before it can assign scene object IDs.
