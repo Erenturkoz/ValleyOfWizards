@@ -1,0 +1,29 @@
+/* Layout only. Colours and typography come from Common.uss. */
+
+.results__panel {
+    width: 1000px;
+    align-items: stretch;
+}
+
+.results__header {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.results__col-rank {
+    width: 80px;
+}
+
+.results__col-name {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.results__col-stat {
+    width: 100px;
+    -unity-text-align: middle-right;
+}
+
+.results__footer {
+    -unity-text-align: middle-center;
+    margin-top: 16px;
+}

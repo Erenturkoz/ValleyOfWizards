@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <!--
+        Match results. Names are looked up by ResultsScreen.cs; keep them in sync.
+        Colours come from Common.uss; Results.uss only adds layout.
+    -->
+    <Style src="Results.uss" />
+    <ui:VisualElement name="results-root" class="overlay hidden">
+        <ui:VisualElement class="panel results__panel">
+            <ui:Label name="results-title" text="" class="title" />
+            <ui:VisualElement class="list-row results__header">
+                <ui:Label text="Sıra" class="label-muted results__col-rank" />
+                <ui:Label text="Oyuncu" class="label-muted results__col-name" />
+                <ui:Label text="Kill" class="label-muted results__col-stat" />
+                <ui:Label text="Asist" class="label-muted results__col-stat" />
+                <ui:Label text="Ölüm" class="label-muted results__col-stat" />
+                <ui:Label text="Hasar" class="label-muted results__col-stat" />
+                <ui:Label text="Level" class="label-muted results__col-stat" />
+            </ui:VisualElement>
+            <ui:VisualElement name="results-rows" />
+            <ui:Label name="results-footer" text="" class="label-muted results__footer" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

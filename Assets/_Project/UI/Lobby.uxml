@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <!--
+        Lobby panel + countdown. Names are looked up by LobbyScreen.cs and CountdownView.cs; keep them in sync.
+        Colours come from Common.uss; Lobby.uss only adds layout.
+    -->
+    <Style src="Lobby.uss" />
+    <ui:VisualElement name="lobby-root" class="overlay hidden">
+        <ui:VisualElement class="panel lobby__panel">
+            <ui:Label name="lobby-header" text="LOBİ" class="subtitle lobby__header" />
+            <ui:VisualElement class="lobby__body">
+                <ui:VisualElement class="lobby__left">
+                    <ui:Label text="Oyuncular" class="subtitle" />
+                    <ui:VisualElement name="lobby-players" class="lobby__players" />
+                    <ui:Button name="lobby-invite" text="Arkadaş davet et" class="button lobby__invite hidden" />
+                </ui:VisualElement>
+                <ui:VisualElement class="lobby__right">
+                    <ui:Label text="Class'ın" class="subtitle" />
+                    <ui:VisualElement name="lobby-classes" class="row lobby__classes" />
+                    <ui:VisualElement name="lobby-slots" class="lobby__slots" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="row lobby__settings">
+                <ui:Label text="Hak" class="label lobby__setting-label" />
+                <ui:VisualElement name="lobby-stocks" class="row" />
+                <ui:Label name="lobby-stocks-value" text="3" class="label lobby__setting-value" />
+                <ui:Label text="Süre" class="label lobby__setting-label lobby__setting-label--second" />
+                <ui:VisualElement name="lobby-durations" class="row" />
+                <ui:Label name="lobby-duration-value" text="8 dk" class="label lobby__setting-value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row lobby__footer">
+                <ui:Button name="lobby-ready" text="Hazırım" class="button" />
+                <ui:Button name="lobby-start" text="Başlat" class="button button--primary hidden" />
+                <ui:VisualElement class="spacer" />
+                <ui:Button name="lobby-leave" text="Ayrıl" class="button button--danger" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="countdown-root" picking-mode="Ignore" class="countdown hidden">
+        <ui:Label name="countdown-number" text="3" picking-mode="Ignore" class="label-big" />
+    </ui:VisualElement>
+</ui:UXML>

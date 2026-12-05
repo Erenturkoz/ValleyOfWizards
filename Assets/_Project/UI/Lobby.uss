@@ -1,0 +1,111 @@
+/* Layout only. Colours and typography come from Common.uss. */
+
+.lobby__panel {
+    width: 1100px;
+    align-items: stretch;
+}
+
+.lobby__header {
+    margin-bottom: 18px;
+}
+
+.lobby__body {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.lobby__left {
+    width: 560px;
+    margin-right: 28px;
+}
+
+.lobby__right {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.lobby__players {
+    min-height: 360px;
+}
+
+.lobby__invite {
+    min-width: 0;
+    align-self: flex-start;
+    margin-top: 10px;
+}
+
+.lobby__classes .button {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin: 6px 6px 6px 0;
+}
+
+.lobby__slots {
+    margin-top: 14px;
+}
+
+.lobby__slots .label {
+    margin: 3px 0;
+    white-space: normal;
+}
+
+.lobby__settings {
+    margin-top: 18px;
+}
+
+.lobby__setting-label {
+    margin-right: 12px;
+}
+
+.lobby__setting-label--second {
+    margin-left: 36px;
+}
+
+.lobby__settings .button {
+    min-width: 0;
+    min-height: 44px;
+    margin: 0 6px 0 0;
+    padding: 4px 16px;
+}
+
+.lobby__setting-value {
+    min-width: 60px;
+}
+
+.lobby__footer {
+    margin-top: 18px;
+}
+
+.lobby__footer .button {
+    margin-right: 12px;
+    min-width: 200px;
+}
+
+.lobby__row-name {
+    width: 190px;
+    -unity-font-style: bold;
+}
+
+.lobby__row-class {
+    width: 120px;
+    border-width: 0;
+}
+
+.lobby__row-status {
+    width: 140px;
+}
+
+.lobby__row-tag {
+    flex-grow: 1;
+}
+
+.countdown {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
