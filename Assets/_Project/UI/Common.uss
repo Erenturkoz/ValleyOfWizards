@@ -391,6 +391,15 @@
     background-color: var(--ba-bar-track);
     border-color: var(--ba-panel-rim);
     border-radius: 6px;
+    -unity-background-image-tint-color: var(--ba-text);
+}
+
+.settings .unity-toggle:checked .unity-toggle__checkmark {
+    background-color: var(--ba-primary);
+}
+
+.settings__field.unity-base-field:focus > .unity-base-field__label {
+    color: var(--ba-text);
 }
 
 .settings__close {

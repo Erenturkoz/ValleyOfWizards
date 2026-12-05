@@ -44,7 +44,7 @@ namespace BuyucuArena.Editor
 
         private static ThemeStyleSheet WriteTheme()
         {
-            string fullPath = Path.Combine(Path.GetDirectoryName(Application.dataPath),ThemePath);
+            string fullPath = Path.Combine(Path.GetDirectoryName(Application.dataPath), ThemePath);
             // Only rewrite when the contents differ, so repeated builder runs leave git clean.
             if (!File.Exists(fullPath) || File.ReadAllText(fullPath) != ThemeContents)
                 File.WriteAllText(fullPath, ThemeContents);

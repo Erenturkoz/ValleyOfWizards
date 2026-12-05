@@ -49,10 +49,23 @@ namespace BuyucuArena.UI
                 root = BuildTree();
                 host.Add(root);
             }
+            else if (root.userData is SettingsPanel existing && existing != null)
+            {
+                return existing;
+            }
+            else if (root.parent is TemplateContainer container)
+            {
+                container.style.position = Position.Absolute;
+                container.style.left = 0;
+                container.style.top = 0;
+                container.style.right = 0;
+                container.style.bottom = 0;
+            }
 
             var go = new GameObject("SettingsPanel");
             var panel = go.AddComponent<SettingsPanel>();
             panel.Bind(host, root, owns);
+            root.userData = panel;
             return panel;
         }
 
