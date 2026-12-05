@@ -1,4 +1,6 @@
 ﻿using BuyucuArena.Networking;
+using FishNet;
+using FishNet.Transporting;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,10 +14,12 @@ namespace BuyucuArena.UI
     public sealed class MainMenuScreen : MonoBehaviour
     {
         private const float ConnectTimeoutSeconds = 15f;
+        private const string FallbackMessage = "Steam çalışmıyor, yerel modda";
 
         private UIDocument _document;
         private VisualElement _steamGroup;
         private VisualElement _localGroup;
+        private Label _hint;
         private Button _createLobby;
         private Button _host;
         private Button _join;
@@ -27,18 +31,23 @@ namespace BuyucuArena.UI
         private SettingsPanel _settingsPanel;
 
         private bool _modeApplied;
-        private bool _messageConsumed;
         private bool _connecting;
+        private LocalConnectionState _lastClientState = LocalConnectionState.Stopped;
         private float _connectStartedAt;
 
         private void OnEnable()
         {
             _document = GetComponent<UIDocument>();
             var root = _document.rootVisualElement;
-            if (root == null) return;
+            if (root == null)
+            {
+                Debug.LogError("[MainMenuScreen] UIDocument has no root visual element.", this);
+                return;
+            }
 
             _steamGroup = root.Q<VisualElement>("menu-steam");
             _localGroup = root.Q<VisualElement>("menu-local");
+            _hint = root.Q<Label>("menu-hint");
             _createLobby = root.Q<Button>("menu-create-lobby");
             _host = root.Q<Button>("menu-host");
             _join = root.Q<Button>("menu-join");
@@ -64,7 +73,6 @@ namespace BuyucuArena.UI
             _settingsPanel = SettingsPanel.Attach(root);
 
             _modeApplied = false;
-            _messageConsumed = false;
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
             SetMessage(string.Empty);
@@ -96,24 +104,25 @@ namespace BuyucuArena.UI
                 _modeApplied = true;
             }
 
-            if (!_messageConsumed)
+            string message = service.ConsumePendingMessage();
+            if (!string.IsNullOrEmpty(message))
             {
-                _messageConsumed = true;
-                SetMessage(service.ConsumePendingMessage());
+                SetMessage(message);
+                SetBusy(false);
             }
-            else if (_connecting)
+
+            var manager = InstanceFinder.NetworkManager;
+            var state = manager != null
+                ? manager.TransportManager.Transport.GetConnectionState(false)
+                : LocalConnectionState.Stopped;
+            if (state != _lastClientState)
             {
-                string failure = service.ConsumePendingMessage();
-                if (!string.IsNullOrEmpty(failure))
-                {
-                    SetMessage(failure);
-                    SetBusy(false);
-                }
-                else if (Time.unscaledTime - _connectStartedAt > ConnectTimeoutSeconds)
-                {
-                    SetBusy(false);
-                }
+                if (state == LocalConnectionState.Starting) SetBusy(true);
+                else if (state == LocalConnectionState.Stopped) SetBusy(false);
+                _lastClientState = state;
             }
+            if (_connecting && Time.unscaledTime - _connectStartedAt > ConnectTimeoutSeconds)
+                SetBusy(false);
 
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
@@ -123,6 +132,7 @@ namespace BuyucuArena.UI
         {
             SetVisible(_steamGroup, steam);
             SetVisible(_localGroup, !steam);
+            SetVisible(_hint, steam);
         }
 
         private static void SetVisible(VisualElement element, bool visible)
@@ -175,7 +185,6 @@ namespace BuyucuArena.UI
             _createLobby?.SetEnabled(!busy);
             _host?.SetEnabled(!busy);
             _join?.SetEnabled(!busy);
-            _quit?.SetEnabled(true);
         }
 
         private void SetMessage(string text)
@@ -185,6 +194,9 @@ namespace BuyucuArena.UI
             _message.enableRichText = false;
             _message.text = has ? text : string.Empty;
             _message.EnableInClassList("hidden", !has);
+            bool muted = has && text == FallbackMessage;
+            _message.EnableInClassList("label-muted", muted);
+            _message.EnableInClassList("text-bad", has && !muted);
         }
     }
 }

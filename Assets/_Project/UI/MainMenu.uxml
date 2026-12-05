@@ -8,12 +8,11 @@
         <ui:VisualElement class="panel main-menu__panel">
             <ui:Label text="Büyücü Arena" class="title" />
 
-            <ui:VisualElement name="menu-steam" class="main-menu__group">
+            <ui:VisualElement name="menu-steam" class="main-menu__group hidden">
                 <ui:Button name="menu-create-lobby" text="Lobi kur" class="button button--primary" />
-                <ui:Label text="Katılmak için Steam'den gelen daveti kabul et." class="label-muted main-menu__hint" />
             </ui:VisualElement>
 
-            <ui:VisualElement name="menu-local" class="main-menu__group">
+            <ui:VisualElement name="menu-local" class="main-menu__group hidden">
                 <ui:Label text="Adın" class="label-muted" />
                 <ui:TextField name="menu-name" max-length="16" class="main-menu__field" />
                 <ui:Button name="menu-host" text="Host" class="button button--primary" />
@@ -23,6 +22,8 @@
 
             <ui:Button name="menu-settings" text="Ayarlar" class="button" />
             <ui:Button name="menu-quit" text="Çık" class="button button--danger" />
+
+            <ui:Label name="menu-hint" text="Katılmak için Steam'den gelen daveti kabul et." class="label-muted main-menu__hint hidden" />
 
             <ui:Label name="menu-message" text="" class="label text-bad main-menu__message hidden" />
         </ui:VisualElement>
