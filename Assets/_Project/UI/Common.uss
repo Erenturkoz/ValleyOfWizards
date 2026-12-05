@@ -52,7 +52,7 @@
  *
  * Lists / tables
  *   .list-row         One row of a list/table (lobby players, results).
- *   .list-row--highlight  Emphasised row (local player, winner).
+ *   .list-row--highlight  Emphasised row (winner rows).
  *
  * Settings panel (SettingsPanel.uxml / SettingsPanel.cs)
  *   .settings         The settings box (width), .settings__field rows, .settings__value number.

@@ -106,7 +106,9 @@ namespace BuyucuArena.Steam
                 return;
             if (entered.m_EChatRoomEnterResponse != (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess)
             {
-                OnError?.Invoke("Lobiye katılınamadı");
+                OnError?.Invoke(entered.m_EChatRoomEnterResponse == (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseFull
+                    ? "Lobi dolu"
+                    : "Lobiye katılınamadı");
                 return;
             }
 

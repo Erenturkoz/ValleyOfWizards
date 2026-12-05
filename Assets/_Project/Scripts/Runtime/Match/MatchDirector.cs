@@ -357,7 +357,8 @@ namespace BuyucuArena.Match
         {
             if (args.ConnectionState != RemoteConnectionState.Stopped) return;
             int id = connection.ClientId;
-            if (_flow.Phase == MatchPhase.Playing && _participants.TryGetValue(id, out var entry))
+            if (_flow.Phase == MatchPhase.Playing && _lobby.TryGet(id, out var member) && member.InMatch &&
+                _participants.TryGetValue(id, out var entry))
             {
                 _players.ServerForfeit(connection);
                 _playersWithStocks.Value = _players.ServerPlayersWithStocks;

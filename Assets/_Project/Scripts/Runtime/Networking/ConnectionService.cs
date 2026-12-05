@@ -21,6 +21,7 @@ namespace BuyucuArena.Networking
         private NetworkManager _manager;
         private SteamLobbyService _lobby;
         private bool _stoppingHost;
+        private bool _quitAfterLeave;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -46,11 +47,31 @@ namespace BuyucuArena.Networking
         private void OnEnable()
         {
             if (_lobby != null) _lobby.OnError += ShowMessage;
+            Application.wantsToQuit += OnWantsToQuit;
         }
 
         private void OnDisable()
         {
             if (_lobby != null) _lobby.OnError -= ShowMessage;
+            Application.wantsToQuit -= OnWantsToQuit;
+        }
+
+        private bool OnWantsToQuit()
+        {
+            if (_quitAfterLeave) return true;
+            if (Application.isEditor || !IsHost || LeaveRequested) return true;
+            _quitAfterLeave = true;
+            Leave();
+            StartCoroutine(QuitWhenStopped());
+            return false;
+        }
+
+        private IEnumerator QuitWhenStopped()
+        {
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (_manager != null && _manager.IsServerStarted && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Application.Quit();
         }
 
         private void OnDestroy()

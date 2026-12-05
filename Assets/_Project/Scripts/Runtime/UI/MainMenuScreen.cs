@@ -102,6 +102,8 @@ namespace BuyucuArena.UI
             {
                 ApplyMode(service.IsSteam);
                 _modeApplied = true;
+                if (TransportSelector.FellBackToLocal && string.IsNullOrEmpty(service.PendingMessage))
+                    service.ShowMessage(FallbackMessage);
             }
 
             string message = service.ConsumePendingMessage();

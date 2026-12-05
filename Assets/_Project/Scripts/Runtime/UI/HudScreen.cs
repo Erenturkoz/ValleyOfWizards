@@ -76,6 +76,7 @@ namespace BuyucuArena.UI
         private int _shownSlotCount = -1;
         private string _shownSlotKit;
         private int _shownSlotPicks = -1;
+        private int _shownSlotLevel = -1;
         private bool _shownUltimateOpen;
         private readonly string[] _slotNames = new string[SlotViews];
         private readonly int[] _cooldownTenths = new int[SlotViews];
@@ -218,7 +219,7 @@ namespace BuyucuArena.UI
             UpdateTop(director);
             UpdateAnnouncements();
 
-            if (_combat == null && Time.unscaledTime >= _nextFind)
+            if (_combat == null && !director.LocalIsSpectator && Time.unscaledTime >= _nextFind)
             {
                 _nextFind = Time.unscaledTime + FindInterval;
                 FindLocalPlayer();
@@ -421,9 +422,11 @@ namespace BuyucuArena.UI
             bool ultimateOpen = _caster.SlotCount > UltimateSlot && _caster.SlotUnlocked(UltimateSlot);
             // Picks can fill an empty slot (e.g. Q), so the synced pick bits are part of the key.
             int picks = _progression != null ? _progression.PicksOf(_caster.Kit.Value) : 0;
-            if (slotCount != _shownSlotCount || _caster.KitName != _shownSlotKit || ultimateOpen != _shownUltimateOpen ||
+            int level = _progression != null ? _progression.Level.Value : 0;
+            if (level != _shownSlotLevel || slotCount != _shownSlotCount || _caster.KitName != _shownSlotKit || ultimateOpen != _shownUltimateOpen ||
                 picks != _shownSlotPicks)
             {
+                _shownSlotLevel = level;
                 _shownSlotPicks = picks;
                 _shownUltimateOpen = ultimateOpen;
                 _shownSlotCount = slotCount;
@@ -434,10 +437,19 @@ namespace BuyucuArena.UI
                     _cooldownTenths[i] = -1;
                     _cooldownTotal[i] = 0f;
                     _cooldownLast[i] = 0f;
-                    bool locked = i == UltimateSlot && !ultimateOpen;
+                    bool ultimateLocked = i == UltimateSlot && !ultimateOpen;
+                    int unlockLevel = ultimateLocked ? (progression != null ? progression.UltimateLevel : ProgressionRules.MaxLevel)
+                        : SlotUnlock.NotFound;
+                    if (!ultimateLocked && i < UltimateSlot && string.IsNullOrEmpty(_slotNames[i]) &&
+                        progression != null && _loadout != null && _loadout.Kits != null && _caster.Kit.Value < _loadout.Kits.Length)
+                    {
+                        int pickUnlock = SlotUnlock.LevelForSlot(_loadout.Kits[_caster.Kit.Value], i, progression.PickLevels);
+                        if (pickUnlock > level) unlockLevel = pickUnlock;
+                    }
+                    bool locked = unlockLevel != SlotUnlock.NotFound;
                     _slot[i].EnableInClassList("hud-slot--locked", locked);
                     _slotName[i].text = locked
-                        ? "Lv " + (progression != null ? progression.UltimateLevel : ProgressionRules.MaxLevel)
+                        ? "Lv " + unlockLevel
                         : string.IsNullOrEmpty(_slotNames[i]) ? "—" : _slotNames[i];
                 }
             }

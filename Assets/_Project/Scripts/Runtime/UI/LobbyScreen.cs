@@ -103,10 +103,10 @@ namespace BuyucuArena.UI
                 _durationOptions[i] = AddOption(_durationButtons, MinutesText(value), () => RequestConfig(null, value));
             }
 
-            if (_invite != null) _invite.clicked += OnInvite;
-            if (_ready != null) _ready.clicked += OnReady;
-            if (_start != null) _start.clicked += OnStart;
-            if (_leave != null) _leave.clicked += OnLeave;
+            _invite.clicked += OnInvite;
+            _ready.clicked += OnReady;
+            _start.clicked += OnStart;
+            _leave.clicked += OnLeave;
 
             _built = true;
             _shown = false;
@@ -115,10 +115,13 @@ namespace BuyucuArena.UI
 
         private void OnDisable()
         {
-            if (_invite != null) _invite.clicked -= OnInvite;
-            if (_ready != null) _ready.clicked -= OnReady;
-            if (_start != null) _start.clicked -= OnStart;
-            if (_leave != null) _leave.clicked -= OnLeave;
+            if (_built)
+            {
+                _invite.clicked -= OnInvite;
+                _ready.clicked -= OnReady;
+                _start.clicked -= OnStart;
+                _leave.clicked -= OnLeave;
+            }
             if (_shown) PlayerInputReader.SetBlocked(this, false);
             _shown = false;
             _built = false;
@@ -240,7 +243,15 @@ namespace BuyucuArena.UI
             var ids = kit.SpellIds;
             string[] keys = { "Sol tık", "Sağ tık", "Q" };
             for (int slot = 0; slot < keys.Length; slot++)
-                _slots.Add(NewLabel($"{keys[slot]}: {SpellName(ids, slot)}", "label"));
+            {
+                string name = SpellName(ids, slot);
+                if (name == null)
+                {
+                    int unlock = progression != null ? SlotUnlock.LevelForSlot(kit, slot, progression.PickLevels) : SlotUnlock.NotFound;
+                    name = unlock != SlotUnlock.NotFound ? $"Lv {unlock}" : "?";
+                }
+                _slots.Add(NewLabel($"{keys[slot]}: {name}", "label"));
+            }
 
             string ultimate = catalog.TryGet(kit.UltimateSpellId, out var spell) ? spell.DisplayName : "?";
             int level = progression != null ? progression.UltimateLevel : ProgressionRules.MaxLevel;
@@ -249,7 +260,7 @@ namespace BuyucuArena.UI
 
         private string SpellName(byte[] ids, int slot)
         {
-            if (ids == null || slot >= ids.Length) return "?";
+            if (ids == null || slot >= ids.Length) return null;
             return catalog.TryGet(ids[slot], out var spell) ? spell.DisplayName : "?";
         }
 
