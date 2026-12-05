@@ -1,0 +1,33 @@
+/* Layout only. Colours and typography come from Common.uss. */
+
+.main-menu__panel {
+    width: 520px;
+    align-items: stretch;
+}
+
+.main-menu__group {
+    align-items: stretch;
+}
+
+.main-menu__group .button,
+.main-menu__panel > .button {
+    min-width: 0;
+    align-self: stretch;
+}
+
+.main-menu__field {
+    margin: 4px 0 10px 0;
+}
+
+.main-menu__hint {
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-top: 4px;
+    margin-bottom: 10px;
+}
+
+.main-menu__message {
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-top: 12px;
+}

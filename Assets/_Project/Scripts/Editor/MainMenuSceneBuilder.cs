@@ -44,7 +44,6 @@ namespace BuyucuArena.Editor
             go.AddComponent<SteamLobbyService>();
             go.AddComponent<ConnectionService>();
             go.AddComponent<DisconnectHandler>();
-            go.AddComponent<ConnectionMenu>();
             var defaults = go.AddComponent<DefaultScene>();
             defaults.SetOfflineScene(ScenePath);
             defaults.SetOnlineScene(ArenaDevSceneBuilder.ScenePath);
@@ -71,6 +70,8 @@ namespace BuyucuArena.Editor
             settings.FindProperty("bootstrap").objectReferenceValue = bootstrap;
             settings.FindProperty("networkManager").objectReferenceValue = manager;
             settings.ApplyModifiedPropertiesWithoutUndo();
+
+            MainMenuUiSetup.AddTo(new GameObject("MainMenuUI"));
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");

@@ -43,6 +43,7 @@ namespace BuyucuArena.Networking
             {
                 case LocalConnectionState.Started:
                     _wasConnected = true;
+                    _service.SetPendingMessage(string.Empty);
                     break;
                 case LocalConnectionState.Stopped:
                     if (!_service.LeaveRequested && string.IsNullOrEmpty(_service.PendingMessage))
