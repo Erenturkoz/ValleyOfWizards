@@ -87,8 +87,9 @@ namespace BuyucuArena.UI
         {
             var hash = new HashCode();
             hash.Add(director.ClientManager.Connection.ClientId);
-            foreach (var row in director.Results)
+            for (int i = 0; i < director.Results.Count; i++)
             {
+                var row = director.Results[i];
                 hash.Add(row.ClientId);
                 hash.Add(row.Rank);
                 hash.Add(row.Name);
@@ -108,8 +109,9 @@ namespace BuyucuArena.UI
             int localId = director.ClientManager.Connection.ClientId;
             _rows.Clear();
             _winnerNames.Clear();
-            foreach (var row in director.Results)
+            for (int i = 0; i < director.Results.Count; i++)
             {
+                var row = director.Results[i];
                 if (row.Winner) _winnerNames.Add(row.Name);
                 _rows.Add(BuildRow(row, row.ClientId == localId));
             }
@@ -123,12 +125,14 @@ namespace BuyucuArena.UI
         {
             var row = new VisualElement();
             row.AddToClassList("list-row");
-            if (data.Winner || isLocal) row.AddToClassList("list-row--highlight");
+            if (data.Winner) row.AddToClassList("list-row--highlight");
 
             row.Add(NewLabel(data.Rank.ToString(), "label", "results__col-rank"));
             string name = data.Left ? $"{data.Name} (ayrıldı)" : data.Name;
-            row.Add(NewLabel(name, data.Left ? "label-muted" : "label", "results__col-name",
-                ClassPalette.UssClassOf(data.Kit)));
+            var nameLabel = NewLabel(name, data.Left ? "label-muted" : "label", "results__col-name",
+                ClassPalette.UssClassOf(data.Kit));
+            if (isLocal) nameLabel.AddToClassList("results__row-local");
+            row.Add(nameLabel);
             row.Add(NewLabel(data.Kills.ToString(), "label", "results__col-stat"));
             row.Add(NewLabel(data.Assists.ToString(), "label", "results__col-stat"));
             row.Add(NewLabel(data.Deaths.ToString(), "label", "results__col-stat"));

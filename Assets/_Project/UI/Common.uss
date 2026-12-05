@@ -89,6 +89,7 @@
     --ba-none: #8A8F98;
 
     --ba-bar-track: rgba(8, 6, 14, 0.8);
+    --ba-card: rgba(255, 255, 255, 0.06);
     --ba-health: #5FCB6B;
     --ba-xp: #F2B84C;
 

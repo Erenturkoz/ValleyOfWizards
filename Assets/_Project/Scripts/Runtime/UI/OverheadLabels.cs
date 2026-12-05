@@ -86,7 +86,7 @@ namespace BuyucuArena.UI
             if (_style != null)
                 return;
             _white = Texture2D.whiteTexture;
-            _style = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _style = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, richText = false };
             _style.normal.textColor = Color.white;
         }
 
@@ -176,7 +176,7 @@ namespace BuyucuArena.UI
                 e.TagText = string.IsNullOrEmpty(name) ? LevelTexts[level] : name + " · " + LevelTexts[level];
                 e.TagColor = ClassPalette.ColorOf(kit);
             }
-            var rect = new Rect(x - 110f, y - RowH, 220f, RowH);
+            var rect = new Rect(x - 140f, y - RowH, 280f, RowH);
             _style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
             GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), e.TagText, _style);
             _style.normal.textColor = e.TagColor;

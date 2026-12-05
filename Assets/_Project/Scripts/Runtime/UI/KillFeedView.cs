@@ -91,21 +91,33 @@ namespace BuyucuArena.UI
             switch (entry.Kind)
             {
                 case KillFeedKind.Kill:
+                    row.Add(Dot(entry.ActorKit));
                     row.Add(Part(entry.ActorName, ClassPalette.ColorOf(entry.ActorKit)));
                     row.Add(Arrow());
+                    row.Add(Dot(entry.TargetKit));
                     row.Add(Part(entry.TargetName, ClassPalette.ColorOf(entry.TargetKit)));
-                    if (entry.Eliminated) row.Add(Tail(entry.TargetName + " elendi"));
+                    if (entry.Eliminated) row.Add(Tail("elendi"));
                     break;
                 case KillFeedKind.Died:
+                    row.Add(Dot(entry.TargetKit));
                     row.Add(Part(entry.TargetName, ClassPalette.ColorOf(entry.TargetKit)));
                     row.Add(Tail(entry.Eliminated ? "elendi" : "öldü"));
                     break;
                 default:
+                    row.Add(Dot(entry.TargetKit));
                     row.Add(Part(entry.TargetName, ClassPalette.ColorOf(entry.TargetKit)));
                     row.Add(Tail("ayrıldı"));
                     break;
             }
             return row;
+        }
+
+        private static VisualElement Dot(byte kit)
+        {
+            var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+            dot.AddToClassList("killfeed__dot");
+            dot.AddToClassList(ClassPalette.UssClassOf(kit));
+            return dot;
         }
 
         private static Label Part(string text, Color color)

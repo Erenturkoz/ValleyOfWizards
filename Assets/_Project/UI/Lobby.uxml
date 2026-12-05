@@ -28,7 +28,7 @@
                 <ui:Label name="lobby-duration-value" text="8 dk" class="label lobby__setting-value" />
             </ui:VisualElement>
             <ui:VisualElement class="row lobby__footer">
-                <ui:Button name="lobby-ready" text="Hazırım" class="button" />
+                <ui:Button name="lobby-ready" text="Hazırım" class="button button--primary" />
                 <ui:Button name="lobby-start" text="Başlat" class="button button--primary hidden" />
                 <ui:VisualElement class="spacer" />
                 <ui:Button name="lobby-leave" text="Ayrıl" class="button button--danger" />

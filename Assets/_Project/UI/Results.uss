@@ -6,7 +6,13 @@
 }
 
 .results__header {
-    background-color: rgba(0, 0, 0, 0);
+    min-height: 44px;
+    padding: 4px 12px;
+    margin: 2px 0;
+}
+
+.results__row-local {
+    -unity-font-style: bold;
 }
 
 .results__col-rank {

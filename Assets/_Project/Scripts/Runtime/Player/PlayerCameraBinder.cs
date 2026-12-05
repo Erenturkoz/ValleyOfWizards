@@ -58,6 +58,8 @@ namespace BuyucuArena.Player
             SetCursorCaptured(false);
         }
 
+        private void OnDestroy() => GameSettings.Changed -= ReadSettings;
+
         private void ReadSettings()
         {
             _sensitivity = GameSettings.MouseSensitivity;

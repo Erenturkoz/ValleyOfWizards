@@ -86,11 +86,6 @@ namespace BuyucuArena.UI
             _settingsPanel?.Hide();
             _overlay?.AddToClassList("hidden");
             ReleaseBlock();
-            if (!PlayerInputReader.AnyLocalBlock && MatchDirector.Instance != null)
-            {
-                UnityEngine.Cursor.lockState = CursorLockMode.Locked;
-                UnityEngine.Cursor.visible = false;
-            }
         }
 
         private void ReleaseBlock()

@@ -63,13 +63,19 @@ namespace BuyucuArena.UI
             _start = root.Q<Button>("lobby-start");
             _leave = root.Q<Button>("lobby-leave");
             var classes = root.Q<VisualElement>("lobby-classes");
-            if (_root == null || classes == null || _players == null)
+            if (_root == null || _header == null || _players == null || _invite == null || _slots == null ||
+                _stocksButtons == null || _durationButtons == null || _stocksValue == null || _durationValue == null ||
+                _ready == null || _start == null || _leave == null || classes == null)
             {
                 Debug.LogError("[LobbyScreen] Lobby.uxml is missing required elements.", this);
+                enabled = false;
                 return;
             }
 
             _header.enableRichText = false;
+            classes.Clear();
+            _stocksButtons.Clear();
+            _durationButtons.Clear();
             for (byte kit = 0; kit < ClassPalette.KitCount; kit++)
             {
                 byte captured = kit;
@@ -150,8 +156,9 @@ namespace BuyucuArena.UI
             hash.Add(director.DurationSeconds.Value);
             hash.Add(director.ClientManager.Connection.ClientId);
             hash.Add(ConnectionService.Instance != null && ConnectionService.Instance.IsSteam);
-            foreach (var entry in director.LobbyEntries)
+            for (int i = 0; i < director.LobbyEntries.Count; i++)
             {
+                var entry = director.LobbyEntries[i];
                 hash.Add(entry.ClientId);
                 hash.Add(entry.Name);
                 hash.Add(entry.Kit);
@@ -174,8 +181,9 @@ namespace BuyucuArena.UI
 
             _players.Clear();
             bool everyoneReady = true;
-            foreach (var entry in director.LobbyEntries)
+            for (int i = 0; i < director.LobbyEntries.Count; i++)
             {
+                var entry = director.LobbyEntries[i];
                 bool entryIsHost = entry.ClientId == director.HostClientId.Value;
                 if (!entryIsHost && !entry.Ready) everyoneReady = false;
                 _players.Add(BuildPlayerRow(entry, entryIsHost, entry.ClientId == localId));
@@ -218,15 +226,8 @@ namespace BuyucuArena.UI
             row.Add(name);
             var kit = NewLabel(ClassPalette.NameOf(entry.Kit), "label", "lobby__row-class", ClassPalette.UssClassOf(entry.Kit));
             row.Add(kit);
-            if (entry.InMatch)
-            {
-                row.Add(NewLabel("Maçta — izliyor", "label-muted", "lobby__row-status"));
-            }
-            else
-            {
-                row.Add(NewLabel(entry.Ready ? "Hazır" : "Bekliyor", "label", "lobby__row-status",
-                    entry.Ready ? "text-good" : "label-muted"));
-            }
+            row.Add(NewLabel(entry.Ready ? "Hazır" : "Bekliyor", "label", "lobby__row-status",
+                entry.Ready ? "text-good" : "label-muted"));
             row.Add(NewLabel(isHost ? "(host)" : string.Empty, "label-muted", "lobby__row-tag"));
             return row;
         }

@@ -506,11 +506,12 @@ namespace BuyucuArena.UI
             }
             // Z/X are ignored while the cursor is free (PlayerCaster), so say so.
             bool locked = UnityEngine.Cursor.lockState == CursorLockMode.Locked;
-            int cursor = locked ? 1 : 0;
+            bool showHint = !locked && !PauseMenu.IsOpen;
+            int cursor = showHint ? 1 : 0;
             if (cursor != _shownPickCursor)
             {
                 _shownPickCursor = cursor;
-                _pickHeader.text = locked ? _pickHeaderText : _pickHeaderUnlocked;
+                _pickHeader.text = showHint ? _pickHeaderUnlocked : _pickHeaderText;
             }
         }
 

@@ -55,6 +55,14 @@
     -unity-text-outline-color: var(--ba-outline);
 }
 
+.killfeed__dot {
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    border-radius: 6px;
+    border-width: 6px;
+}
+
 .killfeed__arrow {
     margin: 0 10px;
     color: var(--ba-text);
@@ -120,7 +128,7 @@
     padding: 8px 10px;
     margin-bottom: 6px;
     border-radius: 8px;
-    background-color: rgba(255, 255, 255, 0.06);
+    background-color: var(--ba-card);
 }
 
 /* ---------- Bottom centre: player panel ---------- */
@@ -178,7 +186,7 @@
 }
 
 .hud-heart--empty {
-    background-color: rgba(8, 6, 14, 0.7);
+    background-color: var(--ba-bar-track);
 }
 
 .hud-protected {
