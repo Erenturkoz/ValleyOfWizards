@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Yo\u011Fun Etki"
   Description: "Hasar %20 artar, yar\u0131\xE7ap %15 azal\u0131r."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1.2
   CooldownMultiplier: 1

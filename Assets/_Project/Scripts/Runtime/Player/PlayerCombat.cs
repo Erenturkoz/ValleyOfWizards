@@ -51,19 +51,19 @@ namespace BuyucuArena.Player
             Stocks.Value = stocks;
         }
 
-        private Renderer[] _lifeRenderers;
+        private Transform _lifeVisualRoot;
         private Collider[] _lifeColliders;
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
-            _lifeRenderers = GetComponentsInChildren<Renderer>();
+            _lifeVisualRoot = NetworkObject.GetGraphicalObject() ?? transform.Find("Graphics");
             _lifeColliders = GetComponentsInChildren<Collider>();
             Health.OnChange += OnLifeHealthChanged;
         }
         public override void OnStartClient()
         {
             base.OnStartClient();
-            if (Health.Value <= 0) HideDeadLife();
+            SetLifeVisible(Health.Value > 0);
         }
         public override void OnStopNetwork()
         {
@@ -72,14 +72,15 @@ namespace BuyucuArena.Player
         }
         private void OnLifeHealthChanged(int previous, int next, bool asServer)
         {
-            if (next <= 0) HideDeadLife();
+            SetLifeVisible(next > 0);
         }
-        private void HideDeadLife()
+        private void SetLifeVisible(bool visible)
         {
             if (IsTrainingDummy) return;
             // The object remains only as a progression endpoint until respawn/lobby cleanup.
-            foreach (var renderer in _lifeRenderers) if (renderer != null) renderer.enabled = false;
-            foreach (var collider in _lifeColliders) if (collider != null) collider.enabled = false;
+            // Includes inactive FX, lights and effects enabled later by level/status callbacks.
+            if (_lifeVisualRoot != null) _lifeVisualRoot.gameObject.SetActive(visible);
+            foreach (var collider in _lifeColliders) if (collider != null) collider.enabled = visible;
         }
 
         public override void OnStartServer()

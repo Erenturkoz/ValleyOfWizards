@@ -20,12 +20,6 @@
             <ui:Label name="hud-death-sub" text="" class="label hud-death-sub hidden" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <ui:VisualElement name="hud-picks" class="panel panel--solid hud-picks hidden" picking-mode="Ignore">
-            <ui:Label name="hud-pick-header" text="" class="subtitle hud-pick-header" picking-mode="Ignore" />
-            <ui:Label name="hud-pick-left" text="" class="label hud-pick-card" picking-mode="Ignore" />
-            <ui:Label name="hud-pick-right" text="" class="label hud-pick-card" picking-mode="Ignore" />
-        </ui:VisualElement>
-
         <ui:VisualElement name="hud-bottom" class="hud-bottom" picking-mode="Ignore">
             <ui:VisualElement name="hud-statuses" class="row hud-statuses" picking-mode="Ignore" />
 

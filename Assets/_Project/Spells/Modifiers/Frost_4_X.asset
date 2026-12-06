@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "A\u011F\u0131r Par\xE7a"
   Description: "Par\xE7ala daha g\xFC\xE7l\xFC savurur ve daha uza\u011Fa gider."
-  TargetSlot: 1
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

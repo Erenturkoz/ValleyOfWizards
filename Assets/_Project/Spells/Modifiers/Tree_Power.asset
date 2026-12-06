@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "G\xFC\xE7l\xFC At\u0131\u015F"
   Description: "Hasar %15 artar, bekleme s\xFCresi %15 uzar."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1.15
   CooldownMultiplier: 1.15

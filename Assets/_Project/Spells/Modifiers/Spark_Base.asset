@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "K\u0131v\u0131lc\u0131m Sa\xE7\u0131lmas\u0131"
   Description: "\xDC\xE7 k\xFC\xE7\xFCk ate\u015F mermisi, 10\xB0 yay\u0131lma."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

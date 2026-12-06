@@ -15,7 +15,6 @@ MonoBehaviour:
   DisplayName: "So\u011Fuk Ya\u011Fmur"
   Description: "Ya\u011Fmur Bulutu Buz elementine ge\xE7er, Islak yerine \xDC\u015F\xFCm\xFC\u015F
     uygular."
-  TargetSlot: 1
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

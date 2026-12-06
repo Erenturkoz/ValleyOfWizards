@@ -35,7 +35,7 @@ namespace BuyucuArena.UI
 
         private VisualElement _root;
         private Label _timer, _remaining, _reaction, _milestone, _death, _deathSub;
-        private VisualElement _picks, _player, _hearts, _healthFill, _xpFill, _statuses;
+        private VisualElement _player, _hearts, _healthFill, _xpFill, _statuses;
         private Label _level, _class, _protected, _healthText, _xpText;
         private readonly VisualElement[] _slot = new VisualElement[SlotViews];
         private readonly VisualElement[] _slotCooldown = new VisualElement[SlotViews];
@@ -106,7 +106,6 @@ namespace BuyucuArena.UI
             _milestone = _root.Q<Label>("hud-milestone");
             _death = _root.Q<Label>("hud-death");
             _deathSub = _root.Q<Label>("hud-death-sub");
-            _picks = _root.Q<VisualElement>("hud-picks");
             _player = _root.Q<VisualElement>("hud-player");
             _statuses = _root.Q<VisualElement>("hud-statuses");
             _hearts = _root.Q<VisualElement>("hud-hearts");
@@ -233,7 +232,6 @@ namespace BuyucuArena.UI
                 UpdateSlots();
                 UpdateStatusBadges();
             }
-            UpdatePicks(showPlayer);
         }
 
         private void UpdateTop(MatchDirector director)
@@ -316,7 +314,7 @@ namespace BuyucuArena.UI
             if (_lastLevel > 0 && level > _lastLevel)
             {
                 // Several levels can arrive at once; announce the highest milestone crossed.
-                _milestoneText = Crossed(_lastLevel, level, 10) ? "Son büyü hazır: R"
+                _milestoneText = Crossed(_lastLevel, level, ProgressionRules.UltimateLevel) ? "Son büyü hazır: R"
                     : Crossed(_lastLevel, level, 8) ? "Tempo arttı!"
                     : Crossed(_lastLevel, level, 3) ? "Hasar açıldı!"
                     : LevelNames[Mathf.Clamp(level, 1, ProgressionRules.MaxLevel)];
@@ -482,6 +480,5 @@ namespace BuyucuArena.UI
             }
         }
 
-        private void UpdatePicks(bool showPlayer) => _picks.AddToClassList("hidden");
     }
 }

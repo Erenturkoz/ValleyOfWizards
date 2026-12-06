@@ -84,7 +84,7 @@ namespace BuyucuArena.Player
             bool playing = director.Phase.Value == MatchPhase.Playing;
             LocalPlayerState(director, out bool hasLocal, out bool hasLive);
             bool spectatingMatch = playing && director.LocalIsSpectator && !hasLive;
-            bool wantOverview = !playing && !hasLocal;
+            bool wantOverview = !playing && !hasLive;
 
             if (!spectatingMatch && !wantOverview)
             {

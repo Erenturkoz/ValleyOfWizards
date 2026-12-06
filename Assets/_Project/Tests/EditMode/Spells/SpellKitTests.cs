@@ -8,20 +8,15 @@ namespace BuyucuArena.Tests.Spells
     public sealed class SpellKitTests
     {
         [Test]
-        public void SpellIds_ModifyingCopy_DoesNotChangeKit()
+        public void UltimateSpellId_ReadsSerializedDefinition()
         {
             var kit = ScriptableObject.CreateInstance<SpellKit>();
             try
             {
                 var serialized = new SerializedObject(kit);
-                var ids = serialized.FindProperty("spellIds");
-                ids.arraySize = 2;
-                ids.GetArrayElementAtIndex(0).intValue = 1;
-                ids.GetArrayElementAtIndex(1).intValue = 2;
+                serialized.FindProperty("ultimateSpellId").intValue = 9;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
-                var copy = kit.SpellIds;
-                copy[0] = 99;
-                Assert.That(kit.SpellIds, Is.EqualTo(new byte[] { 1, 2 }));
+                Assert.That(kit.UltimateSpellId, Is.EqualTo(9));
             }
             finally { Object.DestroyImmediate(kit); }
         }

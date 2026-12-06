@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Sars\u0131c\u0131 Patlama"
   Description: "Patlama daha g\xFC\xE7l\xFC savurur, daha az hasar verir."
-  TargetSlot: 1
   GrantSpellId: 0
   DamageMultiplier: 0.85
   CooldownMultiplier: 1

@@ -105,32 +105,6 @@
     margin-top: 6px;
 }
 
-/* ---------- Right middle: pick cards ---------- */
-
-.hud-picks {
-    position: absolute;
-    right: 18px;
-    top: 50%;
-    translate: 0 -50%;
-    width: 440px;
-    padding: 14px 18px;
-}
-
-.hud-pick-header {
-    font-size: 22px;
-    white-space: normal;
-    margin-bottom: 8px;
-}
-
-.hud-pick-card {
-    white-space: normal;
-    font-size: 20px;
-    padding: 8px 10px;
-    margin-bottom: 6px;
-    border-radius: 8px;
-    background-color: var(--ba-card);
-}
-
 /* ---------- Bottom centre: player panel ---------- */
 
 .hud-bottom {

@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Seri Par\xE7a"
   Description: "Par\xE7ala daha s\u0131k kullan\u0131labilir, daha az hasar verir."
-  TargetSlot: 1
   GrantSpellId: 0
   DamageMultiplier: 0.8
   CooldownMultiplier: 0.75

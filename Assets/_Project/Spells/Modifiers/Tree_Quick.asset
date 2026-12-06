@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Seri At\u0131\u015F"
   Description: "Bekleme s\xFCresi %15 k\u0131sal\u0131r, hasar %15 azal\u0131r."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 0.85
   CooldownMultiplier: 0.85

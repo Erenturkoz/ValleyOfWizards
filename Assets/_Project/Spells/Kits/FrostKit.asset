@@ -13,6 +13,5 @@ MonoBehaviour:
   m_Name: FrostKit
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellKit
   displayName: Buz
-  spellIds: 0304
   ultimateSpellId: 9
   Tree: {fileID: 11400000, guid: a5d913a2f5f738042ae8da29a54b81f4, type: 2}

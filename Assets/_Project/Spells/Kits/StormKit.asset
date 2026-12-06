@@ -13,6 +13,5 @@ MonoBehaviour:
   m_Name: StormKit
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellKit
   displayName: "F\u0131rt\u0131na"
-  spellIds: 0607
   ultimateSpellId: 10
   Tree: {fileID: 11400000, guid: c01af254588b33142b98d50a6b829fe9, type: 2}

@@ -8,7 +8,10 @@ namespace BuyucuArena.Spells
     public sealed class SkillCooldownState
     {
         public struct SpellTime { public byte Id; public float Remaining; }
-        public struct Snapshot { public float[] Slots; public SpellTime[] Spells; }
+        public struct Snapshot { public float[] Slots; public List<SpellTime> Spells; }
+        // Borrowed until the next Capture; FishNet serializes synchronously before reuse.
+        private readonly List<SpellTime> _captureSpells = new(255);
+        private readonly float[] _captureSlots = new float[6];
         private readonly float[] _slots = new float[6];
         private readonly float[] _spells = new float[256];
         public float Remaining(int slot, byte spell) => slot >= 0 && slot < 6
@@ -35,10 +38,11 @@ namespace BuyucuArena.Spells
         }
         public Snapshot Capture()
         {
-            var spells = new List<SpellTime>();
+            _captureSpells.Clear();
             for (int i = 1; i < 256; i++)
-                if (_spells[i] > 0f) spells.Add(new SpellTime { Id = (byte)i, Remaining = _spells[i] });
-            return new Snapshot { Slots = (float[])_slots.Clone(), Spells = spells.ToArray() };
+                if (_spells[i] > 0f) _captureSpells.Add(new SpellTime { Id = (byte)i, Remaining = _spells[i] });
+            Array.Copy(_slots, _captureSlots, 6);
+            return new Snapshot { Slots = _captureSlots, Spells = _captureSpells };
         }
         public void Restore(Snapshot snapshot)
         {

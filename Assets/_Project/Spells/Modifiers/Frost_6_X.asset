@@ -15,7 +15,6 @@ MonoBehaviour:
   DisplayName: "Uzak M\u0131zrak"
   Description: "Buz M\u0131zra\u011F\u0131 daha uza\u011Fa gider, bekleme s\xFCresi
     uzar."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1.1

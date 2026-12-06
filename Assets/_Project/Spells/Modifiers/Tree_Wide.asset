@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Geni\u015F Etki"
   Description: "Yar\u0131\xE7ap %20 artar, hasar %15 azal\u0131r."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 0.85
   CooldownMultiplier: 1

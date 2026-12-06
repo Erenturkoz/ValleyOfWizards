@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Buz K\u0131v\u0131lc\u0131m\u0131"
   Description: "Q slotuna Buz M\u0131zra\u011F\u0131 eklenir."
-  TargetSlot: 2
   GrantSpellId: 3
   DamageMultiplier: 1
   CooldownMultiplier: 1

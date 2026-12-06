@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "H\u0131zl\u0131 Ate\u015F"
   Description: "Ate\u015F Topu h\u0131zlan\u0131r, daha az hasar verir."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 0.85
   CooldownMultiplier: 1

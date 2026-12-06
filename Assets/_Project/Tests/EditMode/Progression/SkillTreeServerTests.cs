@@ -1,5 +1,6 @@
 ﻿using BuyucuArena.Progression;
 using BuyucuArena.Spells;
+using BuyucuArena.Player;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -102,7 +103,6 @@ namespace BuyucuArena.Tests.Progression
         [Test]
         public void ChangeSpell_RefundsDescendants_AndModifiersFollowColumn()
         {
-            _first.TargetSlot = 0; // Legacy routing must not leak this upgrade onto left click.
             Assert.That(Take(2), Is.True);
             Assert.That(Take(5), Is.True);
             Assert.That(_tree.ModifiersFor(2, _state), Does.Contain(_first));
@@ -128,6 +128,46 @@ namespace BuyucuArena.Tests.Progression
             predicted.Restore(snapshot);
             Assert.That(predicted.Remaining(2, 3), Is.EqualTo(12f));
         }
+        [Test]
+        public void IdleCast_IsDefaultEvenWithKitAndTree()
+        {
+            var tree = new SkillTreeState { Taken = 7, OptionBits = 5 };
+            for (byte kit = 0; kit < 3; kit++)
+                Assert.That(PlayerCaster.CastData.Create(0, kit, tree, Vector3.one, 42),
+                    Is.EqualTo(default(PlayerCaster.CastData)));
+            var cast = PlayerCaster.CastData.Create(4, 2, tree, Vector3.one, 42);
+            Assert.That(cast.Mask, Is.EqualTo(4));
+            Assert.That(cast.Kit, Is.EqualTo(2));
+            Assert.That(cast.Taken, Is.EqualTo(tree.Taken));
+            Assert.That(cast.Options, Is.EqualTo(tree.OptionBits));
+            Assert.That(cast.Aim, Is.EqualTo(Vector3.one));
+            Assert.That(cast.Sequence, Is.EqualTo(42));
+        }
+
+        [Test]
+        public void Capture_ReusesBuffers_RemovesExpiredSpells_AndRestoreOwnsItsCopy()
+        {
+            _cooldowns.Record(0, 1, 2f);
+            _cooldowns.Record(2, 3, 12f);
+            var first = _cooldowns.Capture();
+            var restored = new SkillCooldownState();
+            restored.Restore(first);
+            _cooldowns.Advance(3f);
+            var next = _cooldowns.Capture();
+            Assert.That(next.Slots, Is.SameAs(first.Slots));
+            Assert.That(next.Spells, Is.SameAs(first.Spells));
+            Assert.That(next.Spells.Count, Is.EqualTo(1));
+            Assert.That(next.Spells[0].Id, Is.EqualTo(3));
+            Assert.That(next.Spells[0].Remaining, Is.EqualTo(9f));
+            Assert.That(restored.Remaining(0, 1), Is.EqualTo(2f));
+            Assert.That(restored.Remaining(2, 3), Is.EqualTo(12f));
+            _cooldowns.Reset();
+            var empty = _cooldowns.Capture();
+            Assert.That(empty.Spells, Is.Empty);
+            restored.Restore(empty);
+            Assert.That(restored.Remaining(2, 3), Is.Zero);
+        }
+
         [Test]
         public void Reset_ClearsTree()
         {

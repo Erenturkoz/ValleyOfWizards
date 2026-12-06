@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Geni\u015F Patlama"
   Description: "Patlama geni\u015Fler, daha az hasar verir."
-  TargetSlot: 1
   GrantSpellId: 0
   DamageMultiplier: 0.8
   CooldownMultiplier: 1

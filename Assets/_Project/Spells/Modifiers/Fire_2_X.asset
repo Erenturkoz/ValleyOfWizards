@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "\u0130ri Ate\u015F"
   Description: "Ate\u015F Topu b\xFCy\xFCr, daha yava\u015F gider."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

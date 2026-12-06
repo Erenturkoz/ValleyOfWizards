@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using FishNet.Connection;
 using BuyucuArena.Match;
 using BuyucuArena.Progression;
 using BuyucuArena.Spells;
@@ -28,6 +30,12 @@ namespace BuyucuArena.Player
             public ulong Taken;
             public ulong Options;
             public Vector3 Aim;
+            public static CastData Create(byte mask, byte kit, SkillTreeState tree, Vector3 aim, byte sequence) =>
+                mask == 0 ? default : new CastData
+                {
+                    Mask = mask, Kit = kit, Taken = tree.Taken, Options = tree.OptionBits,
+                    Aim = aim, Sequence = sequence
+                };
             private uint _tick;
             public void Dispose() { }
             public uint GetTick() => _tick;
@@ -55,6 +63,9 @@ namespace BuyucuArena.Player
         private ProgressionRules _rules;
         private byte? _pendingInitialKit;
         private byte _sequence;
+        private bool _configured;
+        private bool _reliableReconcilePending;
+        private readonly HashSet<NetworkConnection> _cooldownRecipients = new();
         private readonly SpellDefinition[] _spells = new SpellDefinition[FixedSlotCount];
         private readonly ResolvedSpell[] _resolved = new ResolvedSpell[FixedSlotCount];
         private readonly SkillCooldownState _predictedCooldowns = new();
@@ -87,7 +98,15 @@ namespace BuyucuArena.Player
             _combat = GetComponent<PlayerCombat>();
             _status = GetComponent<PlayerStatus>();
             _progression = GetComponent<PlayerProgression>();
-            _kits = GetComponent<SpellLoadout>().Kits;
+            _configured = false;
+            _kits = GetComponent<SpellLoadout>()?.Kits;
+            if (catalog == null || progressionSettings == null || _kits == null || _kits.Length == 0 ||
+                _progression == null || _combat == null || _input == null || _aim == null)
+            {
+                Debug.LogError("[PlayerCaster] Missing catalog, progression settings, kits or player components; casting disabled.", this);
+                return;
+            }
+            _configured = true;
             _rules = progressionSettings.BuildRules();
             _progression.TreeChanged += ResolveVisuals;
             _progression.Level.OnChange += OnProgressionChanged;
@@ -116,13 +135,15 @@ namespace BuyucuArena.Player
                 _progression.PowerLevel.OnChange -= OnProgressionChanged;
             }
             Kit.OnChange -= OnProgressionChanged;
+            _configured = false;
+            _reliableReconcilePending = false;
             if (IsOwner) PlayerInputReader.TreeOpen = false;
             base.OnStopNetwork();
         }
         private void OnProgressionChanged(byte previous, byte next, bool asServer) => ResolveVisuals();
         private void ResolveVisuals()
         {
-            if (_progression == null) return;
+            if (!_configured) return;
             for (int slot = 0; slot < FixedSlotCount; slot++)
             {
                 _spells[slot] = DefinitionFor(Kit.Value, slot, _progression.TreeState, _progression.Level.Value);
@@ -155,6 +176,7 @@ namespace BuyucuArena.Player
 
         protected override void TimeManager_OnTick()
         {
+            if (!_configured) return;
             // Server time advances once per real tick, never once per queued client input.
             if (IsServerStarted) ServerCooldowns?.Advance((float)TimeManager.TickDelta);
             var data = new CastData();
@@ -164,25 +186,42 @@ namespace BuyucuArena.Player
                     Cursor.lockState == CursorLockMode.Locked && _combat.Health.Value > 0;
                 for (int slot = 0; slot < FixedSlotCount; slot++)
                     if (_input.ConsumeCastPressed(slot) && canAct) data.Mask |= (byte)(1 << slot);
-                data.Kit = Kit.Value;
-                data.Taken = _progression.TreeState.Taken;
-                data.Options = _progression.TreeState.OptionBits;
-                if (data.Mask != 0) { data.Aim = _aim.AimPoint; data.Sequence = _sequence; _sequence += FixedSlotCount; }
+                if (data.Mask != 0)
+                {
+                    data = CastData.Create(data.Mask, Kit.Value, _progression.TreeState, _aim.AimPoint, _sequence);
+                    _sequence += FixedSlotCount;
+                }
             }
             Simulate(data);
         }
         protected override void TimeManager_OnPostTick() => CreateReconcile();
         public override void CreateReconcile()
         {
-            if (!IsServerStarted || ServerCooldowns == null) return;
-            ReconcileCooldowns(new CooldownData { Cooldowns = ServerCooldowns.Capture(), Tree = _progression.TreeState,
-                Kit = Kit.Value, Level = _progression.Level.Value, Power = _progression.PowerLevel.Value });
+            if (!_configured || !IsServerStarted || ServerCooldowns == null || !Owner.IsValid) return;
+            // FishNet 4.7.4 serializes and copies reconcile bytes to recipients synchronously.
+            // Forward motor state normally, but never disclose private cooldowns to observers.
+            // Swap the collection reference only for this call; do not change observer membership.
+            var observers = NetworkObject.Observers;
+            _cooldownRecipients.Clear();
+            _cooldownRecipients.Add(Owner);
+            NetworkObject.Observers = _cooldownRecipients;
+            try
+            {
+                ReconcileCooldowns(new CooldownData { Cooldowns = ServerCooldowns.Capture(), Tree = _progression.TreeState,
+                    Kit = Kit.Value, Level = _progression.Level.Value, Power = _progression.PowerLevel.Value },
+                    _reliableReconcilePending ? Channel.Reliable : Channel.Unreliable);
+                _reliableReconcilePending = false;
+            }
+            finally { NetworkObject.Observers = observers; }
         }
+
+        // Flush after simulation so the snapshot and FishNet's tick refer to the same state.
+        internal void ServerTreeEdited() => _reliableReconcilePending = true;
 
         [Replicate]
         private void Simulate(CastData data, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
         {
-            if (!IsServerStarted && !IsOwner) return;
+            if (!_configured || (!IsServerStarted && !IsOwner)) return;
             var cooldowns = IsServerStarted ? ServerCooldowns : _predictedCooldowns;
             if (cooldowns == null) return;
             if (!IsServerStarted) cooldowns.Advance((float)TimeManager.TickDelta);

@@ -15,7 +15,6 @@ MonoBehaviour:
   DisplayName: "\u0130nce M\u0131zrak"
   Description: "Buz M\u0131zra\u011F\u0131 h\u0131zlan\u0131r ve daha \xE7ok hasar
     verir, incelir."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1.1
   CooldownMultiplier: 1

@@ -15,7 +15,6 @@ MonoBehaviour:
   DisplayName: "Seri \u015Eim\u015Fek"
   Description: "Y\u0131ld\u0131r\u0131m daha s\u0131k kullan\u0131labilir, daha az
     hasar verir."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 0.8
   CooldownMultiplier: 0.8

@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Buz Sa\xE7\u0131lmas\u0131"
   Description: "\xDC\xE7 buz par\xE7as\u0131, 14\xB0 yay\u0131lma."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

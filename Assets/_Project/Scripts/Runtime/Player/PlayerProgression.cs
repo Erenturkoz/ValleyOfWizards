@@ -12,10 +12,9 @@ namespace BuyucuArena.Player
         public readonly SyncVar<byte> Level = new(1);
         public readonly SyncVar<byte> PowerLevel = new(1);
         public readonly SyncVar<int> Xp = new();
-        public readonly SyncVar<ulong> TreeTaken = new();
-        public readonly SyncVar<ulong> TreeOptions = new();
+        private readonly SyncVar<SkillTreeState> _treeState = new();
         public event Action TreeChanged;
-        public SkillTreeState TreeState => new() { Taken = TreeTaken.Value, OptionBits = TreeOptions.Value };
+        public SkillTreeState TreeState => _treeState.Value;
         public BuyucuArena.Spells.SkillTreeAsset Tree => _caster != null ? _caster.Tree : null;
         public int UnspentPoints => SkillTreeRules.UnspentPoints(TreeState, Level.Value);
         internal BuyucuArena.Spells.SkillCooldownState ServerCooldowns => _ledger?.CooldownsOf(_clientId);
@@ -51,22 +50,22 @@ namespace BuyucuArena.Player
             _combat = GetComponent<PlayerCombat>();
             _ = Rules;
             Level.OnChange += OnLevelChanged;
-            TreeTaken.OnChange += OnTreeChanged;
-            TreeOptions.OnChange += OnTreeChanged;
+            _treeState.OnChange += OnTreeChanged;
         }
 
         public override void OnStopNetwork()
         {
             Level.OnChange -= OnLevelChanged;
-            TreeTaken.OnChange -= OnTreeChanged;
-            TreeOptions.OnChange -= OnTreeChanged;
+            _treeState.OnChange -= OnTreeChanged;
             _ledger = null;
             base.OnStopNetwork();
         }
 
-        private void OnLevelChanged(byte previous, byte next, bool asServer) => OnTreeChanged(previous, next, asServer);
+        private void OnLevelChanged(byte previous, byte next, bool asServer) => NotifyTreeChanged(asServer);
 
-        private void OnTreeChanged(ulong previous, ulong next, bool asServer)
+        private void OnTreeChanged(SkillTreeState previous, SkillTreeState next, bool asServer) => NotifyTreeChanged(asServer);
+
+        private void NotifyTreeChanged(bool asServer)
         {
             if (!asServer && IsServerStarted) return;
             TreeChanged?.Invoke();
@@ -82,8 +81,7 @@ namespace BuyucuArena.Player
             if (PowerLevel.Value != power) PowerLevel.Value = power;
             if (Xp.Value != xp) Xp.Value = xp;
             var tree = _ledger.TreeOf(_clientId);
-            TreeOptions.Value = tree.OptionBits;
-            TreeTaken.Value = tree.Taken;
+            _treeState.Value = tree;
         }
 
         [ServerRpc]
@@ -103,6 +101,7 @@ namespace BuyucuArena.Player
             {
                 _ledger.SetTree(_clientId, state);
                 RefreshFromLedger();
+                _caster.ServerTreeEdited();
             }
         }
     }
