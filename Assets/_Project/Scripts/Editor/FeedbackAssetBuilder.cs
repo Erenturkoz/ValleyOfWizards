@@ -58,6 +58,8 @@ namespace BuyucuArena.Editor
         public static void Build()
         {
             EnsureFolders();
+            _kenney = null;
+            var kenney = K;
 
             var softDot = LoadOrCreateRadialTexture(SoftDotTexturePath, 64, r => (1f - r) * (1f - r));
             var ring = LoadOrCreateRadialTexture(RingTexturePath, 128, r => Gaussian(r, 0.88f, 0.06f));
@@ -88,10 +90,10 @@ namespace BuyucuArena.Editor
             // builder after changing the radius. The prefab expects an unscaled spawn.
             float blastRadius = blastDef.Radius > 0f ? blastDef.Radius : 3f;
 
-            var projectile = SavePrefab(BuildFireBoltProjectile(additive, trail), FireBoltProjectilePath);
-            var impact = SavePrefab(BuildFireBoltImpact(additive, smoke), FireBoltImpactPath);
+            var projectile = SavePrefab(BuildFireBoltProjectile(additive, trail, kenney), FireBoltProjectilePath);
+            var impact = SavePrefab(BuildFireBoltImpact(additive, kenney.Smoke), FireBoltImpactPath);
             var telegraphPrefab = SavePrefab(BuildBlastTelegraph(telegraph), BlastTelegraphPath);
-            var explosion = SavePrefab(BuildBlastExplosion(additive, smoke, shockwave, blastRadius), BlastExplosionPath);
+            var explosion = SavePrefab(BuildBlastExplosion(additive, kenney, shockwave, blastRadius), BlastExplosionPath);
 
             fireBoltDef.ProjectileVisual = projectile;
             fireBoltDef.ImpactVisual = impact;
@@ -207,7 +209,7 @@ namespace BuyucuArena.Editor
         // ------------------------------------------------------------------ effect prefabs
 
         /// <summary>Plain GameObject moved by spell code: glowing core, ember trail, streak. No collider.</summary>
-        private static GameObject BuildFireBoltProjectile(Material additive, Material trailMaterial)
+        private static GameObject BuildFireBoltProjectile(Material additive, Material trailMaterial, KenneyMats kenney)
         {
             var root = new GameObject("FireBoltProjectile");
 
@@ -227,6 +229,23 @@ namespace BuyucuArena.Editor
             shape.enabled = false;
             SetColorOverLifetime(core, Gradient2(FireCore, FireMid, 1f, 0f));
             SetSizeOverLifetime(core, 1f, 0.6f);
+
+            var flame = CreateSystem("Flame", root.transform, kenney.Fire);
+            main = flame.main;
+            main.loop = true;
+            main.duration = 1f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.15f, 0.25f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.5f, 0.75f);
+            main.startColor = Color.white;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 40;
+            emission = flame.emission;
+            emission.rateOverTime = 45f;
+            shape = flame.shape;
+            shape.enabled = false;
+            SetColorOverLifetime(flame, Gradient3(FireCore, FireMid, FireEdge, 0.9f, 0f));
+            SetSizeOverLifetime(flame, 1f, 0.4f);
 
             var embers = CreateSystem("Embers", root.transform, additive);
             main = embers.main;
@@ -291,14 +310,14 @@ namespace BuyucuArena.Editor
         }
 
         /// <summary>Explosion sized for the Blast radius at build time (unscaled prefab), ≤ 1.2 s.</summary>
-        private static GameObject BuildBlastExplosion(Material additive, Material smoke, Material shockwave, float radius)
+        private static GameObject BuildBlastExplosion(Material additive, KenneyMats kenney, Material shockwave, float radius)
         {
             var root = new GameObject("BlastExplosion");
             CreateFlash(root.transform, additive, radius * 1.6f);
 
-            var fireball = CreateSystem("Fireball", root.transform, additive);
+            var fireball = CreateSystem("Fireball", root.transform, kenney.Fire);
             var main = fireball.main;
-            ConfigureBurstMain(ref main, 0.35f, 0.7f, radius * 0.8f, radius * 2f, 0.7f, 1.3f);
+            ConfigureBurstMain(ref main, 0.35f, 0.7f, radius * 0.8f, radius * 2f, 1.3f, 2.2f);
             main.gravityModifier = -0.2f;
             SetBurst(fireball, 30);
             SetSphereShape(fireball, 0.3f);
@@ -317,7 +336,7 @@ namespace BuyucuArena.Editor
             SetSizeOverLifetime(ring, 0.2f, 1f);
 
             CreateSparks(root.transform, additive, 30, 6f, 12f, 0.3f, 0.6f, 0.1f, 0.22f);
-            CreateSmoke(root.transform, smoke, 10, 0.5f, 1.5f, 1.2f, 2f, 0.8f, 1.2f);
+            CreateSmoke(root.transform, kenney.Smoke, 10, 0.5f, 1.5f, 1.2f, 2f, 0.8f, 1.2f);
             return root;
         }
 
@@ -380,6 +399,7 @@ namespace BuyucuArena.Editor
             main.stopAction = ParticleSystemStopAction.None;
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
+            ApplyKenneyRotation(ps, material);
             renderer.sharedMaterial = material;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.shadowCastingMode = ShadowCastingMode.Off;

@@ -208,8 +208,8 @@ namespace BuyucuArena.Editor
         {
             var root = new GameObject("LevelAura");
             Halo(root.transform, m.Shockwave, 1.8f, 0.5f, 0.6f);
-            var motes = Loop("Motes", root.transform, m.Additive, 6f, new Vector2(1.2f, 1.8f),
-                new Vector2(0.2f, 0.5f), new Vector2(0.05f, 0.09f), Gradient2(LevelCore, LevelGold, 0.9f, 0f),
+            var motes = Loop("Motes", root.transform, K.Glint, 6f, new Vector2(1.2f, 1.8f),
+                new Vector2(0.2f, 0.5f), new Vector2(0.1f, 0.18f), Gradient2(LevelCore, LevelGold, 0.9f, 0f),
                 worldSpace: true, gravity: -0.05f);
             Ellipsoid(motes, new Vector3(0.5f, 0.9f, 0.5f), new Vector3(0f, 0.9f, 0f));
             SetupPooled(root, 1.8f);
@@ -224,8 +224,8 @@ namespace BuyucuArena.Editor
         {
             var root = new GameObject("LevelAuraMax");
             Halo(root.transform, m.Shockwave, 2.4f, 0.85f, 0.45f);
-            var motes = Loop("Motes", root.transform, m.Additive, 14f, new Vector2(1.2f, 1.8f),
-                new Vector2(0.3f, 0.7f), new Vector2(0.05f, 0.1f), Gradient2(LevelCore, LevelGold, 1f, 0f),
+            var motes = Loop("Motes", root.transform, K.Glint, 14f, new Vector2(1.2f, 1.8f),
+                new Vector2(0.3f, 0.7f), new Vector2(0.1f, 0.2f), Gradient2(LevelCore, LevelGold, 1f, 0f),
                 worldSpace: true, gravity: -0.08f);
             Ellipsoid(motes, new Vector3(0.55f, 0.9f, 0.55f), new Vector3(0f, 0.9f, 0f));
 
@@ -307,7 +307,7 @@ namespace BuyucuArena.Editor
         {
             var root = BuildUltimateTelegraphBase("MeteorTelegraph", ring, rune, 45f, 0.92f);
 
-            var sky = Loop("SkyGlow", root.transform, m.Additive, 25f, new Vector2(0.2f, 0.25f), Vector2.zero,
+            var sky = Loop("SkyGlow", root.transform, K.Fire, 25f, new Vector2(0.2f, 0.25f), Vector2.zero,
                 new Vector2(2.2f, 2.6f), Gradient2(FireCore, FireMid, 1f, 0f), worldSpace: false, sizeFrom: 1f, sizeTo: 0.7f);
             sky.transform.localPosition = new Vector3(0f, 9f, 0f);
             DisableShape(sky);
@@ -333,13 +333,13 @@ namespace BuyucuArena.Editor
         {
             var root = BuildUltimateTelegraphBase("GlacialAgeTelegraph", ring, rune, -40f, 0.92f);
 
-            var snow = Loop("Snowfall", root.transform, m.Additive, 60f, new Vector2(1.4f, 1.7f),
-                new Vector2(3f, 4f), new Vector2(0.06f, 0.12f), Gradient2(Color.white, FrostCore, 1f, 0.2f),
+            var snow = Loop("Snowfall", root.transform, K.Glint, 60f, new Vector2(1.4f, 1.7f),
+                new Vector2(3f, 4f), new Vector2(0.1f, 0.2f), Gradient2(Color.white, FrostCore, 1f, 0.2f),
                 worldSpace: true, sizeFrom: 1f, sizeTo: 0.6f);
             snow.transform.localPosition = new Vector3(0f, 5.5f, 0f);
             DownCone(snow, 0.9f, 0f);
 
-            var frost = Loop("GroundFrost", root.transform, m.Additive, 14f, new Vector2(0.9f, 1.3f),
+            var frost = Loop("GroundFrost", root.transform, K.Mist, 14f, new Vector2(0.9f, 1.3f),
                 new Vector2(0.1f, 0.4f), new Vector2(0.5f, 0.9f), Gradient2(FrostCore, FrostMid, 0.4f, 0f),
                 worldSpace: true, sizeFrom: 0.6f, sizeTo: 1.3f);
             FlatCone(frost, 0.9f, 70f);
@@ -360,7 +360,7 @@ namespace BuyucuArena.Editor
             OrbitUp(swirl, 2.5f, -1.5f, 0.6f);
             Stretch(swirl, 2f, 0.08f);
 
-            var dust = Loop("Dust", root.transform, m.Smoke, 8f, new Vector2(0.8f, 1.2f),
+            var dust = Loop("Dust", root.transform, K.Smoke, 8f, new Vector2(0.8f, 1.2f),
                 new Vector2(0.3f, 0.8f), new Vector2(0.5f, 0.9f), Gradient2(DustLight, DustDark, 0.35f, 0f),
                 worldSpace: true, sizeFrom: 0.6f, sizeTo: 1.3f);
             FlatCone(dust, 0.9f, 60f);
@@ -382,13 +382,13 @@ namespace BuyucuArena.Editor
             var c = Center(root.transform, 1f);
             ColoredFlash(c, m.Additive, radius * 1.6f, Color.white, FireCore);
 
-            var fireball = Burst("Fireball", c, m.Additive, 40, new Vector2(0.5f, 0.9f),
+            var fireball = Burst("Fireball", c, K.Fire, 40, new Vector2(0.5f, 0.9f),
                 new Vector2(radius * 0.6f, radius * 1.6f), new Vector2(radius * 0.25f, radius * 0.45f),
                 Gradient3(FireCore, FireMid, FireEdge, 1f, 0f), sizeFrom: 1f, sizeTo: 0.3f, gravity: -0.2f);
             SetSphereShape(fireball, 0.5f);
             AddDrag(fireball, 2f);
 
-            var pillar = Burst("Pillar", root.transform, m.Additive, 24, new Vector2(0.4f, 0.7f), new Vector2(10f, 18f),
+            var pillar = Burst("Pillar", root.transform, K.Fire, 24, new Vector2(0.4f, 0.7f), new Vector2(10f, 18f),
                 new Vector2(1.2f, 2.2f), Gradient3(Color.white, FireCore, FireMid, 1f, 0f), sizeFrom: 1f, sizeTo: 0.2f);
             FlatCone(pillar, radius * 0.15f, 10f);
 
@@ -404,7 +404,7 @@ namespace BuyucuArena.Editor
             rocksMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
 
             CreateSparks(root.transform, m.Additive, 40, 8f, 16f, 0.4f, 0.8f, 0.1f, 0.22f);
-            CreateSmoke(root.transform, m.Smoke, 14, 1f, 3f, radius * 0.35f, radius * 0.6f, 1.2f, 1.8f);
+            CreateSmoke(root.transform, K.Smoke, 14, 1f, 3f, radius * 0.35f, radius * 0.6f, 1.2f, 1.8f);
 
             var embers = Burst("GroundEmbers", root.transform, m.Additive, 40, new Vector2(0.8f, 1.4f),
                 new Vector2(0.5f, 2f), new Vector2(0.08f, 0.16f), Gradient3(FireCore, FireMid, FireEdge, 1f, 0f), gravity: -0.2f);
@@ -431,7 +431,7 @@ namespace BuyucuArena.Editor
 
             Ring(root.transform, m.Shockwave, radius * 2.3f, 0.45f, FrostCore, FrostMid, 0.1f, 1f);
 
-            var mist = Burst("FreezeMist", root.transform, m.Additive, 26, new Vector2(1.1f, 1.6f),
+            var mist = Burst("FreezeMist", root.transform, K.Mist, 26, new Vector2(1.1f, 1.6f),
                 new Vector2(radius * 0.8f, radius * 1.3f), new Vector2(1.4f, 2.4f), Gradient2(FrostCore, FrostMid, 0.45f, 0f),
                 sizeFrom: 0.6f, sizeTo: 1.4f);
             FlatCircle(mist, radius * 0.2f);
@@ -442,8 +442,8 @@ namespace BuyucuArena.Editor
                 new Vector2(0.1f, 0.22f), Gradient3(Color.white, FrostCore, FrostEdge, 1f, 0f), gravity: 1.2f);
             Stretch(shards, 1.2f, 0.04f);
 
-            var snow = Burst("Snow", root.transform, m.Additive, 50, new Vector2(1.2f, 1.7f), new Vector2(0.2f, 0.8f),
-                new Vector2(0.05f, 0.1f), Gradient2(Color.white, FrostCore, 1f, 0f), gravity: 0.05f);
+            var snow = Burst("Snow", root.transform, K.Glint, 50, new Vector2(1.2f, 1.7f), new Vector2(0.2f, 0.8f),
+                new Vector2(0.1f, 0.2f), Gradient2(Color.white, FrostCore, 1f, 0f), gravity: 0.05f);
             FlatCone(snow, radius * 0.9f, 30f);
             snow.transform.localPosition = new Vector3(0f, 0.5f, 0f);
             return root;
@@ -474,7 +474,7 @@ namespace BuyucuArena.Editor
             Stretch(gusts, 2.5f, 0.06f);
             LocalSpace(gusts);
 
-            var debris = Emitting("Debris", root.transform, m.Smoke, 0.9f, 30f, new Vector2(0.8f, 0.9f),
+            var debris = Emitting("Debris", root.transform, K.Smoke, 0.9f, 30f, new Vector2(0.8f, 0.9f),
                 new Vector2(4f, 7f), new Vector2(0.12f, 0.25f), Gradient2(DustDark, RockDark, 0.9f, 0f));
             FlatCone(debris, radius * 0.25f, 25f);
             OrbitUp(debris, 5f, 0f, 0f);
@@ -490,7 +490,7 @@ namespace BuyucuArena.Editor
             rain.transform.localPosition = new Vector3(0f, 3f, 0f);
             Stretch(rain, 1.4f, 0.06f);
 
-            var dust = Burst("Dust", root.transform, m.Smoke, 18, new Vector2(0.6f, 1f),
+            var dust = Burst("Dust", root.transform, K.Smoke, 18, new Vector2(0.6f, 1f),
                 new Vector2(radius * 1f, radius * 1.5f), new Vector2(0.8f, 1.4f), Gradient2(DustLight, DustDark, 0.45f, 0f),
                 sizeFrom: 0.6f, sizeTo: 1.4f);
             FlatCircle(dust, radius * 0.3f);

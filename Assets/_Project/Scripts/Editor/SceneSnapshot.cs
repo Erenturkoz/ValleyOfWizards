@@ -66,6 +66,7 @@ namespace BuyucuArena.Editor
             if (mage != null) PlayerCameraShots(mage);
             Shot("05_dummies", new Vector3(6f, 1.8f, -5f), new Vector3(6f, 1.0f, 1f), 50f);
             Shot("04_corner",new Vector3(25f, 6f, 25f), new Vector3(35f, 1f, 35f), 60f);
+            VfxShots();
             Debug.Log("[SceneSnapshot] done → " + Path.GetFullPath(OutFolder));
         }
 
@@ -125,6 +126,51 @@ namespace BuyucuArena.Editor
             cam.fieldOfView = 60f;
             Render(cam, name);
             Object.DestroyImmediate(camGo);
+        }
+
+        const string EffectsFolder = "Assets/_Project/Effects/Prefabs/";
+
+        // Effect prefabs simulated to a mid-life time on the arena floor, four per shot.
+        static void VfxShots()
+        {
+            VfxGroup("11_vfx_fire", new (string, float)[]
+            {
+                ("FireBoltImpact", 0.2f), ("BlastExplosion", 0.3f),
+                ("Elements/StatusBurning", 1.2f), ("Elements/ZoneFirestorm", 1.5f),
+            });
+            VfxGroup("12_vfx_lightning_ice", new (string, float)[]
+            {
+                ("LightningProjectile", 0.5f), ("LightningImpact", 0.1f),
+                ("IceLanceImpact", 0.2f), ("Elements/ReactionElectrocute", 0.12f),
+            });
+            VfxGroup("13_vfx_steam_wind", new (string, float)[]
+            {
+                ("Elements/ReactionSteam", 0.5f), ("Elements/ZoneBurningGround", 1.5f),
+                ("WindBlastBurst", 0.2f), ("FireBoltProjectile", 0.6f),
+            });
+        }
+
+        static void VfxGroup(string name, (string Path, float Time)[] items)
+        {
+            var spawned = new System.Collections.Generic.List<GameObject>();
+            const float z = 17f;
+            for (int i = 0; i < items.Length; i++)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EffectsFolder + items[i].Path + ".prefab");
+                if (prefab == null) { Debug.LogWarning("[SceneSnapshot] missing " + items[i].Path); continue; }
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                go.transform.position = new Vector3(-3.6f + i * 2.4f, 0f, z);
+                if (items[i].Path.Contains("Zone")) go.transform.localScale = new Vector3(1.2f, 1f, 1.2f);
+                foreach (var ps in go.GetComponentsInChildren<ParticleSystem>())
+                {
+                    ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    ps.Simulate(items[i].Time, false, true, true);
+                }
+                foreach (var ps in go.GetComponentsInChildren<ParticleSystem>()) ps.Pause(false);
+                spawned.Add(go);
+            }
+            Shot(name, new Vector3(0f, 3.6f, z - 5.5f), new Vector3(0f, 0.9f, z), 45f);
+            foreach (var go in spawned) Object.DestroyImmediate(go);
         }
 
         static void SampleIdle(GameObject go) => SampleClip(go, "Idle_A", 0.3f);
