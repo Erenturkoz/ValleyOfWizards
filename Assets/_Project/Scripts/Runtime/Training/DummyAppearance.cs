@@ -16,6 +16,9 @@ namespace BuyucuArena.Training
     {
         private static readonly int HitId = Animator.StringToHash("Hit");
         private static readonly int SpawnId = Animator.StringToHash("Spawn");
+        private static readonly int SpawnStateId = Animator.StringToHash("Spawn");
+        // Late joiners see dummies that were spawned longer ago than this standing, not rising.
+        private const double FreshSpawnSeconds = 1.0;
 
         [Tooltip("One skeleton model per variant, all under Graphics/Model.")]
         [SerializeField] private GameObject[] skeletons;
@@ -25,6 +28,7 @@ namespace BuyucuArena.Training
         [SerializeField, Min(0f)] private float deathStandInSeconds = 1.6f;
 
         public readonly SyncVar<byte> Variant = new();
+        public readonly SyncVar<uint> SpawnTick = new();
 
         private Animator _animator;
         private bool _subscribed;
@@ -54,6 +58,7 @@ namespace BuyucuArena.Training
             base.OnStartServer();
             if (skeletons != null && skeletons.Length > 0)
                 Variant.Value = (byte)Random.Range(0, skeletons.Length);
+            SpawnTick.Value = TimeManager.Tick;
         }
 
         public override void OnStartClient()
@@ -65,7 +70,15 @@ namespace BuyucuArena.Training
                 combat.OnHitClient += OnHit;
                 _subscribed = true;
             }
-            Trigger(SpawnId);
+            if (IsFreshSpawn()) Trigger(SpawnId);
+        }
+
+        private bool IsFreshSpawn()
+        {
+            uint now = TimeManager.Tick;
+            uint spawned = SpawnTick.Value;
+            // A client's Tick only approximates the server's and may trail it right after spawning.
+            return now <= spawned || now - spawned <= TimeManager.TimeToTicks(FreshSpawnSeconds);
         }
 
         public override void OnStopClient()
@@ -104,8 +117,16 @@ namespace BuyucuArena.Training
 
         private void OnHit(HitInfo hit, DamageResult result)
         {
-            if (result == DamageResult.Ignored || hit.IsPeriodic) return;
+            if (result == DamageResult.Ignored || hit.IsPeriodic || IsSpawning()) return;
             Trigger(HitId);
+        }
+
+        private bool IsSpawning()
+        {
+            if (_animator == null || !_animator.isActiveAndEnabled) return false;
+            return _animator.GetBool(SpawnId) ||
+                _animator.GetCurrentAnimatorStateInfo(0).shortNameHash == SpawnStateId ||
+                (_animator.IsInTransition(0) && _animator.GetNextAnimatorStateInfo(0).shortNameHash == SpawnStateId);
         }
 
         private void Trigger(int id)

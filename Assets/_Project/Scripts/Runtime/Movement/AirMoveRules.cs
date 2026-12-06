@@ -104,6 +104,24 @@ namespace BuyucuArena.Movement
             nextZ += dz * fraction;
         }
 
+        /// <summary>
+        /// Air velocity once an air dodge ends: the dodge's heading at the given (normal, slowed) move speed,
+        /// so the dodge carries its direction instead of snapping back to pre-dodge momentum.
+        /// </summary>
+        public static void AirDodgeExitVelocity(float dirX, float dirZ, float speed, out float x, out float z)
+        {
+            float length = (float)Math.Sqrt(dirX * dirX + dirZ * dirZ);
+            if (length < 1e-6f)
+            {
+                x = 0f;
+                z = 0f;
+                return;
+            }
+            float scale = Math.Max(0f, speed) / length;
+            x = dirX * scale;
+            z = dirZ * scale;
+        }
+
         public static bool CanAirDodge(AirMoveState s, bool grounded)
         {
             return grounded || !s.AirDodgeUsed;

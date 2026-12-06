@@ -143,19 +143,20 @@ namespace BuyucuArena.Editor
             return parent;
         }
 
+        /// <summary>x, z, height, footprint width (X), footprint depth (Z).</summary>
+        public static readonly (float x, float z, float height, float width, float depth)[] Obstacles =
+        {
+            (15f, 15f, 4f, 2f, 2f), (-12f, -12f, 3.5f, 2f, 2f), (15f, -15f, 3f, 2f, 2f),
+            (22f, 6f, 4f, 2f, 2f), (-24f, -4f, 3.5f, 2f, 2f), (5f, -24f, 3f, 2f, 2f),
+            (10f, 0f, 1.2f, 4f, 1.2f), (0f, 12f, 1.2f, 4f, 1.2f), (-10f, 0f, 1.2f, 1.2f, 4f),
+            (0f, -10f, 1.2f, 4f, 1.2f), (22f, -8f, 1.2f, 1.2f, 4f), (8f, 22f, 1.2f, 4f, 1.2f),
+            (-22f, -18f, 1.2f, 4f, 1.2f), (-6f, -20f, 1.2f, 1.2f, 4f),
+        };
+
         private static Transform CreateObstacles()
         {
             var parent = new GameObject("Obstacles").transform;
-            // x, z, height, footprint width (X), footprint depth (Z)
-            (float x, float z, float height, float width, float depth)[] obstacles =
-            {
-                (15f, 15f, 4f, 2f, 2f), (-12f, -12f, 3.5f, 2f, 2f), (15f, -15f, 3f, 2f, 2f),
-                (22f, 6f, 4f, 2f, 2f), (-24f, -4f, 3.5f, 2f, 2f), (5f, -24f, 3f, 2f, 2f),
-                (10f, 0f, 1.2f, 4f, 1.2f), (0f, 12f, 1.2f, 4f, 1.2f), (-10f, 0f, 1.2f, 1.2f, 4f),
-                (0f, -10f, 1.2f, 4f, 1.2f), (22f, -8f, 1.2f, 1.2f, 4f), (8f, 22f, 1.2f, 4f, 1.2f),
-                (-22f, -18f, 1.2f, 4f, 1.2f), (-6f, -20f, 1.2f, 1.2f, 4f),
-            };
-            foreach (var (x, z, height, width, depth) in obstacles)
+            foreach (var (x, z, height, width, depth) in Obstacles)
             {
                 var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 cube.name = "Obstacle";

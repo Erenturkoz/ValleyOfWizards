@@ -938,6 +938,7 @@ MonoBehaviour:
   speedDampSeconds: 0.1
   flipSeconds: 0.35
   flipCentreHeight: 0.9
+  actionFadeSeconds: 0.15
   hitSuppressSeconds: 0.35
 --- !u!114 &1528221705698714433
 MonoBehaviour:

@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using BuyucuArena.Match;
+using BuyucuArena.Player;
 using UnityEngine;
 
 namespace BuyucuArena.UI
 {
     /// <summary>
-    /// Client-local lobby showcase: one class-tinted Mage per lobby member, standing on an arc in the
-    /// half of the overview picture the lobby panel leaves free. Visible in the Lobby and Countdown phases; they vanish
+    /// Client-local lobby showcase: one class-tinted Mage per lobby member, standing on an arc at a fixed
+    /// world anchor (<see cref="LobbyShowcaseLayout"/>) in the strip of the static lobby overview the panel leaves free. Visible in the Lobby and Countdown phases; they vanish
     /// when Playing begins (real players spawn then).
     /// Plain GameObjects, pooled, never networked. The Spawn trigger is the one-shot "ready" flourish
     /// (the player controller has no Use_Item state).
@@ -14,15 +15,11 @@ namespace BuyucuArena.UI
     public sealed class LobbyShowcase : MonoBehaviour
     {
         private const int MaxMages = 8;
+        private const float CameraRetrySeconds = 0.5f;
         private static readonly int SpawnTrigger = Animator.StringToHash("Spawn");
 
         [SerializeField] private GameObject magePrefab;
         [SerializeField] private Material[] classMaterials = new Material[3];
-        [SerializeField] private Vector3 center = new Vector3(0f, 0f, 0f);
-        [SerializeField, Tooltip("Metres to the left (negative) or right of the camera's view centre.")]
-        private float lateralOffset = -15f;
-        [SerializeField] private float arcRadius = 4.5f;
-        [SerializeField] private float stepDegrees = 14f;
 
         private sealed class Slot
         {
@@ -39,6 +36,7 @@ namespace BuyucuArena.UI
         private readonly List<int> _stale = new(MaxMages);
         private MatchDirector _watched;
         private Camera _camera;
+        private float _nextCameraLookup;
         private int _active;
         private bool _shown;
         private bool _warnedKit;
@@ -66,7 +64,7 @@ namespace BuyucuArena.UI
                 _watched = director;
                 Refresh();
             }
-            if (_shown) Place(false);
+            if (_shown) FaceCamera(false);
         }
 
         private void Refresh()
@@ -109,7 +107,8 @@ namespace BuyucuArena.UI
             foreach (var pair in _ready)
                 if (!_seen.Contains(pair.Key)) _stale.Add(pair.Key);
             foreach (int id in _stale) _ready.Remove(id);
-            Place(true);
+            Arrange();
+            FaceCamera(true);
         }
 
         private void Hide()
@@ -167,29 +166,47 @@ namespace BuyucuArena.UI
             foreach (var r in slot.Tinted) r.sharedMaterial = classMaterials[kit];
         }
 
-        private void Place(bool force)
+        private void Arrange()
         {
-            if (_camera == null || !_camera.isActiveAndEnabled) _camera = Camera.main;
-            Vector3 forward = Vector3.forward;
-            if (_camera != null)
+            for (int i = 0; i < _active; i++)
             {
-                var camTransform = _camera.transform;
-                if (!force && camTransform.position == _lastCamPos && camTransform.rotation == _lastCamRot) return;
-                _lastCamPos = camTransform.position;
-                _lastCamRot = camTransform.rotation;
-                forward = _camera.transform.forward;
-                forward.y = 0f;
-                forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
+                Vector2 p = LobbyShowcaseLayout.WorldSlot(LobbyShowcaseLayout.Anchor, SpectatorCamera.LobbyOverviewYaw,
+                    i, _active, LobbyShowcaseLayout.Radius, LobbyShowcaseLayout.StepDegrees);
+                _pool[i].Root.transform.position = new Vector3(p.x, 0f, p.y);
             }
-            Vector3 right = new Vector3(forward.z, 0f, -forward.x);
-            Quaternion facing = Quaternion.LookRotation(-forward, Vector3.up);
-            Vector3 origin = center + right * lateralOffset;
+        }
+
+        private void FaceCamera(bool force)
+        {
+            if ((_camera == null || !_camera.isActiveAndEnabled) && Time.unscaledTime >= _nextCameraLookup)
+            {
+                _camera = Camera.main;
+                if (_camera == null) _nextCameraLookup = Time.unscaledTime + CameraRetrySeconds;
+            }
+            if (_camera == null)
+            {
+                if (force) FaceDirection(Quaternion.LookRotation(Vector3.back, Vector3.up));
+                return;
+            }
+
+            var camTransform = _camera.transform;
+            if (!force && camTransform.position == _lastCamPos && camTransform.rotation == _lastCamRot) return;
+            _lastCamPos = camTransform.position;
+            _lastCamRot = camTransform.rotation;
 
             for (int i = 0; i < _active; i++)
             {
-                Vector2 s = LobbyShowcaseLayout.Slot(i, _active, arcRadius, stepDegrees);
-                _pool[i].Root.transform.SetPositionAndRotation(origin + right * s.x - forward * s.y, facing);
+                var mage = _pool[i].Root.transform;
+                Vector3 toCamera = _lastCamPos - mage.position;
+                toCamera.y = 0f;
+                if (toCamera.sqrMagnitude > 0.0001f)
+                    mage.rotation = Quaternion.LookRotation(toCamera.normalized, Vector3.up);
             }
+        }
+
+        private void FaceDirection(Quaternion facing)
+        {
+            for (int i = 0; i < _active; i++) _pool[i].Root.transform.rotation = facing;
         }
     }
 }

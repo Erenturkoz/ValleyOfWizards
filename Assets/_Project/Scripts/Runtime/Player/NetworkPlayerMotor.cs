@@ -147,6 +147,11 @@ namespace BuyucuArena.Player
             _pendingSlowTicks = 0;
             _pendingSlowMultiplier = 1f;
             _hasPendingSlow = false;
+            _air = new AirMoveState { TicksSinceGrounded = ushort.MaxValue };
+            _grounded = false;
+            _horizontalVelocity = Vector3.zero;
+            _verticalVelocity = 0f;
+            _airDodgeActive = false;
             float tickDelta = (float)TimeManager.TickDelta;
             _dodge = new DodgeState(settings.DodgeDuration, settings.DodgeCooldown, tickDelta);
             _serverDodgeGate = new ServerDodgeGate(settings.DodgeCooldown, tickDelta, ServerDodgeToleranceTicks);
@@ -306,8 +311,17 @@ namespace BuyucuArena.Player
             }
 
             dodgeActive = !controlLocked && _dodge.IsActive(tick);
-            if (!dodgeActive)
+            if (!dodgeActive && _airDodgeActive)
+            {
                 _airDodgeActive = false;
+                // An ended air dodge keeps its heading at normal speed; a lock zeroes velocity below anyway.
+                if (!grounded && !controlLocked)
+                {
+                    AirMoveRules.AirDodgeExitVelocity(_dodge.Direction.x, _dodge.Direction.z,
+                        settings.MoveSpeed * _slowMultiplier, out float exitX, out float exitZ);
+                    _horizontalVelocity = new Vector3(exitX, 0f, exitZ);
+                }
+            }
             // A ground dodge leaving a ledge becomes an air dodge and spends the air charge.
             if (dodgeActive && !grounded && !_airDodgeActive)
             {

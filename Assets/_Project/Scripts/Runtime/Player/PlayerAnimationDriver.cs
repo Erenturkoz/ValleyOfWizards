@@ -51,6 +51,9 @@ namespace BuyucuArena.Player
         [SerializeField, Min(0.01f)] private float flipSeconds = 0.35f;
         [SerializeField, Min(0f)] private float flipCentreHeight = 0.9f;
 
+        [Tooltip("Seconds for the upper-body Action layer to fade out once Cast/Hit finish.")]
+        [SerializeField, Min(0.01f)] private float actionFadeSeconds = 0.15f;
+
         [Tooltip("Knockback right after a hit must not read as a remote dodge or double jump.")]
         [SerializeField, Min(0f)] private float hitSuppressSeconds = 0.35f;
 
@@ -203,8 +206,8 @@ namespace BuyucuArena.Player
         }
 
         /// <summary>
-        /// The upper-body layer only weighs in while Cast/Hit play or blend out, so the
-        /// locomotion pose always returns once they finish, whatever Write Defaults does.
+        /// The upper-body layer only weighs in while Cast/Hit play or blend out, then fades to zero,
+        /// so the locomotion pose always returns once they finish, whatever Write Defaults does.
         /// </summary>
         private void UpdateActionLayer()
         {
@@ -212,7 +215,14 @@ namespace BuyucuArena.Player
             bool busy = animator.GetBool(CastId) || animator.GetBool(HitId) ||
                         animator.IsInTransition(_actionLayer) ||
                         animator.GetCurrentAnimatorStateInfo(_actionLayer).shortNameHash != EmptyStateId;
-            SetActionLayerActive(busy);
+            if (busy)
+            {
+                SetActionLayerActive(true);
+                return;
+            }
+            float weight = animator.GetLayerWeight(_actionLayer);
+            if (weight > 0f)
+                animator.SetLayerWeight(_actionLayer, Mathf.MoveTowards(weight, 0f, Time.deltaTime / actionFadeSeconds));
         }
 
         private void SetActionLayerActive(bool active)

@@ -203,6 +203,30 @@ namespace BuyucuArena.Tests.Movement
         }
 
         [Test]
+        public void AirDodgeExit_CarriesDodgeHeadingAtMoveSpeed()
+        {
+            AirMoveRules.AirDodgeExitVelocity(3f, 4f, 6f, out float x, out float z);
+            Assert.That(x, Is.EqualTo(3.6f).Within(0.0001f));
+            Assert.That(z, Is.EqualTo(4.8f).Within(0.0001f));
+        }
+
+        [Test]
+        public void AirDodgeExit_SlowedSpeedScalesVelocity()
+        {
+            AirMoveRules.AirDodgeExitVelocity(0f, -1f, 6f * 0.5f, out float x, out float z);
+            Assert.That(x, Is.EqualTo(0f).Within(0.0001f));
+            Assert.That(z, Is.EqualTo(-3f).Within(0.0001f));
+        }
+
+        [Test]
+        public void AirDodgeExit_WithoutDirectionStops()
+        {
+            AirMoveRules.AirDodgeExitVelocity(0f, 0f, 6f, out float x, out float z);
+            Assert.That(x, Is.Zero);
+            Assert.That(z, Is.Zero);
+        }
+
+        [Test]
         public void Horizontal_NoInputKeepsMomentum()
         {
             AirMoveRules.SteerHorizontal(6f, 0f, 0f, 0f, 6f, 0.6f, 1f / 30f,

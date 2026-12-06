@@ -10,7 +10,8 @@ namespace BuyucuArena.Player
 {
     /// <summary>
     /// Takes the scene camera when the local player cannot play: follows other players
-    /// (click to cycle) while a match runs, or slowly orbits the arena otherwise.
+    /// (click to cycle) while a match runs, holds a fixed overview in Lobby/Countdown (lobby showcase),
+    /// or slowly orbits the arena otherwise.
     /// Never holds the camera while a live local player exists; hands the target back
     /// to the local player's CameraTarget and never leaves it null.
     /// </summary>
@@ -24,6 +25,9 @@ namespace BuyucuArena.Player
         [SerializeField] private float overviewDistance = 32f;
         [SerializeField] private float overviewPitch = 35f;
         [SerializeField] private float overviewDegreesPerSecond = 6f;
+
+        /// <summary>Fixed overview yaw while the lobby showcase is visible (Lobby and Countdown).</summary>
+        public const float LobbyOverviewYaw = 0f;
 
         public static SpectatorCamera Instance { get; private set; }
 
@@ -102,7 +106,9 @@ namespace BuyucuArena.Player
             else
             {
                 SetTarget(null);
-                Overview(true);
+                bool showcase = director.Phase.Value == MatchPhase.Lobby || director.Phase.Value == MatchPhase.Countdown;
+                if (showcase) _yaw = LobbyOverviewYaw;
+                Overview(!showcase);
             }
         }
 
