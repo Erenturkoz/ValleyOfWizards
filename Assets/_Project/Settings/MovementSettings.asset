@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Movement.MovementSettings
   MoveSpeed: 6
   Gravity: -20
+  JumpHeight: 1.2
+  DoubleJumpHeight: 1
+  AirControl: 0.6
+  CoyoteTime: 0.1
+  JumpBufferTime: 0.1
   DodgeDistance: 5
   DodgeDuration: 0.2
   DodgeCooldown: 1.5
+  KnockbackDeceleration: 12
