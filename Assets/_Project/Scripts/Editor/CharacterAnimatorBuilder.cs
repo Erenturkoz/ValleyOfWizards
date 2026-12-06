@@ -118,9 +118,10 @@ namespace BuyucuArena.Editor
             var spawn = AddState(machine, "Spawn", clips.General("Spawn_Ground"), new Vector2(50, 0));
             var death = AddState(machine, "Death", clips.General("Death_A"), new Vector2(50, 200));
 
-            var takeOff = To(locomotion, jumpStart, 0.08f);
-            takeOff.AddCondition(AnimatorConditionMode.IfNot, 0f, Grounded);
-            takeOff.AddCondition(AnimatorConditionMode.Greater, 0.5f, VerticalSpeed);
+            TakeOff(locomotion, jumpStart);
+            // Jumping again right after landing or spawning must not wait for those clips to end.
+            TakeOff(jumpLand, jumpStart);
+            TakeOff(spawn, jumpStart);
             var fallOff = To(locomotion, jumpAir, 0.2f);
             fallOff.AddCondition(AnimatorConditionMode.IfNot, 0f, Grounded);
             fallOff.AddCondition(AnimatorConditionMode.Less, -2f, VerticalSpeed);
@@ -242,6 +243,13 @@ namespace BuyucuArena.Editor
             t.duration = duration;
             t.hasFixedDuration = true;
             return t;
+        }
+
+        private static void TakeOff(AnimatorState from, AnimatorState jumpStart)
+        {
+            var t = To(from, jumpStart, 0.08f);
+            t.AddCondition(AnimatorConditionMode.IfNot, 0f, Grounded);
+            t.AddCondition(AnimatorConditionMode.Greater, 0.5f, VerticalSpeed);
         }
 
         private static void Land(AnimatorState from, AnimatorState land)

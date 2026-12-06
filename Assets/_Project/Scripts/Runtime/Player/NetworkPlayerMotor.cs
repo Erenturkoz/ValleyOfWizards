@@ -115,6 +115,18 @@ namespace BuyucuArena.Player
         /// <summary>Ground contact recorded after the last Move, including obstacle tops.</summary>
         public bool IsGroundedVisual => _grounded;
 
+        /// <summary>Predicted vertical velocity after the last simulated tick (read-only, cosmetic use).</summary>
+        public float PredictedVerticalVelocity => _verticalVelocity;
+
+        /// <summary>
+        /// Raised for the local owner only, on its live (non-replayed) tick, when a jump launches.
+        /// Cosmetic hook for animation; never raised during reconcile replays or on the server for others.
+        /// </summary>
+        public event System.Action<JumpKind> LocalJumpStarted;
+
+        /// <summary>Raised for the local owner only, on its live (non-replayed) tick, when a dodge starts.</summary>
+        public event System.Action LocalDodgeStarted;
+
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
@@ -222,6 +234,7 @@ namespace BuyucuArena.Player
 
             uint tick = data.GetTick();
             float delta = (float)TimeManager.TickDelta;
+            bool liveOwnerTick = IsOwner && state.ContainsTicked() && !state.ContainsReplayed();
 
             // Consume once on a ticked server simulation (including host), never during replay.
             if (IsServerStarted && state.ContainsTicked() && !state.ContainsReplayed())
@@ -275,6 +288,7 @@ namespace BuyucuArena.Player
                 _verticalVelocity = AirMoveRules.LaunchVelocity(
                     jump == JumpKind.Ground ? settings.JumpHeight : settings.DoubleJumpHeight, settings.Gravity, delta);
                 grounded = false;
+                if (liveOwnerTick) LocalJumpStarted?.Invoke(jump);
             }
 
             Vector3 planar = controlLocked ? Vector3.zero :
@@ -288,6 +302,7 @@ namespace BuyucuArena.Player
                 _airDodgeActive = !grounded;
                 if (serverChecksDodge)
                     _serverDodgeGate.Record(TimeManager.LocalTick);
+                if (liveOwnerTick) LocalDodgeStarted?.Invoke();
             }
 
             dodgeActive = !controlLocked && _dodge.IsActive(tick);
@@ -342,9 +357,12 @@ namespace BuyucuArena.Player
                     allowJump: !controlLocked && !dodgeActive, out JumpKind landingJump);
                 // The compensated launch is integrated by the next Move.
                 if (landingJump != JumpKind.None)
+                {
                     _verticalVelocity = AirMoveRules.LaunchVelocity(
                         landingJump == JumpKind.Ground ? settings.JumpHeight : settings.DoubleJumpHeight,
                         settings.Gravity, delta);
+                    if (liveOwnerTick) LocalJumpStarted?.Invoke(landingJump);
+                }
             }
 
             // Count the tick just simulated, including replays; one remaining tick still applies.

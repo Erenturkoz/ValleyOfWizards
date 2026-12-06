@@ -84,7 +84,7 @@ namespace BuyucuArena.Editor
             KitSetup.ConfigurePlayer(root);
             FeedbackAssetBuilder.ConfigurePlayer(root);
             ConfigureAppearance(appearance, mage, classMaterials);
-            ConfigureAnimation(animationDriver, mage, graphics, model, combat, settings);
+            ConfigureAnimation(animationDriver, mage, graphics, model, combat, motor, settings);
             FeedbackAssetBuilder.ConfigureLevelVisuals(root);
             MageVisualBuilder.Validate(root.transform, mage);
 
@@ -119,7 +119,7 @@ namespace BuyucuArena.Editor
         }
 
         private static void ConfigureAnimation(PlayerAnimationDriver driver, GameObject mage, Transform graphics,
-            Transform model, PlayerCombat combat, MovementSettings settings)
+            Transform model, PlayerCombat combat, NetworkPlayerMotor motor, MovementSettings settings)
         {
             var animator = mage.GetComponent<Animator>();
             if (animator == null)
@@ -128,6 +128,7 @@ namespace BuyucuArena.Editor
             SetField(driver, "graphics", p => p.objectReferenceValue = graphics);
             SetField(driver, "modelPivot", p => p.objectReferenceValue = model);
             SetField(driver, "combat", p => p.objectReferenceValue = combat);
+            SetField(driver, "motor", p => p.objectReferenceValue = motor);
             SetField(driver, "movement", p => p.objectReferenceValue = settings);
             // Ground and obstacles share the Default layer in Arena_Dev.
             SetField(driver, "groundMask", p => p.intValue = 1 << 0);
@@ -166,18 +167,16 @@ namespace BuyucuArena.Editor
         private static MovementSettings LoadOrCreateSettings()
         {
             var settings = AssetDatabase.LoadAssetAtPath<MovementSettings>(SettingsPath);
-            if (settings == null)
-            {
-                settings = ScriptableObject.CreateInstance<MovementSettings>();
-                AssetDatabase.CreateAsset(settings, SettingsPath);
-            }
-            // Migrate existing generated assets as well as newly created ones.
+            if (settings != null)
+                // Keep play-test tuning; fields missing from older assets load with their initialisers.
+                return settings;
+            settings = ScriptableObject.CreateInstance<MovementSettings>();
             settings.JumpHeight = 1.2f;
             settings.DoubleJumpHeight = 1.0f;
             settings.AirControl = 0.6f;
             settings.CoyoteTime = 0.1f;
             settings.JumpBufferTime = 0.1f;
-            EditorUtility.SetDirty(settings);
+            AssetDatabase.CreateAsset(settings, SettingsPath);
             return settings;
         }
 

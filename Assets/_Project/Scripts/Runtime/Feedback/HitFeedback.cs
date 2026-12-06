@@ -133,7 +133,9 @@ namespace BuyucuArena.Feedback
             if (damageFlash != null && damageFlash.enabled)
                 damageFlash.enabled = false;
 
-            GameObject copy = Instantiate(modelPivot.gameObject, modelPivot.position, modelPivot.rotation);
+            // Use the upright parent pose: the pivot may be mid double-jump flip or hit-stop offset.
+            Transform upright = modelPivot.parent != null ? modelPivot.parent : modelPivot;
+            GameObject copy = Instantiate(modelPivot.gameObject, upright.position, upright.rotation);
             copy.name = name + " (Kill)";
             copy.transform.localScale = modelPivot.lossyScale;
             StripToRenderers(copy);

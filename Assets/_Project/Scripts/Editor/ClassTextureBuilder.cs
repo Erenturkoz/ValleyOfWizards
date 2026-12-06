@@ -182,14 +182,15 @@ namespace BuyucuArena.Editor
                 ?? throw new InvalidOperationException($"[ClassTextureBuilder] No texture importer for {assetPath}.");
             bool dirty = importer.textureType != TextureImporterType.Default || !importer.sRGBTexture ||
                          importer.wrapMode != TextureWrapMode.Clamp || importer.filterMode != FilterMode.Bilinear ||
-                         importer.maxTextureSize != AtlasSize || !importer.mipmapEnabled;
+                         importer.maxTextureSize != AtlasSize || importer.mipmapEnabled;
             if (!dirty) return;
             importer.textureType = TextureImporterType.Default;
             importer.sRGBTexture = true;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
             importer.maxTextureSize = AtlasSize;
-            importer.mipmapEnabled = true;
+            // Gradient atlas: lower mips would blend neighbouring cells (e.g. purple robe into skin).
+            importer.mipmapEnabled = false;
             importer.SaveAndReimport();
         }
 

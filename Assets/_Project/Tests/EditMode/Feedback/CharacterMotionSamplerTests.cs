@@ -8,12 +8,12 @@ namespace BuyucuArena.Tests.Feedback
     {
         private const float MoveSpeed = 6f;
         private const float Gravity = -20f;
-        private const float Dt = 1f / 60f;
 
         private CharacterMotionSampler _sampler;
         private Vector3 _position;
         private Vector3 _velocity;
         private float _time;
+        private float _dt;
 
         [SetUp]
         public void SetUp()
@@ -22,6 +22,7 @@ namespace BuyucuArena.Tests.Feedback
             _position = Vector3.zero;
             _velocity = Vector3.zero;
             _time = 0f;
+            _dt = 1f / 60f;
             _sampler.Push(_position, _time);
         }
 
@@ -29,9 +30,9 @@ namespace BuyucuArena.Tests.Feedback
         {
             for (int i = 0; i < frames; i++)
             {
-                if (gravity) _velocity.y += Gravity * Dt;
-                _position += _velocity * Dt;
-                _time += Dt;
+                if (gravity) _velocity.y += Gravity * _dt;
+                _position += _velocity * _dt;
+                _time += _dt;
                 _sampler.Grounded = grounded;
                 _sampler.Push(_position, _time);
             }
@@ -80,6 +81,21 @@ namespace BuyucuArena.Tests.Feedback
         }
 
         [Test]
+        public void DoubleJump_DetectedWhenPressedShortlyAfterGroundJump()
+        {
+            Step(10, grounded: true, gravity: false);
+            _velocity.y = 6.93f;
+            // Remote ground probes lag takeoff by a couple of frames; 6 frames = 0.1 s after launch.
+            Step(2, grounded: true, gravity: true);
+            Step(4, grounded: false, gravity: true);
+            Assert.That(_sampler.ConsumeDoubleJump(), Is.False);
+
+            _velocity.y = 6.32f;
+            Step(1, grounded: false, gravity: false);
+            Assert.That(_sampler.ConsumeDoubleJump(), Is.True);
+        }
+
+        [Test]
         public void Dodge_DetectedOnPlanarSpike()
         {
             _velocity = new Vector3(MoveSpeed, 0f, 0f);
@@ -124,11 +140,35 @@ namespace BuyucuArena.Tests.Feedback
         }
 
         [Test]
+        public void NoiseBelowThreshold_At30Fps_NoEvents()
+        {
+            _dt = 1f / 30f;
+            var random = new System.Random(11);
+            for (int i = 0; i < 150; i++)
+            {
+                float jitter = (float)(random.NextDouble() * 2.0 - 1.0);
+                _velocity = new Vector3(MoveSpeed + jitter, (float)(random.NextDouble() - 0.5) * 0.6f, jitter * 0.5f);
+                Step(1, grounded: i % 25 < 12, gravity: false);
+            }
+
+            _velocity = new Vector3(MoveSpeed * 2.2f, 0f, 0f);
+            Step(1, grounded: true, gravity: false);
+            _velocity = new Vector3(MoveSpeed, 0f, 0f);
+            Step(3, grounded: true, gravity: false);
+            Assert.That(_sampler.ConsumeDoubleJump(), Is.False);
+            Assert.That(_sampler.ConsumeDodge(), Is.False, "A one-frame hitch at 30 fps is not a dodge.");
+
+            _velocity = new Vector3(25f, 0f, 0f);
+            Step(1, grounded: true, gravity: false);
+            Assert.That(_sampler.ConsumeDodge(), Is.True, "A real dodge covers enough distance in one 30 fps frame.");
+        }
+
+        [Test]
         public void Teleport_ResetsWithoutEvents()
         {
             _velocity = new Vector3(MoveSpeed, 0f, 0f);
             Step(10, grounded: true, gravity: false);
-            _sampler.Push(_position + new Vector3(30f, 0f, 0f), _time + Dt);
+            _sampler.Push(_position + new Vector3(30f, 0f, 0f), _time + _dt);
             Assert.That(_sampler.ConsumeDodge(), Is.False);
             Assert.That(_sampler.PlanarSpeed, Is.EqualTo(0f));
         }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -22,6 +22,16 @@ namespace BuyucuArena.Editor
         public const float MinHeight = 1.6f;
         public const float MaxHeight = 2.2f;
         public const float MaxBaseOffset = 0.05f;
+
+        /// <summary>
+        /// Staff pose: the fbx(unity) staff runs along its own +Y (orb end) with the grip at its
+        /// origin. The hand bone's axes vary through the clips, so instead of a guessed local
+        /// rotation the builder samples Idle_A, points the staff straight up (tilted
+        /// <see cref="StaffForwardTiltDegrees"/> forward) in that pose, and keeps the resulting
+        /// local rotation under handslot.r.
+        /// </summary>
+        public const float StaffForwardTiltDegrees = 10f;
+        public static readonly Vector3 StaffLocalOffset = Vector3.zero;
 
         private static readonly string[] RightHandNames = { "handslot.r", "hand.r", "Hand.R", "hand_r", "Hand_R" };
 
@@ -67,6 +77,8 @@ namespace BuyucuArena.Editor
 
             var staff = Object.Instantiate(staffAsset, hand, false);
             staff.name = "Staff";
+            staff.transform.localPosition = StaffLocalOffset;
+            OrientStaffInIdlePose(mage, staff.transform, controller);
             foreach (var r in staff.GetComponentsInChildren<Renderer>(true))
                 r.sharedMaterials = Fill(staffMaterial, r.sharedMaterials.Length == 0 ? 1 : r.sharedMaterials.Length);
 
@@ -78,6 +90,19 @@ namespace BuyucuArena.Editor
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             return mage;
+        }
+
+        private static void OrientStaffInIdlePose(GameObject mage, Transform staff, AnimatorController controller)
+        {
+            AnimationClip idle = controller != null
+                ? controller.animationClips.FirstOrDefault(c => c != null && c.name.EndsWith("Idle_A") && !c.name.StartsWith("__preview__"))
+                : null;
+            if (idle == null)
+                throw new InvalidOperationException("[MageVisualBuilder] Idle_A clip not found in the player controller; cannot orient the staff.");
+            idle.SampleAnimation(mage, 0f);
+            Transform root = mage.transform;
+            Vector3 up = Quaternion.AngleAxis(StaffForwardTiltDegrees, root.right) * root.up;
+            staff.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(root.forward, up), up);
         }
 
         /// <summary>Saves MageVisual.prefab: pivot → Mage (class 0 material, idle via the player controller).</summary>

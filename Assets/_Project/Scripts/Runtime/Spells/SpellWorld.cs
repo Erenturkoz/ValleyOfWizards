@@ -24,6 +24,9 @@ namespace BuyucuArena.Spells
         /// </summary>
         public static event Action<int> CastVisualStarted;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => CastVisualStarted = null;
+
         private sealed class Projectile
         {
             public ushort Id;

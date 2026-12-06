@@ -13,16 +13,18 @@ namespace BuyucuArena.Feedback
     {
         public const float DodgeSpeedFactor = 1.8f;
         public const float DodgeRearmFactor = 1.2f;
-        public const float DodgeConfirmSeconds = 0.03f;
-        public const float DoubleJumpMinAirSeconds = 0.12f;
-        public const float DoubleJumpRise = 2f;
+        public const int DodgeConfirmSamples = 2;
+        public const float DodgeConfirmDistance = 0.5f;
+        public const float DoubleJumpMinAirSeconds = 0.04f;
+        public const float DoubleJumpImpulse = 1.2f;
         public const float DoubleJumpMinUpSpeed = 1f;
-        public const float DoubleJumpWindowSeconds = 0.15f;
+        public const float DoubleJumpWindowSeconds = 0.06f;
         public const float TeleportSpeed = 60f;
 
         private const int HistorySize = 32;
 
         private readonly float _moveSpeed;
+        private readonly float _gravity;
         private readonly float _smoothingSeconds;
         private readonly float[] _historyTime = new float[HistorySize];
         private readonly float[] _historyVertical = new float[HistorySize];
@@ -35,15 +37,18 @@ namespace BuyucuArena.Feedback
         private bool _hasVelocity;
         private bool _grounded = true;
         private float _airSeconds;
-        private float _fastSeconds;
+        private int _fastSamples;
+        private float _fastDistance;
         private bool _doubleJumpArmed = true;
         private bool _dodgeArmed = true;
         private bool _doubleJumpPending;
         private bool _dodgePending;
 
-        public CharacterMotionSampler(float moveSpeed, float smoothingSeconds = 0.08f)
+        /// <param name="gravity">Vertical acceleration while airborne (negative), as in MovementSettings.</param>
+        public CharacterMotionSampler(float moveSpeed, float smoothingSeconds = 0.08f, float gravity = -20f)
         {
             _moveSpeed = Mathf.Max(0.01f, moveSpeed);
+            _gravity = Mathf.Min(0f, gravity);
             _smoothingSeconds = Mathf.Max(0f, smoothingSeconds);
         }
 
@@ -59,6 +64,7 @@ namespace BuyucuArena.Feedback
                 if (!value) return;
                 _airSeconds = 0f;
                 _doubleJumpArmed = true;
+                ClearHistory();
             }
         }
 
@@ -90,7 +96,7 @@ namespace BuyucuArena.Feedback
             if (!_grounded) _airSeconds += dt;
             DetectDodge(planar, dt);
             DetectDoubleJump(vertical, time);
-            Remember(time, vertical);
+            if (!_grounded) Remember(time, vertical);
 
             if (!_hasVelocity)
             {
@@ -135,54 +141,70 @@ namespace BuyucuArena.Feedback
             _hasVelocity = false;
             PlanarSpeed = 0f;
             VerticalSpeed = 0f;
-            _fastSeconds = 0f;
+            _fastSamples = 0;
+            _fastDistance = 0f;
             _dodgeArmed = true;
+            ClearHistory();
+        }
+
+        private void ClearHistory()
+        {
             _historyCount = 0;
             _historyStart = 0;
         }
 
         private void DetectDodge(float planar, float dt)
         {
-            if (planar < _moveSpeed * DodgeRearmFactor)
-            {
-                _dodgeArmed = true;
-                _fastSeconds = 0f;
-                return;
-            }
             if (planar < _moveSpeed * DodgeSpeedFactor)
             {
-                _fastSeconds = 0f;
+                _fastSamples = 0;
+                _fastDistance = 0f;
+                if (planar < _moveSpeed * DodgeRearmFactor) _dodgeArmed = true;
                 return;
             }
-            _fastSeconds += dt;
-            if (_dodgeArmed && _fastSeconds >= DodgeConfirmSeconds)
+            // Frame-rate independent: two fast samples in a row, or one long one covering real distance.
+            _fastSamples++;
+            _fastDistance += planar * dt;
+            if (_dodgeArmed && (_fastSamples >= DodgeConfirmSamples || _fastDistance >= DodgeConfirmDistance))
             {
                 _dodgePending = true;
                 _dodgeArmed = false;
             }
         }
 
+        /// <summary>
+        /// An airborne character only loses vertical speed to gravity, so any upward jump in
+        /// vertical speed beyond the gravity-expected value is an impulse. Comparing against a short
+        /// window of airborne samples tolerates impulses the graphics smoother spreads over frames.
+        /// </summary>
         private void DetectDoubleJump(float vertical, float time)
         {
             if (_grounded || !_doubleJumpArmed || _airSeconds < DoubleJumpMinAirSeconds) return;
-            if (vertical < DoubleJumpMinUpSpeed || !TryRecentMinimum(time, out float lowest)) return;
-            if (vertical - lowest < DoubleJumpRise) return;
+            if (vertical < DoubleJumpMinUpSpeed || !TryOldestInWindow(time, out float oldTime, out float oldVertical)) return;
+            float expected = oldVertical + _gravity * (time - oldTime);
+            if (vertical - expected < DoubleJumpImpulse) return;
             _doubleJumpPending = true;
             _doubleJumpArmed = false;
         }
 
-        private bool TryRecentMinimum(float time, out float lowest)
+        private bool TryOldestInWindow(float time, out float oldTime, out float oldVertical)
         {
-            lowest = float.PositiveInfinity;
-            bool any = false;
+            oldTime = 0f;
+            oldVertical = 0f;
             for (int i = 0; i < _historyCount; i++)
             {
                 int index = (_historyStart + i) % HistorySize;
                 if (time - _historyTime[index] > DoubleJumpWindowSeconds) continue;
-                lowest = Mathf.Min(lowest, _historyVertical[index]);
-                any = true;
+                oldTime = _historyTime[index];
+                oldVertical = _historyVertical[index];
+                return true;
             }
-            return any;
+            if (_historyCount == 0) return false;
+            // Long frame: fall back to the latest airborne sample.
+            int last = (_historyStart + _historyCount - 1) % HistorySize;
+            oldTime = _historyTime[last];
+            oldVertical = _historyVertical[last];
+            return true;
         }
 
         private void Remember(float time, float vertical)
