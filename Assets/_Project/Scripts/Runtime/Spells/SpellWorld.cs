@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BuyucuArena.Combat;
 using BuyucuArena.Common;
@@ -17,6 +18,11 @@ namespace BuyucuArena.Spells
         public static SpellWorld Instance { get; private set; }
         /// <summary>Shared collision mask for spell hits and secondary reaction hits.</summary>
         public static int PlayerHitMask => Instance != null ? (int)Instance.hitMask : Physics.DefaultRaycastLayers;
+        /// <summary>
+        /// Client-only, cosmetic: raised once per cast on every client with the caster's ClientId
+        /// (the owner from its local prediction, everyone else from the server's cast RPC).
+        /// </summary>
+        public static event Action<int> CastVisualStarted;
 
         private sealed class Projectile
         {
@@ -132,6 +138,7 @@ namespace BuyucuArena.Spells
         public void PlayLocalCast(PlayerCaster caster, ResolvedSpell spell, Vector3 origin, Vector3 aimPoint, byte castSequence)
         {
             if (!IsClientStarted || catalog == null || !catalog.TryGet(spell.SpellId, out var definition)) return;
+            CastVisualStarted?.Invoke(caster.Owner.ClientId);
             if (spell.Kind == SpellKind.GroundArea)
             {
                 AddAreaVisual(definition, GroundPoint(aimPoint), spell.Radius, true, spell.DelaySeconds + 2f);
@@ -165,7 +172,7 @@ namespace BuyucuArena.Spells
                 uint delay = (uint)Mathf.Max(0, TickMath.SecondsToTicks(spell.DelaySeconds, (float)TimeManager.TickDelta));
                 _areas.Add(new Area { Attacker = attacker, VolleyId = volleyId, Spell = spell, Point = point, StartTick = TimeManager.LocalTick, DelayTicks = delay });
                 RpcAreaTelegraph(spell.SpellId, point, unchecked(TimeManager.Tick + delay),
-                    spell.Radius, spell.DelaySeconds);
+                    spell.Radius, spell.DelaySeconds, attacker);
                 return;
             }
             for (int index = 0; index < spell.ProjectileCount; index++)
@@ -301,6 +308,7 @@ namespace BuyucuArena.Spells
             // Index zero also removes predicted siblings the server never spawned.
             if (projectileIndex == 0)
             {
+                RaiseRemoteCastVisual(casterClientId);
                 _expiredPredictions.Clear();
                 foreach (var predicted in _predicted)
                     if (predicted.Key.Item1 == casterClientId && predicted.Key.Item2 == castSequence &&
@@ -343,9 +351,10 @@ namespace BuyucuArena.Spells
 
         [ObserversRpc]
         private void RpcAreaTelegraph(byte spellId, Vector3 point, uint detonateTick,
-            float radius, float delaySeconds)
+            float radius, float delaySeconds, int casterClientId)
         {
             if (catalog == null || !catalog.TryGet(spellId, out var spell)) return;
+            RaiseRemoteCastVisual(casterClientId);
             // This RPC has no cast identity; match only nearby, unconfirmed local telegraphs.
             for (int i = 0; i < _areaVisuals.Count; i++)
             {
@@ -371,6 +380,14 @@ namespace BuyucuArena.Spells
                 break;
             }
             if (catalog != null && catalog.TryGet(spellId, out var spell)) PlayImpact(spell, point, radius);
+        }
+
+        /// <summary>The owner already raised its cast from <see cref="PlayLocalCast"/>.</summary>
+        private void RaiseRemoteCastVisual(int casterClientId)
+        {
+            var local = ClientManager != null ? ClientManager.Connection : null;
+            if (local != null && local.IsValid && local.ClientId == casterClientId) return;
+            CastVisualStarted?.Invoke(casterClientId);
         }
 
         private ProjectileVisual CreateProjectile(SpellDefinition spell, Vector3 origin, Vector3 direction, float speed, float range, float radius, float ahead)

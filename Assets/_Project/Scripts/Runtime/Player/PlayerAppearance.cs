@@ -4,11 +4,13 @@ using UnityEngine;
 
 namespace BuyucuArena.Player
 {
-    /// <summary>Applies the shared body material for the server-selected match kit.</summary>
+    /// <summary>Applies the shared class material for the server-selected match kit to the body renderers.</summary>
     [RequireComponent(typeof(PlayerCaster))]
     public sealed class PlayerAppearance : NetworkBehaviour
     {
         [SerializeField] private Renderer body;
+        [Tooltip("Other renderers that share the body's class material (hat, head, arms, legs, cape).")]
+        [SerializeField] private Renderer[] bodyParts;
         [SerializeField] private Material[] classMaterials;
 
         private PlayerCaster _caster;
@@ -63,7 +65,11 @@ namespace BuyucuArena.Player
                 Debug.LogError($"[PlayerAppearance] Invalid kit {kit}.", this);
                 return;
             }
-            body.sharedMaterial = classMaterials[kit];
+            var material = classMaterials[kit];
+            body.sharedMaterial = material;
+            if (bodyParts == null) return;
+            foreach (var part in bodyParts)
+                if (part != null) part.sharedMaterial = material;
         }
     }
 }

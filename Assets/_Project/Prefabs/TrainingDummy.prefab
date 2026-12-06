@@ -450,6 +450,7 @@ MonoBehaviour:
   flashSeconds: 0.08
   hitStopSeconds: 0.06
   killHitStopSeconds: 0.12
+  deathStandInSeconds: 1.6
   reactionShakeMultiplier: 1.8
   reactionMinShake: 0.2
   reactionAttackerShakeScale: 0.75

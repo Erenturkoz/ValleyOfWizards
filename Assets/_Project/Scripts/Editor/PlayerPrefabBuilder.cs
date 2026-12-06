@@ -13,7 +13,9 @@ using UnityEngine.InputSystem;
 namespace BuyucuArena.Editor
 {
     /// <summary>
-    /// Builds the placeholder player prefab (capsule + facing marker) and its movement settings asset.
+    /// Builds the player prefab (capsule collider, animated class-tinted KayKit Mage under
+    /// Graphics/Model) and its movement settings asset. Also rebuilds the Mage class materials,
+    /// the player Animator Controller and the network-free MageVisual prefab.
     /// Menu: Buyucu Arena → Build Player Prefab.
     /// </summary>
     public static class PlayerPrefabBuilder
@@ -35,6 +37,11 @@ namespace BuyucuArena.Editor
             if (elementCatalog == null)
                 throw new System.InvalidOperationException($"Missing element catalog: {elementCatalogPath}. Run SpellAssetBuilder first.");
 
+            var classMaterials = ClassTextureBuilder.BuildClassMaterials();
+            var staffMaterial = ClassTextureBuilder.LoadOrCreateBaseMaterial();
+            var animatorController = CharacterAnimatorBuilder.LoadOrCreatePlayerController();
+            DeleteLegacyBodyMaterials();
+
             var root = new GameObject("Player");
             var controller = root.AddComponent<CharacterController>();
             controller.height = 2f;
@@ -43,8 +50,9 @@ namespace BuyucuArena.Editor
 
             var graphics = new GameObject("Graphics").transform;
             graphics.SetParent(root.transform, false);
-            CreateVisual(PrimitiveType.Capsule, "Body", graphics, new Vector3(0f, 1f, 0f), new Vector3(0.8f, 1f, 0.8f));
-            CreateVisual(PrimitiveType.Cube, "FacingMarker", graphics, new Vector3(0f, 1.5f, 0.45f), new Vector3(0.3f, 0.15f, 0.3f));
+            var model = new GameObject(FeedbackAssetBuilder.ModelPivotName).transform;
+            model.SetParent(graphics, false);
+            var mage = MageVisualBuilder.Create(model, classMaterials[0], staffMaterial, animatorController);
 
             var cameraTarget = new GameObject("CameraTarget").transform;
             cameraTarget.SetParent(graphics, false);
@@ -63,6 +71,7 @@ namespace BuyucuArena.Editor
             root.AddComponent<SpellLoadout>();
             var caster = root.AddComponent<PlayerCaster>();
             var appearance = root.AddComponent<PlayerAppearance>();
+            var animationDriver = root.AddComponent<PlayerAnimationDriver>();
             SetField(caster, "catalog", p => p.objectReferenceValue = AssetDatabase.LoadAssetAtPath<SpellCatalog>("Assets/_Project/Spells/SpellCatalog.asset"));
             SetField(caster, "progressionSettings", p => p.objectReferenceValue = progressionSettings);
 
@@ -74,53 +83,65 @@ namespace BuyucuArena.Editor
             SetField(cameraBinder, "cameraTarget", p => p.objectReferenceValue = cameraTarget);
             KitSetup.ConfigurePlayer(root);
             FeedbackAssetBuilder.ConfigurePlayer(root);
-            ConfigureAppearance(root, appearance);
+            ConfigureAppearance(appearance, mage, classMaterials);
+            ConfigureAnimation(animationDriver, mage, graphics, model, combat, settings);
             FeedbackAssetBuilder.ConfigureLevelVisuals(root);
+            MageVisualBuilder.Validate(root.transform, mage);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             AssetDatabase.SaveAssets();
             Object.DestroyImmediate(root);
             Debug.Log($"[PlayerPrefabBuilder] Saved {PrefabPath}");
+            MageVisualBuilder.BuildPrefab(classMaterials[0], staffMaterial, animatorController);
             return prefab;
         }
 
-        private static void ConfigureAppearance(GameObject root, PlayerAppearance appearance)
+        private static void ConfigureAppearance(PlayerAppearance appearance, GameObject mage, Material[] materials)
         {
-            var body = root.transform.Find($"Graphics/{FeedbackAssetBuilder.ModelPivotName}/Body")?.GetComponent<Renderer>();
-            if (body == null || body.sharedMaterial == null)
-                throw new System.InvalidOperationException("[PlayerPrefabBuilder] Missing body renderer or source material after ConfigurePlayer.");
-
-            var source = body.sharedMaterial;
-            var materials = new Material[ClassPalette.KitCount];
-            for (byte kit = 0; kit < materials.Length; kit++)
-            {
-                string path = $"{FeedbackAssetBuilder.EffectsFolder}/Materials/PlayerBodyClass{kit}.mat";
-                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (material == null)
-                {
-                    material = new Material(source);
-                    AssetDatabase.CreateAsset(material, path);
-                }
-                else
-                {
-                    // Update in place so repeated builder runs preserve GUIDs and references.
-                    material.shader = source.shader;
-                    material.CopyPropertiesFromMaterial(source);
-                }
-                Color color = ClassPalette.ColorOf(kit);
-                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-                if (material.HasProperty("_Color")) material.SetColor("_Color", color);
-                EditorUtility.SetDirty(material);
-                materials[kit] = material;
-            }
+            if (materials == null || materials.Length != ClassPalette.KitCount)
+                throw new System.InvalidOperationException("[PlayerPrefabBuilder] Expected one Mage class material per kit.");
+            var body = MageVisualBuilder.BodyRenderer(mage);
+            var parts = System.Array.FindAll(MageVisualBuilder.SkinnedRenderers(mage), r => r != body);
 
             SetField(appearance, "body", p => p.objectReferenceValue = body);
+            SetField(appearance, "bodyParts", p =>
+            {
+                p.arraySize = parts.Length;
+                for (int i = 0; i < parts.Length; i++)
+                    p.GetArrayElementAtIndex(i).objectReferenceValue = parts[i];
+            });
             SetField(appearance, "classMaterials", p =>
             {
                 p.arraySize = materials.Length;
                 for (int kit = 0; kit < materials.Length; kit++)
                     p.GetArrayElementAtIndex(kit).objectReferenceValue = materials[kit];
             });
+        }
+
+        private static void ConfigureAnimation(PlayerAnimationDriver driver, GameObject mage, Transform graphics,
+            Transform model, PlayerCombat combat, MovementSettings settings)
+        {
+            var animator = mage.GetComponent<Animator>();
+            if (animator == null)
+                throw new System.InvalidOperationException("[PlayerPrefabBuilder] Mage has no Animator.");
+            SetField(driver, "animator", p => p.objectReferenceValue = animator);
+            SetField(driver, "graphics", p => p.objectReferenceValue = graphics);
+            SetField(driver, "modelPivot", p => p.objectReferenceValue = model);
+            SetField(driver, "combat", p => p.objectReferenceValue = combat);
+            SetField(driver, "movement", p => p.objectReferenceValue = settings);
+            // Ground and obstacles share the Default layer in Arena_Dev.
+            SetField(driver, "groundMask", p => p.intValue = 1 << 0);
+        }
+
+        /// <summary>Plan 5's flat-colour capsule materials, replaced by the Mage class materials.</summary>
+        private static void DeleteLegacyBodyMaterials()
+        {
+            for (int kit = 0; kit < ClassPalette.KitCount; kit++)
+            {
+                string path = $"{FeedbackAssetBuilder.EffectsFolder}/Materials/PlayerBodyClass{kit}.mat";
+                if (AssetDatabase.LoadAssetAtPath<Material>(path) != null)
+                    AssetDatabase.DeleteAsset(path);
+            }
         }
 
         public static ProgressionSettings LoadProgressionSettings()
@@ -158,16 +179,6 @@ namespace BuyucuArena.Editor
             settings.JumpBufferTime = 0.1f;
             EditorUtility.SetDirty(settings);
             return settings;
-        }
-
-        private static void CreateVisual(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale)
-        {
-            var visual = GameObject.CreatePrimitive(type);
-            visual.name = name;
-            Object.DestroyImmediate(visual.GetComponent<Collider>());
-            visual.transform.SetParent(parent, false);
-            visual.transform.localPosition = position;
-            visual.transform.localScale = scale;
         }
 
         private static void SetField(Object target, string fieldName, System.Action<SerializedProperty> assign)

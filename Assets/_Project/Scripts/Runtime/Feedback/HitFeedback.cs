@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using BuyucuArena.Combat;
 using BuyucuArena.Player;
 using FishNet.Object;
@@ -14,6 +13,7 @@ namespace BuyucuArena.Feedback
     /// the victim's model. Spectators see nothing extra. Nothing here affects gameplay.
     /// Reaction hits (<see cref="HitInfo.ReactionId"/> != 0) feel like combo finishers: a stronger
     /// shake and a longer hit-stop. Periodic hits (burning, zones) only get a light flash.
+    /// Kills leave a cosmetic stand-in on every client: a white flash, then the death animation.
     /// </summary>
     [RequireComponent(typeof(PlayerCombat))]
     public sealed class HitFeedback : MonoBehaviour
@@ -36,6 +36,8 @@ namespace BuyucuArena.Feedback
         [SerializeField, Min(0f)] private float flashSeconds = 0.08f;
         [SerializeField, Min(0f)] private float hitStopSeconds = 0.06f;
         [SerializeField, Min(0f)] private float killHitStopSeconds = 0.12f;
+        [Tooltip("How long the kill stand-in stays to play its death animation (if the model has an Animator).")]
+        [SerializeField, Min(0f)] private float deathStandInSeconds = 1.6f;
 
         [Header("Reaction (combo finisher)")]
         [SerializeField, Min(1f)] private float reactionShakeMultiplier = 1.8f;
@@ -76,20 +78,23 @@ namespace BuyucuArena.Feedback
             if (result == DamageResult.Ignored || networkObject == null || !networkObject.IsClientStarted)
                 return;
 
+            bool killed = result == DamageResult.Killed;
+            // The server despawns the victim right after this RPC, which destroys the live model
+            // on every client; everyone sees a cosmetic stand-in play the death instead.
+            if (killed)
+                SpawnKillStandIn();
+
             bool isVictim = networkObject.IsOwner;
             bool isAttacker = !isVictim && IsLocalClient(hit.AttackerClientId);
             if (!isVictim && !isAttacker)
                 return;
 
-            bool killed = result == DamageResult.Killed;
             bool reaction = hit.ReactionId != 0;
 
-            // Periodic ticks: no shake and no freeze, only a light flash (a kill still leaves a stand-in).
+            // Periodic ticks: no shake and no freeze, only a light flash.
             if (hit.IsPeriodic)
             {
-                if (killed)
-                    SpawnKillStandIn();
-                else if (damageFlash != null)
+                if (!killed && damageFlash != null)
                     damageFlash.Play(periodicFlashSeconds);
                 return;
             }
@@ -106,12 +111,7 @@ namespace BuyucuArena.Feedback
             Shake(Mathf.Min(shake, cap));
 
             if (killed)
-            {
-                // The server despawns the victim right after this RPC, which destroys the live
-                // model on every client; freeze and flash a cosmetic stand-in instead.
-                SpawnKillStandIn();
                 return;
-            }
 
             if (damageFlash != null)
                 damageFlash.Play(reaction ? reactionFlashSeconds : flashSeconds);
@@ -120,14 +120,18 @@ namespace BuyucuArena.Feedback
         }
 
         /// <summary>
-        /// Unparented, renderer-only copy of the model at its on-screen pose, shown white and
-        /// frozen for the kill hit-stop, then destroyed. No colliders, no network components.
-        /// Allocates, but only once per kill.
+        /// Unparented, renderer-only copy of the model at its on-screen pose (its Animator kept),
+        /// flashed white briefly and then playing the death clip, then destroyed. No colliders,
+        /// no network components. Allocates, but only once per kill.
         /// </summary>
         private void SpawnKillStandIn()
         {
-            if (modelPivot == null || killHitStopSeconds <= 0f)
+            if (modelPivot == null || (killHitStopSeconds <= 0f && deathStandInSeconds <= 0f))
                 return;
+
+            // Restore the live materials first so a running hit flash is not copied as "original".
+            if (damageFlash != null && damageFlash.enabled)
+                damageFlash.enabled = false;
 
             GameObject copy = Instantiate(modelPivot.gameObject, modelPivot.position, modelPivot.rotation);
             copy.name = name + " (Kill)";
@@ -135,18 +139,8 @@ namespace BuyucuArena.Feedback
             StripToRenderers(copy);
 
             Material flash = damageFlash != null ? damageFlash.FlashMaterial : null;
-            if (flash != null)
-            {
-                var materials = new List<Material>(2);
-                foreach (var r in copy.GetComponentsInChildren<Renderer>(true))
-                {
-                    r.GetSharedMaterials(materials);
-                    for (int i = 0; i < materials.Count; i++)
-                        materials[i] = flash;
-                    r.SetSharedMaterials(materials);
-                }
-            }
-            Destroy(copy, killHitStopSeconds);
+            Animator animator = copy.GetComponentInChildren<Animator>(true);
+            copy.AddComponent<KillStandIn>().Play(flash, killHitStopSeconds, animator, deathStandInSeconds);
         }
 
         private static void StripToRenderers(GameObject copy)
