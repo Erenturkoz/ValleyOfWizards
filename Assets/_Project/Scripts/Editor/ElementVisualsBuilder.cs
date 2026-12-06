@@ -462,7 +462,7 @@ namespace BuyucuArena.Editor
         private static GameObject BuildReactionSteam(Mats m)
         {
             var root = new GameObject("ReactionSteam");
-            var c = Center(root.transform, 1f);
+            var c = Center(root.transform, 1.8f);
             ColoredFlash(c, m.Additive, 3f, Color.white, WaterCore);
             var cloud = Burst("SteamCloud", c, K.Smoke, 24, new Vector2(0.9f, 1.4f), new Vector2(2f, 5f),
                 new Vector2(1.2f, 2.2f), Gradient2(SteamWhite, SteamWhite, 0.85f, 0f), sizeFrom: 0.5f, sizeTo: 1.4f, gravity: -0.1f);
@@ -661,10 +661,13 @@ namespace BuyucuArena.Editor
         {
             var root = new GameObject("WindBlastBurst");
             Ring(root.transform, m.Shockwave, radius * 2f, 0.35f, WindCore, WindMid, 0.3f, 1f);
-            var twirl = Burst("Twirl", root.transform, K.Twirl, 0, new Vector2(0.35f, 0.35f), Vector2.zero,
-                new Vector2(radius * 1.9f, radius * 1.9f), Gradient2(WindCore, WindMid, 0.7f, 0f), sizeFrom: 0.4f, sizeTo: 1f);
-            SetBursts(twirl, (0f, 2));
+            var twirl = Burst("Twirl", root.transform, K.Twirl, 0, new Vector2(0.4f, 0.4f), Vector2.zero,
+                new Vector2(radius * 1.5f, radius * 1.5f), Gradient2(Color.white, WindMid, 1f, 0f), sizeFrom: 0.5f, sizeTo: 1f);
+            SetBursts(twirl, (0f, 3));
             DisableShape(twirl);
+            var twirlSpin = twirl.rotationOverLifetime;
+            twirlSpin.enabled = true;
+            twirlSpin.z = new ParticleSystem.MinMaxCurve(-6f, -4f);
             twirl.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.HorizontalBillboard;
             twirl.transform.localPosition = new Vector3(0f, 0.08f, 0f);
             var streaks = Burst("Streaks", root.transform, m.Additive, 36, new Vector2(0.25f, 0.35f),

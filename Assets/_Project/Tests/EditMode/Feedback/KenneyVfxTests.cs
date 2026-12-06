@@ -1,3 +1,4 @@
+using System.Linq;
 using BuyucuArena.Editor;
 using NUnit.Framework;
 using UnityEditor;
@@ -7,6 +8,8 @@ namespace BuyucuArena.Tests.Feedback
 {
     public class KenneyVfxTests
     {
+        private const string Prefabs = FeedbackAssetBuilder.EffectsFolder + "/Prefabs/";
+
         [Test]
         public void KenneyMaterialsExistAndUseParticlePackTextures()
         {
@@ -21,16 +24,16 @@ namespace BuyucuArena.Tests.Feedback
         }
 
         [Test]
-        public void KenneyTexturesAreImportedAsSmallTransparentMasks()
+        public void KenneyParticleTexturesAreImportedAsTransparentMasks()
         {
             foreach (var path in FeedbackAssetBuilder.KenneyMaterialPaths)
             {
                 var texture = AssetDatabase.LoadAssetAtPath<Material>(path).GetTexture("_BaseMap");
                 var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(texture));
-                Assert.AreEqual(KenneyParticleImport.MaxSize, importer.maxTextureSize);
-                Assert.IsTrue(importer.alphaIsTransparency);
-                Assert.AreEqual(TextureWrapMode.Clamp, importer.wrapMode);
-                Assert.IsTrue(importer.mipmapEnabled);
+                Assert.LessOrEqual(importer.maxTextureSize, KenneyParticleImport.SharedMaxSize, path);
+                Assert.IsTrue(importer.alphaIsTransparency, path);
+                Assert.AreEqual(TextureWrapMode.Clamp, importer.wrapMode, path);
+                Assert.IsTrue(importer.mipmapEnabled, path);
             }
         }
 
@@ -38,8 +41,24 @@ namespace BuyucuArena.Tests.Feedback
         public void FireBoltProjectileFlameUsesKenneyFire()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FeedbackAssetBuilder.FireBoltProjectilePath);
-            var core = prefab.transform.Find("Flame").GetComponent<ParticleSystemRenderer>();
-            StringAssert.StartsWith(FeedbackAssetBuilder.KenneyMaterialPrefix, core.sharedMaterial.name);
+            var flame = prefab.transform.Find("Flame");
+            Assert.IsNotNull(flame, "FireBoltProjectile has no 'Flame' child; rebuild the feedback assets");
+            StringAssert.StartsWith(FeedbackAssetBuilder.KenneyMaterialPrefix,
+                flame.GetComponent<ParticleSystemRenderer>().sharedMaterial.name);
+        }
+
+        [TestCase("BlastTelegraph")]
+        [TestCase("MeteorTelegraph")]
+        [TestCase("GlacialAgeTelegraph")]
+        [TestCase("CycloneTelegraph")]
+        public void GameplayTelegraphsKeepTheirProceduralMaterials(string prefabName)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + prefabName + ".prefab");
+            Assert.IsNotNull(prefab, prefabName);
+            var meshes = prefab.GetComponentsInChildren<MeshRenderer>(true);
+            Assert.IsNotEmpty(meshes, prefabName);
+            Assert.IsFalse(meshes.Any(r => r.sharedMaterial.name.StartsWith(FeedbackAssetBuilder.KenneyMaterialPrefix)),
+                $"{prefabName} ring/rune must stay procedural so the radius stays readable");
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,7 +11,6 @@ namespace BuyucuArena.Editor
     public static partial class FeedbackAssetBuilder
     {
         public const string KenneyMaterialPrefix = "Kenney";
-        private const string KenneyTongueName = "KenneyTongue";
 
         public struct KenneyMats
         {
@@ -39,44 +39,51 @@ namespace BuyucuArena.Editor
         };
 
         private static KenneyMats? _kenney;
+        private static HashSet<Material> _uprightKenney;
 
         private static KenneyMats K => _kenney ??= BuildKenneyMaterials();
 
         private static KenneyMats BuildKenneyMaterials()
         {
             EnsureFolders();
-            KenneyParticleImport.EnsureImported();
-            return new KenneyMats
+            var mats = new KenneyMats
             {
                 Fire = KenneyMaterial("KenneyFire", "fire_01", additive: true),
-                Tongue = KenneyMaterial("KenneyTongue", "flame_05", additive: true),
+                Tongue = KenneyMaterial("KenneyTongue", "flame_05", additive: true, KenneyParticleImport.SharedMaxSize),
                 Smoke = KenneyMaterial("KenneySmoke", "smoke_04", additive: false),
                 Mist = KenneyMaterial("KenneyMist", "smoke_07", additive: true),
                 Bolt = KenneyMaterial("KenneyBolt", "spark_01", additive: true),
-                Glint = KenneyMaterial("KenneyGlint", "magic_05", additive: true),
+                Glint = KenneyMaterial("KenneyGlint", "magic_05", additive: true, KenneyParticleImport.SharedMaxSize),
                 Twirl = KenneyMaterial("KenneyTwirl", "twirl_01", additive: true),
             };
+            _uprightKenney = new HashSet<Material> { mats.Tongue };
+            return mats;
         }
 
-        private static Material KenneyMaterial(string materialName, string sprite, bool additive)
+        private static Material KenneyMaterial(string materialName, string sprite, bool additive,
+            int maxSize = KenneyParticleImport.ParticleMaxSize)
         {
             var material = LoadOrCreateMaterial(MaterialsFolder + "/" + materialName + ".mat", ParticlesUnlitShader);
-            SetupTransparent(material, additive, KenneyParticleImport.Load(sprite), Color.white);
+            SetupTransparent(material, additive, KenneyParticleImport.Load(sprite, maxSize), Color.white);
             return material;
         }
 
-        /// <summary>Round Kenney sprites turn randomly; the flame tongue must stay upright.</summary>
-        private static bool RotatesRandomly(Material material) =>
-            material != null && material.name.StartsWith(KenneyMaterialPrefix, System.StringComparison.Ordinal)
-            && material.name != KenneyTongueName;
-
+        /// <summary>Round Kenney sprites turn randomly; the upright flame tongue only wobbles.</summary>
         private static void ApplyKenneyRotation(ParticleSystem ps, Material material)
         {
+            if (material == null) return;
             var main = ps.main;
-            if (RotatesRandomly(material))
-                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            else if (material != null && material.name == KenneyTongueName)
+            if (_kenney.HasValue && _uprightKenney.Contains(material))
                 main.startRotation = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
+            else if (_kenney.HasValue && IsKenneyMaterial(material))
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        }
+
+        private static bool IsKenneyMaterial(Material material)
+        {
+            var k = _kenney.Value;
+            return material == k.Fire || material == k.Smoke || material == k.Mist
+                || material == k.Bolt || material == k.Glint || material == k.Twirl;
         }
     }
 }

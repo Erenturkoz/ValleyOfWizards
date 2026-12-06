@@ -150,6 +150,8 @@ namespace BuyucuArena.Editor
             });
         }
 
+        static bool IsAirborne(string path) => path.Contains("Lightning") || path.Contains("FireBolt") || path.Contains("IceLance");
+
         static void VfxGroup(string name, (string Path, float Time)[] items)
         {
             var spawned = new System.Collections.Generic.List<GameObject>();
@@ -159,7 +161,7 @@ namespace BuyucuArena.Editor
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EffectsFolder + items[i].Path + ".prefab");
                 if (prefab == null) { Debug.LogWarning("[SceneSnapshot] missing " + items[i].Path); continue; }
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-                go.transform.position = new Vector3(-3.6f + i * 2.4f, 0f, z);
+                go.transform.position = new Vector3(-3.6f + i * 2.4f, IsAirborne(items[i].Path) ? 1.1f : 0f, z);
                 if (items[i].Path.Contains("Zone")) go.transform.localScale = new Vector3(1.2f, 1f, 1.2f);
                 foreach (var ps in go.GetComponentsInChildren<ParticleSystem>())
                 {
