@@ -114,7 +114,7 @@ namespace BuyucuArena.Tests.Movement
         [Test]
         public void DeferredJump_DuringDodge_DoesNotSpendAirCharge()
         {
-            var s = AirMoveRules.Tick(Airborne, false, true, Window, Window, out var jump, false);
+            var s = AirMoveRules.Tick(Airborne, false, true, Window, Window, out var jump, allowJump: false);
             Assert.That(jump, Is.EqualTo(JumpKind.None));
             Assert.That(s.AirJumpsUsed, Is.Zero);
             s = Step(s, false, false, out jump);
@@ -129,6 +129,131 @@ namespace BuyucuArena.Tests.Movement
             s = Step(s, false, true, out var jump);
             Assert.That(s.TicksSinceGrounded, Is.EqualTo(ushort.MaxValue));
             Assert.That(jump, Is.EqualTo(JumpKind.None));
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void PostMoveLanding_BufferFiresExactlyOnce(int ticksUntilLanding)
+        {
+            var s = Airborne;
+            s.AirJumpsUsed = 1;
+            s = AirMoveRules.Tick(s, false, true, 3, 3, out _);
+            for (int i = 0; i < ticksUntilLanding; i++)
+                s = AirMoveRules.Tick(s, false, false, 3, 3, out _);
+            s = AirMoveRules.LandAfterMove(s, true, out var jump);
+            Assert.That(jump, Is.EqualTo(JumpKind.Ground));
+            Assert.That(s.JumpBufferTicks, Is.Zero);
+            Assert.That(s.TicksSinceGrounded, Is.EqualTo(ushort.MaxValue));
+            s = AirMoveRules.Tick(s, false, false, 3, 3, out jump);
+            Assert.That(jump, Is.EqualTo(JumpKind.None));
+            AirMoveRules.LandAfterMove(s, true, out jump);
+            Assert.That(jump, Is.EqualTo(JumpKind.None));
+        }
+
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void PostMoveLanding_LockedOrDodgingDoesNotFire(bool locked, bool dodging)
+        {
+            var s = AirMoveRules.Tick(Airborne, false, true, 3, 3, out _, allowJump: false);
+            s = AirMoveRules.LandAfterMove(s, !locked && !dodging, out var jump);
+            Assert.That(jump, Is.EqualTo(JumpKind.None));
+            Assert.That(s.AirJumpsUsed, Is.Zero);
+        }
+
+        [Test]
+        public void PostMoveLanding_ExpiredPressDoesNotFire()
+        {
+            var s = Airborne;
+            s.AirJumpsUsed = 1;
+            s = AirMoveRules.Tick(s, false, true, 3, 3, out _);
+            for (int i = 0; i < 4; i++)
+                s = AirMoveRules.Tick(s, false, false, 3, 3, out _);
+            AirMoveRules.LandAfterMove(s, true, out var jump);
+            Assert.That(jump, Is.EqualTo(JumpKind.None));
+        }
+
+        [Test]
+        public void PostMoveLanding_ConsumedAirJumpDoesNotLaunchAgain()
+        {
+            var s = AirMoveRules.Tick(Airborne, false, true, 3, 3, out var jump);
+            Assert.That(jump, Is.EqualTo(JumpKind.Air));
+            AirMoveRules.LandAfterMove(s, true, out jump);
+            Assert.That(jump, Is.EqualTo(JumpKind.None));
+        }
+
+        [Test]
+        public void Horizontal_TakeoffKeepsGroundSpeed()
+        {
+            AirMoveRules.SteerHorizontal(6f, 0f, -6f, 0f, 6f, 0.6f, 1f / 30f,
+                true, out float x, out float z);
+            Assert.That(x, Is.EqualTo(6f));
+            Assert.That(z, Is.Zero);
+        }
+
+        [Test]
+        public void Horizontal_SteeringChangesDirectionGradually()
+        {
+            AirMoveRules.SteerHorizontal(6f, 0f, 0f, 6f, 6f, 0.6f, 1f / 30f,
+                false, out float x, out float z);
+            Assert.That(x, Is.InRange(0.01f, 5.99f));
+            Assert.That(z, Is.InRange(0.01f, 5.99f));
+            Assert.That(System.Math.Sqrt((x - 6f) * (x - 6f) + z * z),
+                Is.EqualTo(1.2f).Within(0.0001f));
+        }
+
+        [Test]
+        public void Horizontal_NoInputKeepsMomentum()
+        {
+            AirMoveRules.SteerHorizontal(6f, 0f, 0f, 0f, 6f, 0.6f, 1f / 30f,
+                false, out float x, out float z);
+            Assert.That(x, Is.EqualTo(6f));
+            Assert.That(z, Is.Zero);
+        }
+
+        [Test]
+        public void Horizontal_WalkOffLedgeKeepsRunningSpeed()
+        {
+            AirMoveRules.SteerHorizontal(6f, 0f, 6f, 0f, 6f, 0.6f, 1f / 30f,
+                false, out float x, out float z);
+            Assert.That(x, Is.EqualTo(6f));
+            Assert.That(z, Is.Zero);
+        }
+
+        [TestCase(0f)]
+        [TestCase(6f)]
+        [TestCase(9f)]
+        public void Horizontal_NeverAddsSpeedBeyondDesiredOrCarried(float carriedSpeed)
+        {
+            float x = carriedSpeed;
+            float z = 0f;
+            for (int i = 0; i < 60; i++)
+            {
+                AirMoveRules.SteerHorizontal(x, z, 0f, 6f, 6f, 0.6f, 1f / 30f,
+                    false, out x, out z);
+                Assert.That(System.Math.Sqrt(x * x + z * z),
+                    Is.LessThanOrEqualTo(System.Math.Max(6f, carriedSpeed) + 0.0001f));
+            }
+            Assert.That(x, Is.EqualTo(0f).Within(0.0001f));
+            Assert.That(z, Is.EqualTo(6f).Within(0.0001f));
+        }
+
+        [TestCase(1.2f)]
+        [TestCase(1.0f)]
+        public void CompensatedLaunch_DiscretePeakAt30HzMatchesHeight(float height)
+        {
+            const float delta = 1f / 30f;
+            const float gravity = -20f;
+            float velocity = AirMoveRules.LaunchVelocity(height, gravity, delta);
+            float y = 0f;
+            float peak = 0f;
+            for (int i = 0; i < 60; i++)
+            {
+                velocity += gravity * delta;
+                y += velocity * delta;
+                peak = System.Math.Max(peak, y);
+            }
+            Assert.That(peak, Is.EqualTo(height).Within(height * 0.03f));
         }
     }
 }

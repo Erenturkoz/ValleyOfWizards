@@ -44,6 +44,7 @@ namespace BuyucuArena.Player
             public Vector3 Position;
             public float FacingYaw;
             public float VerticalVelocity;
+            public Vector3 HorizontalVelocity;
             public uint DodgeStartTick;
             public Vector3 DodgeDirection;
             public Vector3 KnockbackVelocity;
@@ -58,11 +59,13 @@ namespace BuyucuArena.Player
 
             public ReconcileData(Vector3 position, float facingYaw, float verticalVelocity, uint dodgeStartTick,
                 Vector3 dodgeDirection, Vector3 knockbackVelocity, ushort lockTicksRemaining,
-                ushort slowTicksRemaining, float slowMultiplier, AirMoveState airState, bool grounded, bool airDodgeActive)
+                ushort slowTicksRemaining, float slowMultiplier, AirMoveState airState, bool grounded, bool airDodgeActive,
+                Vector3 horizontalVelocity)
             {
                 Position = position;
                 FacingYaw = facingYaw;
                 VerticalVelocity = verticalVelocity;
+                HorizontalVelocity = horizontalVelocity;
                 DodgeStartTick = dodgeStartTick;
                 DodgeDirection = dodgeDirection;
                 KnockbackVelocity = knockbackVelocity;
@@ -92,12 +95,11 @@ namespace BuyucuArena.Player
         private DodgeState _dodge;
         private ServerDodgeGate _serverDodgeGate;
         private float _verticalVelocity;
+        private Vector3 _horizontalVelocity;
         private AirMoveState _air = new AirMoveState { TicksSinceGrounded = ushort.MaxValue };
         private bool _grounded;
         private bool _airDodgeActive;
 
-        /// <summary>Ground contact recorded after the last Move, including obstacle tops.</summary>
-        public bool IsGroundedVisual => _grounded;
         private Vector3 _knockbackVelocity;
         private Vector3 _pendingKnockback;
         private ushort _lockTicksRemaining;
@@ -109,6 +111,9 @@ namespace BuyucuArena.Player
         private float _pendingSlowMultiplier = 1f;
         private bool _hasPendingSlow;
         private MoveData _lastTickedMoveData;
+
+        /// <summary>Ground contact recorded after the last Move, including obstacle tops.</summary>
+        public bool IsGroundedVisual => _grounded;
 
         private void Awake()
         {
@@ -157,7 +162,8 @@ namespace BuyucuArena.Player
         {
             var data = new ReconcileData(
                 transform.position, transform.eulerAngles.y, _verticalVelocity, _dodge.StartTick,
-                _dodge.Direction, _knockbackVelocity, _lockTicksRemaining, _slowTicksRemaining, _slowMultiplier, _air, _grounded, _airDodgeActive);
+                _dodge.Direction, _knockbackVelocity, _lockTicksRemaining, _slowTicksRemaining, _slowMultiplier, _air, _grounded, _airDodgeActive,
+                _horizontalVelocity);
             Reconcile(data);
         }
 
@@ -260,14 +266,14 @@ namespace BuyucuArena.Player
             bool grounded = _grounded && _verticalVelocity <= 0f;
             int coyoteTicks = TickMath.SecondsToTicks(settings.CoyoteTime, delta);
             int bufferTicks = TickMath.SecondsToTicks(settings.JumpBufferTime, delta);
-            bool bufferedForLanding = data.Jump || _air.JumpBufferTicks > 0;
+            bool takingOff = grounded;
             bool dodgeActive = !controlLocked && _dodge.IsActive(tick);
             _air = AirMoveRules.Tick(_air, grounded, data.Jump, coyoteTicks, bufferTicks,
-                out JumpKind jump, !controlLocked && !dodgeActive);
+                out JumpKind jump, allowJump: !controlLocked && !dodgeActive);
             if (jump != JumpKind.None)
             {
                 _verticalVelocity = AirMoveRules.LaunchVelocity(
-                    jump == JumpKind.Ground ? settings.JumpHeight : settings.DoubleJumpHeight, settings.Gravity);
+                    jump == JumpKind.Ground ? settings.JumpHeight : settings.DoubleJumpHeight, settings.Gravity, delta);
                 grounded = false;
             }
 
@@ -290,21 +296,26 @@ namespace BuyucuArena.Player
             // A ground dodge leaving a ledge becomes an air dodge and spends the air charge.
             if (dodgeActive && !grounded && !_airDodgeActive)
             {
-                if (AirMoveRules.CanAirDodge(_air, false))
-                {
-                    _air = AirMoveRules.ConsumeAirDodge(_air, false);
-                    _airDodgeActive = true;
-                }
-                else
-                {
-                    _dodge.Cancel();
-                    dodgeActive = false;
-                }
+                // The preceding grounded tick reset the charge; this transition always has one.
+                _air = AirMoveRules.ConsumeAirDodge(_air, false);
+                _airDodgeActive = true;
             }
 
+            Vector3 desired = planar * _slowMultiplier;
+            if (controlLocked)
+                _horizontalVelocity = Vector3.zero;
+            else if (grounded)
+                _horizontalVelocity = desired;
+            else if (!dodgeActive)
+            {
+                AirMoveRules.SteerHorizontal(_horizontalVelocity.x, _horizontalVelocity.z,
+                    desired.x, desired.z, settings.MoveSpeed * _slowMultiplier, settings.AirControl,
+                    delta, takingOff, out float nextX, out float nextZ);
+                _horizontalVelocity = new Vector3(nextX, 0f, nextZ);
+            }
             Vector3 horizontal = dodgeActive
                 ? _dodge.DodgeVelocity(tick, settings.DodgeDistance)
-                : planar * _slowMultiplier * (grounded ? 1f : settings.AirControl);
+                : _horizontalVelocity;
             if (horizontal.sqrMagnitude > 0f)
                 transform.rotation = Quaternion.LookRotation(horizontal);
 
@@ -327,14 +338,13 @@ namespace BuyucuArena.Player
                 _verticalVelocity = 0f;
             if (_grounded)
             {
-                _air = AirMoveRules.Land(_air);
-                // Resolve the buffer on the contact tick, without aging its counters twice.
-                // The launch velocity is integrated by the next Move.
-                if (!controlLocked && !dodgeActive && jump == JumpKind.None && bufferedForLanding)
-                {
-                    _air = AirMoveRules.Tick(_air, true, true, coyoteTicks, bufferTicks, out _);
-                    _verticalVelocity = AirMoveRules.LaunchVelocity(settings.JumpHeight, settings.Gravity);
-                }
+                _air = AirMoveRules.LandAfterMove(_air,
+                    allowJump: !controlLocked && !dodgeActive, out JumpKind landingJump);
+                // The compensated launch is integrated by the next Move.
+                if (landingJump != JumpKind.None)
+                    _verticalVelocity = AirMoveRules.LaunchVelocity(
+                        landingJump == JumpKind.Ground ? settings.JumpHeight : settings.DoubleJumpHeight,
+                        settings.Gravity, delta);
             }
 
             // Count the tick just simulated, including replays; one remaining tick still applies.
@@ -379,6 +389,7 @@ namespace BuyucuArena.Player
             _controller.enabled = true;
 
             _verticalVelocity = data.VerticalVelocity;
+            _horizontalVelocity = data.HorizontalVelocity;
             _air = data.AirState;
             _grounded = data.Grounded;
             _airDodgeActive = data.AirDodgeActive;
