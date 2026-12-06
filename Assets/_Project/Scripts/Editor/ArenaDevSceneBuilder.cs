@@ -3,6 +3,7 @@ using System.Reflection;
 using BuyucuArena.Combat;
 using BuyucuArena.Elements;
 using BuyucuArena.Networking;
+using BuyucuArena.Player;
 using BuyucuArena.Match;
 using BuyucuArena.Spells;
 using BuyucuArena.Training;
@@ -236,10 +237,20 @@ namespace BuyucuArena.Editor
             var vcam = new GameObject("PlayerCamera");
             vcam.AddComponent<CinemachineCamera>();
             var follow = vcam.AddComponent<CinemachineThirdPersonFollow>();
-            follow.ShoulderOffset = new Vector3(0.6f, 0.2f, 0f);
+            // PlayerCameraBinder reshapes distance/shoulder on mouse-wheel zoom; these are its defaults.
+            follow.ShoulderOffset = CameraZoomRules.ShoulderOffset(CameraZoomRules.DefaultDistance);
             follow.VerticalArmLength = 0.3f;
-            follow.CameraDistance = 4.5f;
+            follow.CameraDistance = CameraZoomRules.DefaultDistance;
             follow.CameraSide = 1f;
+            // Pull in in front of walls and pillars; players (tagged Player) never push the camera.
+            var avoid = follow.AvoidObstacles;
+            avoid.Enabled = true;
+            avoid.CollisionFilter = Physics.DefaultRaycastLayers;
+            avoid.IgnoreTag = PlayerPrefabBuilder.PlayerTag;
+            avoid.CameraRadius = 0.25f;
+            avoid.DampingIntoCollision = 0f;
+            avoid.DampingFromCollision = 0.4f;
+            follow.AvoidObstacles = avoid;
             FeedbackAssetBuilder.ConfigureCamera(vcam);
         }
 

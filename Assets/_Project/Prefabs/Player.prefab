@@ -632,7 +632,7 @@ GameObject:
   - component: {fileID: 8267263365662614038}
   m_Layer: 0
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1339,8 +1339,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4624391867926497114}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.5223334, y: -0.5971624, z: -0.37867817, w: 0.47662127}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.43163353, y: -0.65384686, z: -0.26922905, w: 0.56008255}
+  m_LocalPosition: {x: -0.4330129, y: -0.24120806, z: 0.065716}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

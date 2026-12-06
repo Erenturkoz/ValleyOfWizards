@@ -63,6 +63,7 @@ namespace BuyucuArena.Editor
             Shot("02_player_view", new Vector3(0f, 3.2f, -9f), new Vector3(0f, 1.2f, 6f), 60f);
             Shot("03_characters", new Vector3(1f, 1.6f, -4.2f), new Vector3(1f, 1.0f, 0f), 45f);
             if (mage != null) LobbyShot(mage);
+            if (mage != null) PlayerCameraShots(mage);
             Shot("05_dummies", new Vector3(6f, 1.8f, -5f), new Vector3(6f, 1.0f, 1f), 50f);
             Shot("04_corner",new Vector3(25f, 6f, 25f), new Vector3(35f, 1f, 35f), 60f);
             Debug.Log("[SceneSnapshot] done → " + Path.GetFullPath(OutFolder));
@@ -98,15 +99,45 @@ namespace BuyucuArena.Editor
             foreach (var go in spawned) Object.DestroyImmediate(go);
         }
 
-        static void SampleIdle(GameObject go)
+        // Mirrors PlayerCameraBinder + CinemachineThirdPersonFollow (CameraTarget 1.6 m, arm 0.3 m)
+        // behind a running Mage, at the default and the closest zoom, plus a side view of the staff.
+        static void PlayerCameraShots(GameObject mage)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(mage);
+            go.transform.SetPositionAndRotation(new Vector3(-8f, 0f, -14f), Quaternion.identity);
+            SampleClip(go, "Running_A", 0.25f);
+            Vector3 target = go.transform.position + Vector3.up * 1.6f;
+            PlayerCam("07_player_cam_default", target, BuyucuArena.Player.CameraZoomRules.DefaultDistance, 10f);
+            PlayerCam("08_player_cam_close", target, BuyucuArena.Player.CameraZoomRules.MinDistance, 10f);
+            Shot("09_staff_run_side", target + new Vector3(3.2f, 0.1f, 0.3f), target + new Vector3(0f, -0.1f, 0f), 45f);
+            SampleClip(go, "Walking_A", 0.5f);
+            Shot("10_staff_walk_front", target + new Vector3(1.2f, 0.4f, 3.2f), target + new Vector3(0f, -0.1f, 0f), 45f);
+            Object.DestroyImmediate(go);
+        }
+
+        static void PlayerCam(string name, Vector3 target, float distance, float pitch)
+        {
+            var rot = Quaternion.Euler(pitch, 0f, 0f);
+            Vector3 hand = target + BuyucuArena.Player.CameraZoomRules.ShoulderOffset(distance) + Vector3.up * 0.3f;
+            var camGo = new GameObject("PlayerCam");
+            camGo.transform.SetPositionAndRotation(hand - rot * Vector3.forward * distance, rot);
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 60f;
+            Render(cam, name);
+            Object.DestroyImmediate(camGo);
+        }
+
+        static void SampleIdle(GameObject go) => SampleClip(go, "Idle_A", 0.3f);
+
+        static void SampleClip(GameObject go, string suffix, float normalizedTime)
         {
             var animator = go.GetComponentInChildren<Animator>();
             if (animator == null || animator.runtimeAnimatorController == null) return;
             foreach (var clip in animator.runtimeAnimatorController.animationClips)
             {
-                if (clip.name.EndsWith("Idle_A"))
+                if (clip.name.EndsWith(suffix))
                 {
-                    clip.SampleAnimation(animator.gameObject, 0.3f);
+                    clip.SampleAnimation(animator.gameObject, clip.length * normalizedTime);
                     return;
                 }
             }

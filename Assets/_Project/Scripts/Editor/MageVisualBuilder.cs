@@ -24,14 +24,18 @@ namespace BuyucuArena.Editor
         public const float MaxBaseOffset = 0.05f;
 
         /// <summary>
-        /// Staff pose: the fbx(unity) staff runs along its own +Y (orb end) with the grip at its
+        /// Staff pose: the fbx(unity) staff runs along its own +Y (orb end) with its butt at its
         /// origin. The hand bone's axes vary through the clips, so instead of a guessed local
-        /// rotation the builder samples Idle_A, points the staff straight up (tilted
-        /// <see cref="StaffForwardTiltDegrees"/> forward) in that pose, and keeps the resulting
-        /// local rotation under handslot.r.
+        /// rotation the builder samples Idle_A, points the staff up tilted
+        /// <see cref="StaffForwardTiltDegrees"/> forward, slides it so the hand holds it
+        /// <see cref="StaffGripHeight"/> up the shaft, and keeps the resulting local pose under
+        /// handslot.r. The hat brim is wider than the hand's reach, so an upright staff pokes
+        /// through it when walking; these values were picked by sampling Walking_A/Running_A
+        /// against the baked hat mesh (see StaffClearanceTests).
         /// </summary>
-        public const float StaffForwardTiltDegrees = 10f;
-        public static readonly Vector3 StaffLocalOffset = Vector3.zero;
+        public const float StaffForwardTiltDegrees = 30f;
+        /// <summary>Where the hand holds the staff, in the staff model's own units up its +Y axis.</summary>
+        public const float StaffGripHeight = 0.5f;
 
         private static readonly string[] RightHandNames = { "handslot.r", "hand.r", "Hand.R", "hand_r", "Hand_R" };
 
@@ -77,7 +81,7 @@ namespace BuyucuArena.Editor
 
             var staff = Object.Instantiate(staffAsset, hand, false);
             staff.name = "Staff";
-            staff.transform.localPosition = StaffLocalOffset;
+            staff.transform.localPosition = Vector3.zero;
             OrientStaffInIdlePose(mage, staff.transform, controller);
             foreach (var r in staff.GetComponentsInChildren<Renderer>(true))
                 r.sharedMaterials = Fill(staffMaterial, r.sharedMaterials.Length == 0 ? 1 : r.sharedMaterials.Length);
@@ -103,6 +107,7 @@ namespace BuyucuArena.Editor
             Transform root = mage.transform;
             Vector3 up = Quaternion.AngleAxis(StaffForwardTiltDegrees, root.right) * root.up;
             staff.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(root.forward, up), up);
+            staff.position -= staff.TransformPoint(0f, StaffGripHeight, 0f) - staff.position;
         }
 
         /// <summary>Saves MageVisual.prefab: pivot → Mage (class 0 material, idle via the player controller).</summary>

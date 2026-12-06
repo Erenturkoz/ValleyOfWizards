@@ -25,6 +25,9 @@ namespace BuyucuArena.Editor
         public const string CombatSettingsPath = "Assets/_Project/Settings/CombatSettings.asset";
         private const string InputActionsPath = "Assets/_Project/Input/PlayerControls.inputactions";
 
+        /// <summary>Built-in tag on the player root; the camera's obstacle avoidance ignores it.</summary>
+        public const string PlayerTag = "Player";
+
         [MenuItem("Buyucu Arena/Build Player Prefab")]
         public static GameObject Build()
         {
@@ -43,6 +46,7 @@ namespace BuyucuArena.Editor
             DeleteLegacyBodyMaterials();
 
             var root = new GameObject("Player");
+            root.tag = PlayerTag;
             var controller = root.AddComponent<CharacterController>();
             controller.height = 2f;
             controller.radius = 0.4f;

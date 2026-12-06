@@ -2,11 +2,13 @@ using BuyucuArena.UI;
 using FishNet.Object;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace BuyucuArena.Player
 {
     /// <summary>
     /// Points the scene's third-person camera at the local player and turns it with the mouse.
+    /// The mouse wheel zooms (<see cref="CameraZoomRules"/>); the chosen distance survives respawns.
     /// The cursor is captured unless a UI (pause menu, lobby, results) blocks player input;
     /// sensitivity and Y inversion come from <see cref="GameSettings"/>.
     /// </summary>
@@ -18,7 +20,15 @@ namespace BuyucuArena.Player
         [SerializeField] private float minPitch = -30f;
         [SerializeField] private float maxPitch = 60f;
 
+        private static float _wantedDistance = CameraZoomRules.DefaultDistance;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _wantedDistance = CameraZoomRules.DefaultDistance;
+
         private PlayerInputReader _input;
+        private CinemachineCamera _vcam;
+        private CinemachineThirdPersonFollow _follow;
+        private float _distance;
         private float _yaw;
         private float _pitch;
         private bool _active;
@@ -41,6 +51,10 @@ namespace BuyucuArena.Player
             }
 
             vcam.Target.TrackingTarget = cameraTarget;
+            _vcam = vcam;
+            _follow = vcam.GetComponent<CinemachineThirdPersonFollow>();
+            _distance = _wantedDistance;
+            ApplyZoom();
             _yaw = transform.eulerAngles.y;
             _active = true;
             ReadSettings();
@@ -81,9 +95,23 @@ namespace BuyucuArena.Player
                 float scale = degreesPerPixel * _sensitivity;
                 _yaw += look.x * scale;
                 _pitch = Mathf.Clamp(_pitch - look.y * scale * _ySign, minPitch, maxPitch);
+                if (Mouse.current != null)
+                    _wantedDistance = CameraZoomRules.Zoom(_wantedDistance, Mouse.current.scroll.ReadValue().y);
             }
 
             cameraTarget.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+            float blend = 1f - Mathf.Exp(-Time.unscaledDeltaTime / CameraZoomRules.SmoothTime);
+            _distance = Mathf.Lerp(_distance, _wantedDistance, blend);
+            ApplyZoom();
+        }
+
+        /// <summary>Shapes the follow rig only while it follows this player (the spectator camera may hold it).</summary>
+        private void ApplyZoom()
+        {
+            if (_follow == null || _vcam.Target.TrackingTarget != cameraTarget)
+                return;
+            _follow.CameraDistance = _distance;
+            _follow.ShoulderOffset = CameraZoomRules.ShoulderOffset(_distance);
         }
 
         private static void SetCursorCaptured(bool captured)

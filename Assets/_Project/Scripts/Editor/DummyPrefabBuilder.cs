@@ -26,6 +26,8 @@ namespace BuyucuArena.Editor
             if (movement == null)
                 throw new System.InvalidOperationException("Build the player movement settings before training dummies.");
             var root = new GameObject("TrainingDummy");
+            // Same tag as players so the camera's obstacle avoidance never pulls in for a dummy.
+            root.tag = PlayerPrefabBuilder.PlayerTag;
             try
             {
                 var body = root.AddComponent<CharacterController>();
