@@ -15,3 +15,6 @@ Third-party software and assets used in this project, with their licenses.
 | KayKit Adventurers 2.0 FREE (Kay Lousberg, kaylousberg.itch.io) | Mage character, staff, Rig_Medium animations (`Assets/ThirdParty/KayKit/Adventurers`) | CC0 |
 | KayKit Skeletons 1.1 FREE (Kay Lousberg, kaylousberg.itch.io) | Skeleton training dummies (`Assets/ThirdParty/KayKit/Skeletons`) | CC0 |
 | KayKit Dungeon Pack 1.1 FREE (Kay Lousberg, kaylousberg.itch.io) | Dungeon arena pieces (`Assets/ThirdParty/KayKit/Dungeon`) | CC0 |
+| Kenney Particle Pack 1.1 (Kenney Vleugels, kenney.nl) | Spell and menu particle textures (`Assets/ThirdParty/Kenney/ParticlePack`) | CC0 |
+| Cinzel Decorative (Natanael Gama) | Game title font (`Assets/ThirdParty/Fonts`) | SIL Open Font License 1.1 |
+| Alegreya Sans (Juan Pablo del Peral, Huerta Tipográfica) | UI text font (`Assets/ThirdParty/Fonts`) | SIL Open Font License 1.1 |
