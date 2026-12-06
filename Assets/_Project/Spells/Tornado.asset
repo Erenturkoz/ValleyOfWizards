@@ -30,3 +30,4 @@ MonoBehaviour:
   ProjectileVisual: {fileID: 0}
   ImpactVisual: {fileID: 8296461648238982343, guid: c4a5926123516724da6b5bf3b7a41980, type: 3}
   TelegraphVisual: {fileID: 2898714461286094719, guid: 1d15e4b65c04795428de450488d5d8a8, type: 3}
+  Icon: {fileID: 21300000, guid: 039498d89911f744fa380103b506f5eb, type: 3}

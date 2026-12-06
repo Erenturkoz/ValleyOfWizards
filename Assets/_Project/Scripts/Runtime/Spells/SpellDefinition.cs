@@ -38,5 +38,8 @@ namespace BuyucuArena.Spells
         public GameObject ProjectileVisual;
         public GameObject ImpactVisual;
         public GameObject TelegraphVisual;
+
+        /// <summary>HUD / skill tree icon (UI/Icons/Spells/&lt;asset name&gt;.png), assigned by SpellAssetBuilder.</summary>
+        public Sprite Icon;
     }
 }

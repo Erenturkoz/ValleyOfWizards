@@ -281,6 +281,7 @@ namespace BuyucuArena.Editor
             asset.CooldownSeconds = cooldownSeconds;
             asset.DelaySeconds = delaySeconds;
             asset.KnockbackStrength = knockbackStrength;
+            asset.Icon = SpellIconImporter.LoadIcon(System.IO.Path.GetFileNameWithoutExtension(path));
             SetValues(asset, ("element", element), ("appliesStatus", appliesStatus),
                 ("tags", tags), ("leavesZone", leavesZone));
             return asset;

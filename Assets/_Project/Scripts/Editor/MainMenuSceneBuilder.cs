@@ -76,6 +76,9 @@ namespace BuyucuArena.Editor
             // Data for the dev-only screenshot tool (MenuCapture): in-match screens with sample values.
             var samples = menuUi.AddComponent<BuyucuArena.UI.MenuCaptureSamples>();
             samples.hud = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(UiAssetBuilder.UiFolder + "/Hud.uxml");
+            samples.skillTree = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(HudSetup.SkillTreeUxmlPath);
+            samples.spells = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellCatalog>(SpellAssetBuilder.CatalogPath);
+            samples.sampleKit = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellKit>("Assets/_Project/Spells/Kits/FireKit.asset");
             samples.lobby = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(UiAssetBuilder.UiFolder + "/Lobby.uxml");
             samples.results = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(UiAssetBuilder.UiFolder + "/Results.uxml");
 
