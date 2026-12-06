@@ -34,6 +34,7 @@ namespace BuyucuArena.Training
         private PlayerCombat _combat;
         private PlayerStatus _status;
         private CharacterController _body;
+        private DummyAppearance _appearance;
         private DummyCycle _cycle;
         private Vector3 _origin, _axis, _knockback;
         private float _verticalVelocity;
@@ -57,6 +58,7 @@ namespace BuyucuArena.Training
             _combat = GetComponent<PlayerCombat>();
             _status = GetComponent<PlayerStatus>();
             _body = GetComponent<CharacterController>();
+            _appearance = GetComponent<DummyAppearance>();
             _cycle = new DummyCycle();
             _knockback = Vector3.zero;
             _verticalVelocity = 0f;
@@ -81,6 +83,7 @@ namespace BuyucuArena.Training
 
         internal void ResetAfterKill()
         {
+            if (_appearance != null) _appearance.ServerPlayKilled(transform.position);
             _combat.ServerResetDummyHealth();
             _status.ServerResetDummyStatuses();
             _knockback = Vector3.zero;
