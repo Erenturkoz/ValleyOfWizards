@@ -6,7 +6,7 @@
     <Style src="Results.uss" />
     <ui:VisualElement name="results-root" class="overlay hidden">
         <ui:VisualElement class="panel results__panel">
-            <ui:Label name="results-title" text="" class="title" />
+            <ui:Label name="results-title" text="" class="title results__title" />
             <ui:VisualElement class="row results__header">
                 <ui:Label text="Sıra" class="label-muted results__col-rank" />
                 <ui:Label text="Oyuncu" class="label-muted results__col-name" />

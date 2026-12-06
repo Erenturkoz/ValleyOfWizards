@@ -4,21 +4,37 @@ using BuyucuArena.UI;
 using FishNet.Object;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace BuyucuArena.Tests.UI
 {
     public class MainMenuVignetteTests
     {
         private GameObject _vignette;
+        private Scene _scene;
 
+        // Moved into a throwaway preview scene right after it is built, so nothing stays in (or keeps
+        // dirtying) the scene that is open; the test runner's untitled scene cannot host an additive one.
         [OneTimeSetUp]
-        public void Build() => _vignette = MainMenuVignetteBuilder.CreateVignette();
+        public void Build()
+        {
+            _scene = EditorSceneManager.NewPreviewScene();
+            _vignette = MainMenuVignetteBuilder.CreateVignette();
+            SceneManager.MoveGameObjectToScene(_vignette, _scene);
+        }
 
         [OneTimeTearDown]
         public void TearDown()
         {
-            if (_vignette != null) Object.DestroyImmediate(_vignette);
+            if (_scene.IsValid()) EditorSceneManager.ClosePreviewScene(_scene);
+        }
+
+        [Test]
+        public void BuildsInsideItsOwnScene()
+        {
+            Assert.AreEqual(_scene, _vignette.scene);
         }
 
         [Test]
@@ -53,6 +69,17 @@ namespace BuyucuArena.Tests.UI
             var lights = MainMenuVignetteBuilder.PointLights(_vignette);
             Assert.That(lights.Count, Is.InRange(1, MainMenuVignetteBuilder.MaxPointLights));
             Assert.That(lights.All(l => l.shadows == LightShadows.None), "Vignette point lights must be shadowless");
+        }
+
+        [Test]
+        public void EmbersRiseFromAFlatLayerAboveTheFloor()
+        {
+            var embers = _vignette.GetComponentsInChildren<ParticleSystem>(true).First(p => p.name == "Embers");
+            var shape = embers.shape;
+            // The box emits along local +Z; pitched -90 that is world up, so local Z must be the thin axis.
+            Assert.AreEqual(-90f, shape.rotation.x, 0.01f);
+            Assert.That(shape.scale.z, Is.LessThan(shape.scale.x).And.LessThan(shape.scale.y));
+            Assert.That(embers.transform.position.y - shape.scale.z * 0.5f, Is.GreaterThanOrEqualTo(0f));
         }
 
         [Test]

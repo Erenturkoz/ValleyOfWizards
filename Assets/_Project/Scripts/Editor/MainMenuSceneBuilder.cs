@@ -71,7 +71,13 @@ namespace BuyucuArena.Editor
             settings.FindProperty("networkManager").objectReferenceValue = manager;
             settings.ApplyModifiedPropertiesWithoutUndo();
 
-            MainMenuUiSetup.AddTo(new GameObject("MainMenuUI"));
+            var menuUi = new GameObject("MainMenuUI");
+            MainMenuUiSetup.AddTo(menuUi);
+            // Data for the dev-only screenshot tool (MenuCapture): in-match screens with sample values.
+            var samples = menuUi.AddComponent<BuyucuArena.UI.MenuCaptureSamples>();
+            samples.hud = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(UiAssetBuilder.UiFolder + "/Hud.uxml");
+            samples.lobby = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(UiAssetBuilder.UiFolder + "/Lobby.uxml");
+            samples.results = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(UiAssetBuilder.UiFolder + "/Results.uxml");
 
             // Live dungeon vignette behind the menu (plain GameObjects; DefaultGameObjects gave us the camera).
             MainMenuVignetteBuilder.ConfigureSceneLighting(Object.FindFirstObjectByType<Camera>());

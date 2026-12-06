@@ -21,6 +21,11 @@
  *   .title            Cinzel Decorative Bold (game title and screen titles); falls back to
  *                     Alegreya Sans Bold for any glyph Cinzel lacks (e.g. odd player names).
  *   .title--hero      Extra-large title variant (the main menu "Büyücü Arena").
+ *   .numeric          Inter SemiBold for numeric readouts (timer, HP, XP, cooldowns, scores,
+ *                     stocks, settings values, version, countdown via .label-big). Alegreya Sans
+ *                     only has old-style figures (0 reads as o) and UI Toolkit cannot switch on
+ *                     OpenType lnum, so pure numbers get a font with lining digits. Running text
+ *                     that merely contains a number ("Kalan: 3 oyuncu") stays in Alegreya.
  *   Use -unity-font-definition (not -unity-font) for new font rules: it takes precedence.
  *
  * Containers
@@ -116,7 +121,7 @@
     --ba-input: rgba(10, 8, 18, 0.92);
     --ba-input-focus: rgba(16, 12, 30, 0.96);
     --ba-input-rim: rgba(255, 255, 255, 0.20);
-    --ba-selection: rgba(123, 92, 214, 0.55);
+    --ba-selection: rgba(123, 92, 214, 0.38);
     --ba-card: rgba(255, 255, 255, 0.06);
     --ba-health: #5FCB6B;
     --ba-xp: #F2B84C;
@@ -214,7 +219,7 @@
 }
 
 .label-big {
-    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-definition: url("Fonts/Inter-SemiBold.asset");
     font-size: 160px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -606,4 +611,11 @@
 .settings__close {
     margin-top: 20px;
     align-self: center;
+}
+
+/* ---------- Numbers ---------- */
+
+/* Last in the file so it wins over .button / .settings__value / .label font rules of equal specificity. */
+.numeric {
+    -unity-font-definition: url("Fonts/Inter-SemiBold.asset");
 }

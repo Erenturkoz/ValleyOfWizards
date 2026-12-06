@@ -121,23 +121,23 @@ namespace BuyucuArena.UI
             else _title.text = "Berabere: " + string.Join(", ", _winnerNames);
         }
 
-        private static VisualElement BuildRow(ResultRow data, bool isLocal)
+        internal static VisualElement BuildRow(ResultRow data, bool isLocal)
         {
             var row = new VisualElement();
             row.AddToClassList("list-row");
             if (data.Winner) row.AddToClassList("list-row--highlight");
 
-            row.Add(NewLabel(data.Rank.ToString(), "label", "results__col-rank"));
+            row.Add(NewLabel(data.Rank.ToString(), "label", "numeric", "results__col-rank"));
             string name = data.Left ? $"{data.Name} (ayrıldı)" : data.Name;
             var nameLabel = NewLabel(name, data.Left ? "label-muted" : "label", "results__col-name",
                 ClassPalette.UssClassOf(data.Kit));
             if (isLocal) nameLabel.AddToClassList("results__row-local");
             row.Add(nameLabel);
-            row.Add(NewLabel(data.Kills.ToString(), "label", "results__col-stat"));
-            row.Add(NewLabel(data.Assists.ToString(), "label", "results__col-stat"));
-            row.Add(NewLabel(data.Deaths.ToString(), "label", "results__col-stat"));
-            row.Add(NewLabel(data.DamageDealt.ToString(), "label", "results__col-stat"));
-            row.Add(NewLabel(data.Level.ToString(), "label", "results__col-stat"));
+            row.Add(NewLabel(data.Kills.ToString(), "label", "numeric", "results__col-stat"));
+            row.Add(NewLabel(data.Assists.ToString(), "label", "numeric", "results__col-stat"));
+            row.Add(NewLabel(data.Deaths.ToString(), "label", "numeric", "results__col-stat"));
+            row.Add(NewLabel(data.DamageDealt.ToString(), "label", "numeric", "results__col-stat"));
+            row.Add(NewLabel(data.Level.ToString(), "label", "numeric", "results__col-stat"));
             return row;
         }
 

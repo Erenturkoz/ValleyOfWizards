@@ -11,7 +11,8 @@ namespace BuyucuArena.Editor
     /// shared PanelSettings.asset every UIDocument uses. Menu: Buyucu Arena → Build UI Assets.
     /// Common.uss and the UXML files are hand-written text assets; this builder only wires them up.
     /// It also creates the dynamic TextCore font assets Common.uss points at (UI/Fonts/*.asset):
-    /// Alegreya Sans Regular/Bold for all UI text and Cinzel Decorative Bold for titles. Dynamic
+    /// Alegreya Sans Regular/Bold for all UI text, Cinzel Decorative Bold for titles and Inter SemiBold
+    /// for numeric readouts (lining figures). Dynamic
     /// atlases fill in glyphs (ç ğ ı İ ö ş ü, player names) at runtime from the bundled .ttf files.
     /// </summary>
     public static class UiAssetBuilder
@@ -25,6 +26,7 @@ namespace BuyucuArena.Editor
         public const string BodyFontPath = FontFolder + "/AlegreyaSans-Regular.asset";
         public const string BoldFontPath = FontFolder + "/AlegreyaSans-Bold.asset";
         public const string TitleFontPath = FontFolder + "/CinzelDecorative-Bold.asset";
+        public const string NumericFontPath = FontFolder + "/Inter-SemiBold.asset";
         public const string ScrimTexturePath = UiFolder + "/Textures/MenuScrim.png";
         private const string SourceFontFolder = "Assets/ThirdParty/Fonts";
 
@@ -70,12 +72,15 @@ namespace BuyucuArena.Editor
             var body = LoadOrCreateFont(BodyFontPath, SourceFontFolder + "/AlegreyaSans-Regular.ttf", ref created);
             var bold = LoadOrCreateFont(BoldFontPath, SourceFontFolder + "/AlegreyaSans-Bold.ttf", ref created);
             var title = LoadOrCreateFont(TitleFontPath, SourceFontFolder + "/CinzelDecorative-Bold.ttf", ref created);
+            // Alegreya Sans only has old-style figures (0 looks like o); numbers use Inter's lining digits.
+            var numeric = LoadOrCreateFont(NumericFontPath, SourceFontFolder + "/Inter-SemiBold.ttf", ref created);
 
             // -unity-font-style: bold picks the weight-table face instead of faking bold.
             ConfigureFont(body, bold, null);
             ConfigureFont(bold, bold, null);
             // Titles can show player names (winner line); anything Cinzel lacks falls back to Alegreya Bold.
             ConfigureFont(title, title, bold);
+            ConfigureFont(numeric, numeric, bold);
             AssetDatabase.SaveAssets();
             return created;
         }

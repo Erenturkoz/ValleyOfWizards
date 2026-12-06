@@ -268,6 +268,7 @@ namespace BuyucuArena.UI
         {
             var button = new Button(onClick) { text = text };
             button.AddToClassList("button");
+            button.AddToClassList("numeric");
             parent.Add(button);
             return button;
         }

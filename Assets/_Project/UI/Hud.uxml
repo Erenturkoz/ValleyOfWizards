@@ -7,7 +7,7 @@
     <ui:VisualElement name="hud-root" class="hud hidden" picking-mode="Ignore">
 
         <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
-            <ui:Label name="hud-timer" text="0:00" class="hud-timer" picking-mode="Ignore" />
+            <ui:Label name="hud-timer" text="0:00" class="hud-timer numeric" picking-mode="Ignore" />
             <ui:Label name="hud-remaining" text="" class="label hud-remaining" picking-mode="Ignore" />
         </ui:VisualElement>
 
@@ -36,7 +36,7 @@
                     <ui:VisualElement name="hud-hearts" class="row hud-hearts" picking-mode="Ignore" />
                     <ui:Label name="hud-protected" text="Korumalı" class="label hud-protected hidden" picking-mode="Ignore" />
                     <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                    <ui:Label name="hud-health-text" text="" class="label hud-health-text" picking-mode="Ignore" />
+                    <ui:Label name="hud-health-text" text="" class="label numeric hud-health-text" picking-mode="Ignore" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="hud-health-bar" class="bar hud-health-bar" picking-mode="Ignore">
@@ -45,7 +45,7 @@
 
                 <ui:VisualElement name="hud-xp-bar" class="bar hud-xp-bar" picking-mode="Ignore">
                     <ui:VisualElement name="hud-xp-fill" class="bar__fill bar__fill--xp" picking-mode="Ignore" />
-                    <ui:Label name="hud-xp-text" text="" class="hud-xp-text" picking-mode="Ignore" />
+                    <ui:Label name="hud-xp-text" text="" class="numeric hud-xp-text" picking-mode="Ignore" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="hud-slots" class="row hud-slots" picking-mode="Ignore">
@@ -53,25 +53,25 @@
                         <ui:VisualElement name="hud-slot-0-cd" class="bar__fill--cooldown hud-slot__cooldown" picking-mode="Ignore" />
                         <ui:Label name="hud-slot-0-key" text="Sol" class="label-muted hud-slot__key" picking-mode="Ignore" />
                         <ui:Label name="hud-slot-0-name" text="" class="label hud-slot__name" picking-mode="Ignore" />
-                        <ui:Label name="hud-slot-0-time" text="" class="hud-slot__time" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-0-time" text="" class="numeric hud-slot__time" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement name="hud-slot-1" class="panel panel--solid hud-slot" picking-mode="Ignore">
                         <ui:VisualElement name="hud-slot-1-cd" class="bar__fill--cooldown hud-slot__cooldown" picking-mode="Ignore" />
                         <ui:Label name="hud-slot-1-key" text="Sağ" class="label-muted hud-slot__key" picking-mode="Ignore" />
                         <ui:Label name="hud-slot-1-name" text="" class="label hud-slot__name" picking-mode="Ignore" />
-                        <ui:Label name="hud-slot-1-time" text="" class="hud-slot__time" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-1-time" text="" class="numeric hud-slot__time" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement name="hud-slot-2" class="panel panel--solid hud-slot" picking-mode="Ignore">
                         <ui:VisualElement name="hud-slot-2-cd" class="bar__fill--cooldown hud-slot__cooldown" picking-mode="Ignore" />
                         <ui:Label name="hud-slot-2-key" text="Q" class="label-muted hud-slot__key" picking-mode="Ignore" />
                         <ui:Label name="hud-slot-2-name" text="" class="label hud-slot__name" picking-mode="Ignore" />
-                        <ui:Label name="hud-slot-2-time" text="" class="hud-slot__time" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-2-time" text="" class="numeric hud-slot__time" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement name="hud-slot-3" class="panel panel--solid hud-slot" picking-mode="Ignore">
                         <ui:VisualElement name="hud-slot-3-cd" class="bar__fill--cooldown hud-slot__cooldown" picking-mode="Ignore" />
                         <ui:Label name="hud-slot-3-key" text="R" class="label-muted hud-slot__key" picking-mode="Ignore" />
                         <ui:Label name="hud-slot-3-name" text="" class="label hud-slot__name" picking-mode="Ignore" />
-                        <ui:Label name="hud-slot-3-time" text="" class="hud-slot__time" picking-mode="Ignore" />
+                        <ui:Label name="hud-slot-3-time" text="" class="numeric hud-slot__time" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

@@ -22,10 +22,10 @@
             <ui:VisualElement class="row lobby__settings">
                 <ui:Label text="Hak" class="label lobby__setting-label" />
                 <ui:VisualElement name="lobby-stocks" class="row" />
-                <ui:Label name="lobby-stocks-value" text="3" class="label lobby__setting-value" />
+                <ui:Label name="lobby-stocks-value" text="3" class="label numeric lobby__setting-value" />
                 <ui:Label text="Süre" class="label lobby__setting-label lobby__setting-label--second" />
                 <ui:VisualElement name="lobby-durations" class="row" />
-                <ui:Label name="lobby-duration-value" text="8 dk" class="label lobby__setting-value" />
+                <ui:Label name="lobby-duration-value" text="8 dk" class="label numeric lobby__setting-value" />
             </ui:VisualElement>
             <ui:VisualElement class="row lobby__footer">
                 <ui:Button name="lobby-ready" text="Hazırım" class="button button--primary" />

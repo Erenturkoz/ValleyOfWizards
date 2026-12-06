@@ -84,7 +84,8 @@ namespace BuyucuArena.Editor
                 if (light.type != LightType.Directional) continue;
                 light.color = new Color(0.6f, 0.66f, 1f);
                 light.intensity = 0.45f;
-                light.shadows = LightShadows.Soft;
+                // Shadowless like the torches: the vignette must stay cheap behind the menu.
+                light.shadows = LightShadows.None;
                 light.transform.rotation = Quaternion.Euler(38f, 200f, 0f);
             }
 
@@ -268,7 +269,7 @@ namespace BuyucuArena.Editor
 
         private static void BuildEmbers(Transform parent, Material material)
         {
-            var ps = NewSystem("Embers", parent, new Vector3(3.2f, 0.1f, 3f), material);
+            var ps = NewSystem("Embers", parent, new Vector3(3.2f, 0.25f, 3f), material);
             var main = ps.main;
             main.duration = 10f;
             main.loop = true;
@@ -288,7 +289,9 @@ namespace BuyucuArena.Editor
             var shape = ps.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(13f, 0.4f, 9f);
+            // A box emits along its local +Z; pitched -90 that points up, so local X/Y span the floor
+            // (13 m wide, 9 m deep) and local Z is the thin 0.4 m layer just above it.
+            shape.scale = new Vector3(13f, 9f, 0.4f);
             shape.rotation = new Vector3(-90f, 0f, 0f);
 
             var noise = ps.noise;
@@ -417,6 +420,7 @@ namespace BuyucuArena.Editor
             var spinner = pivot.gameObject.AddComponent<Spinner>();
             var so = new SerializedObject(spinner);
             so.FindProperty("degreesPerSecond").floatValue = 5f;
+            so.FindProperty("unscaledTime").boolValue = true;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -455,6 +459,11 @@ namespace BuyucuArena.Editor
             var shader = Shader.Find(ParticlesUnlitShader)
                 ?? throw new System.InvalidOperationException($"Shader not found: {ParticlesUnlitShader}");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            // Already set up: leave the asset untouched (no dirtying on every build or test run).
+            if (material != null && material.shader == shader && material.GetTexture("_BaseMap") == texture &&
+                material.GetColor("_BaseColor") == color && Mathf.Approximately(material.GetFloat("_Blend"), 2f) &&
+                Mathf.Approximately(material.GetFloat("_DstBlend"), (float)BlendMode.One))
+                return material;
             if (material == null)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -522,9 +531,10 @@ namespace BuyucuArena.Editor
             var wrapper = new GameObject(key);
             wrapper.transform.SetParent(parent, false);
 
-            var mesh = Object.Instantiate(prefab);
+            // A model-prefab instance keeps the scene small (only transform/material overrides are saved).
+            // KayKit models import without colliders (KayKitImportSettings), so nothing to strip.
+            var mesh = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             mesh.name = "Mesh";
-            foreach (var collider in mesh.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
             var bounds = WorldBounds(mesh);
             if (thinAxisZ && bounds.size.x < bounds.size.z)
             {

@@ -18,3 +18,4 @@ Third-party software and assets used in this project, with their licenses.
 | Kenney Particle Pack 1.1 (Kenney Vleugels, kenney.nl) | Spell and menu particle textures (`Assets/ThirdParty/Kenney/ParticlePack`) | CC0 |
 | Cinzel Decorative (Natanael Gama) | Game title font (`Assets/ThirdParty/Fonts`) | SIL Open Font License 1.1 |
 | Alegreya Sans (Juan Pablo del Peral, Huerta Tipográfica) | UI text font (`Assets/ThirdParty/Fonts`) | SIL Open Font License 1.1 |
+| Inter SemiBold (The Inter Project Authors, rsms/inter; copied from the Unity 6 editor's bundled fonts) | Numeric readouts with lining digits (`Assets/ThirdParty/Fonts`) | SIL Open Font License 1.1 |

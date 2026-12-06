@@ -14,6 +14,7 @@ namespace BuyucuArena.Tests.UI
         [TestCase(UiAssetBuilder.BodyFontPath, "AlegreyaSans-Regular.ttf")]
         [TestCase(UiAssetBuilder.BoldFontPath, "AlegreyaSans-Bold.ttf")]
         [TestCase(UiAssetBuilder.TitleFontPath, "CinzelDecorative-Bold.ttf")]
+        [TestCase(UiAssetBuilder.NumericFontPath, "Inter-SemiBold.ttf")]
         public void FontAssetExistsAndIsDynamicFromTheBundledFont(string assetPath, string sourceFile)
         {
             var asset = AssetDatabase.LoadAssetAtPath<FontAsset>(assetPath);
@@ -26,6 +27,7 @@ namespace BuyucuArena.Tests.UI
 
         [TestCase("AlegreyaSans-Regular.ttf")]
         [TestCase("AlegreyaSans-Bold.ttf")]
+        [TestCase("Inter-SemiBold.ttf")]
         public void BodyFontsCoverTurkish(string file)
         {
             var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/ThirdParty/Fonts/" + file);
@@ -50,7 +52,17 @@ namespace BuyucuArena.Tests.UI
             StringAssert.Contains("Fonts/AlegreyaSans-Regular.asset", uss);
             StringAssert.Contains("Fonts/AlegreyaSans-Bold.asset", uss);
             StringAssert.Contains("Fonts/CinzelDecorative-Bold.asset", uss);
+            StringAssert.Contains("Fonts/Inter-SemiBold.asset", uss);
+            StringAssert.Contains(".numeric", uss);
             StringAssert.Contains(".unity-base-text-field__input", uss);
+        }
+
+        [Test]
+        public void NumericFontCoversNumberGlyphs()
+        {
+            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/ThirdParty/Fonts/Inter-SemiBold.ttf");
+            Assert.IsNotNull(font);
+            foreach (char c in "0123456789:/,.") Assert.IsTrue(font.HasCharacter(c), $"Inter lacks '{c}'");
         }
     }
 }

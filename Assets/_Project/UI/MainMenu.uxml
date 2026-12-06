@@ -35,6 +35,6 @@
                 <ui:Button name="menu-quit" text="Çık" class="button button--danger main-menu__small main-menu__small--gap" />
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:Label name="menu-version" text="" picking-mode="Ignore" class="label-muted main-menu__version" />
+        <ui:Label name="menu-version" text="" picking-mode="Ignore" class="label-muted numeric main-menu__version" />
     </ui:VisualElement>
 </ui:UXML>

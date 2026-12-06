@@ -10144,3 +10144,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Feedback.Spinner
   degreesPerSecond: 540
+  unscaledTime: 0

@@ -193,6 +193,7 @@ namespace BuyucuArena.UI
             sensitivityRow.Add(slider);
             var value = new Label("1,00") { name = SensitivityValueName };
             value.AddToClassList("settings__value");
+            value.AddToClassList("numeric");
             sensitivityRow.Add(value);
             box.Add(sensitivityRow);
 

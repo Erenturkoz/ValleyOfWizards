@@ -11,7 +11,7 @@
             <ui:Label text="Ayarlar" class="title" />
             <ui:VisualElement class="row settings__field">
                 <ui:Slider name="settings-sensitivity" label="Fare hassasiyeti" low-value="0.25" high-value="3" value="1" style="flex-grow: 1;" />
-                <ui:Label name="settings-sensitivity-value" text="1,00" class="settings__value" />
+                <ui:Label name="settings-sensitivity-value" text="1,00" class="settings__value numeric" />
             </ui:VisualElement>
             <ui:Toggle name="settings-invert-y" label="Y eksenini ters çevir" class="settings__field" />
             <ui:Toggle name="settings-fullscreen" label="Tam ekran" value="true" class="settings__field" />
