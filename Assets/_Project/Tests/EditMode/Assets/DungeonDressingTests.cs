@@ -85,6 +85,30 @@ namespace BuyucuArena.Tests.Assets
             Assert.NotNull(root, "Dress must create a dressing root.");
             Assert.AreEqual(0, root.GetComponentsInChildren<Collider>(true).Length, "Dressing must not carry colliders.");
             Assert.That(root.GetComponentsInChildren<Light>(true).Count(l => l.type == LightType.Point), Is.LessThanOrEqualTo(6));
+            foreach (var renderer in obstacles.GetComponentsInChildren<MeshRenderer>(true))
+                Assert.IsFalse(renderer.enabled, "Old obstacle renderer must be disabled.");
+
+            var dressedObstacles = root.transform.Find("Obstacles");
+            Assert.NotNull(dressedObstacles);
+            foreach (Transform obstacle in obstacles.transform)
+            {
+                var box = obstacle.GetComponent<BoxCollider>();
+                var area = new Bounds(obstacle.position, obstacle.localScale);
+                area.Expand(new Vector3(0.3f, 100f, 0.3f));
+                bool any = false;
+                var combined = new Bounds();
+                foreach (var renderer in dressedObstacles.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!area.Contains(renderer.bounds.center)) continue;
+                    if (!any) { combined = renderer.bounds; any = true; }
+                    else combined.Encapsulate(renderer.bounds);
+                }
+                Assert.IsTrue(any, "Obstacle has no dressing.");
+                float height = obstacle.localScale.y * box.size.y;
+                Assert.That(combined.max.y, Is.EqualTo(height).Within(0.05f), obstacle.position.ToString());
+                Assert.That(combined.min.y, Is.EqualTo(0f).Within(0.05f), obstacle.position.ToString());
+            }
+
             Assert.That(root.GetComponentsInChildren<Light>(true).All(l => l.shadows == LightShadows.None));
         }
     }

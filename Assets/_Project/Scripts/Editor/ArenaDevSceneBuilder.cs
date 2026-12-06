@@ -64,14 +64,25 @@ namespace BuyucuArena.Editor
 
         private static void ConfigureLighting()
         {
+            var dark = new Color(0.07f, 0.08f, 0.11f);
+            RenderSettings.skybox = null;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.36f, 0.37f, 0.46f);
+            RenderSettings.ambientLight = new Color(0.22f, 0.23f, 0.3f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = dark;
+            RenderSettings.fogDensity = 0.012f;
             foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
                 if (light.type != LightType.Directional) continue;
-                light.color = new Color(1f, 0.93f, 0.82f);
-                light.intensity = 0.9f;
+                light.color = new Color(0.72f, 0.79f, 1f);
+                light.intensity = 0.55f;
                 light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            }
+            foreach (var camera in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            {
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = dark;
             }
         }
 

@@ -56,20 +56,26 @@ namespace BuyucuArena.Editor
             var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
             if (existing != null)
             {
-                existing.SetTexture("_BaseMap", texture);
+                ApplySettings(existing, texture);
+                EditorUtility.SetDirty(existing);
                 return existing;
             }
 
             var shader = Shader.Find("Universal Render Pipeline/Lit")
                 ?? throw new System.InvalidOperationException("URP Lit shader not found.");
             var material = new Material(shader) { name = "DungeonLit" };
-            material.SetTexture("_BaseMap", texture);
-            material.SetColor("_BaseColor", Color.white);
-            material.SetFloat("_Smoothness", 0.1f);
-            material.SetFloat("_Metallic", 0f);
+            ApplySettings(material, texture);
             Directory.CreateDirectory(Path.GetDirectoryName(MaterialPath));
             AssetDatabase.CreateAsset(material, MaterialPath);
             return material;
+        }
+
+        private static void ApplySettings(Material material, Texture2D texture)
+        {
+            material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", new Color(0.75f, 0.75f, 0.75f, 1f));
+            material.SetFloat("_Smoothness", 0.1f);
+            material.SetFloat("_Metallic", 0f);
         }
 
         private static void DisableRenderers(Transform parent)
@@ -89,17 +95,23 @@ namespace BuyucuArena.Editor
 
             var parent = NewGroup("Floor", root);
             var tile = Measure("floor_tile_large");
+            var rocks = Measure("floor_tile_large_rocks");
+            bool useRocks = rocks.size.y <= tile.size.y * 1.5f;
             float span = ArenaHalfSize * 2f;
             int count = Mathf.Max(1, Mathf.RoundToInt(span / tile.size.x));
             float cell = span / count;
+            float scale = cell / tile.size.x;
+            var fixedScale = new Vector3(scale, 1f, scale);
             for (int i = 0; i < count; i++)
             {
                 for (int j = 0; j < count; j++)
                 {
-                    string key = (i * 7 + j * 13) % 11 == 0 ? "floor_tile_large_rocks" : "floor_tile_large";
-                    var center = new Vector3(-ArenaHalfSize + (i + 0.5f) * cell, -tile.size.y * 0.5f,
+                    bool rock = useRocks && (7 * i + j) % 12 == 0;
+                    string key = rock ? "floor_tile_large_rocks" : "floor_tile_large";
+                    float height = rock ? rocks.size.y : tile.size.y;
+                    var center = new Vector3(-ArenaHalfSize + (i + 0.5f) * cell, -height * 0.5f,
                         -ArenaHalfSize + (j + 0.5f) * cell);
-                    Fit(key, parent, center, 0f, new Vector3(cell, tile.size.y, cell), false, false);
+                    Fit(key, parent, center, 0f, Vector3.one, false, false, false, fixedScale);
                 }
             }
         }
@@ -157,22 +169,39 @@ namespace BuyucuArena.Editor
                 bool longX = size.x >= size.z;
                 float longLength = longX ? size.x : size.z;
                 float shortLength = longX ? size.z : size.x;
-                float yaw = longX ? 0f : 90f;
-                if (low++ % 2 == 0)
+                int index = low++ % 3;
+                if (index == 0 || !TryPlaceCrates(index == 1 ? "crates_stacked" : "box_stacked", parent,
+                        center, longX, longLength, shortLength, size.y))
                 {
-                    Fit("wall_half", parent, center, yaw, new Vector3(longLength, size.y, shortLength), false, true);
-                    continue;
-                }
-
-                string[] keys = { "crates_stacked", "box_stacked" };
-                var axis = longX ? Vector3.right : Vector3.back;
-                for (int i = 0; i < 2; i++)
-                {
-                    var offset = axis * ((i - 0.5f) * longLength * 0.5f);
-                    Fit(keys[i], parent, center + offset, yaw,
-                        new Vector3(longLength * 0.5f, size.y, shortLength), false, false);
+                    Fit("wall_half", parent, center, longX ? 0f : 90f,
+                        new Vector3(longLength, size.y, shortLength), false, true);
                 }
             }
+        }
+
+        private static bool TryPlaceCrates(string key, Transform parent, Vector3 center, bool longX,
+            float longLength, float shortLength, float height)
+        {
+            var bounds = Measure(key);
+            float scale = height / bounds.size.y;
+            if (scale < 0.6f || scale > 2.2f) return false;
+
+            bool meshLongX = bounds.size.x >= bounds.size.z;
+            float pieceLong = Mathf.Max(bounds.size.x, bounds.size.z) * scale;
+            float pieceShort = Mathf.Min(bounds.size.x, bounds.size.z) * scale;
+            if (pieceShort > shortLength + 0.1f) return false;
+            int count = Mathf.FloorToInt((longLength + 0.1f) / pieceLong);
+            if (count < 1) return false;
+
+            float yaw = meshLongX == longX ? 0f : 90f;
+            var axis = longX ? Vector3.right : Vector3.forward;
+            float pitch = longLength / count;
+            for (int i = 0; i < count; i++)
+            {
+                var position = center + axis * (-longLength * 0.5f + (i + 0.5f) * pitch);
+                Fit(key, parent, position, yaw, Vector3.one, false, false, false, Vector3.one * scale);
+            }
+            return true;
         }
 
         private static void DressCorners(Transform root)
@@ -289,7 +318,18 @@ namespace BuyucuArena.Editor
             return bounds.size * scale;
         }
 
+        private static readonly System.Collections.Generic.Dictionary<(string, bool), Bounds> MeasureCache =
+            new System.Collections.Generic.Dictionary<(string, bool), Bounds>();
+
         private static Bounds Measure(string key, bool alignThinAxisZ = false)
+        {
+            if (MeasureCache.TryGetValue((key, alignThinAxisZ), out var cached)) return cached;
+            var measured = MeasureUncached(key, alignThinAxisZ);
+            MeasureCache[(key, alignThinAxisZ)] = measured;
+            return measured;
+        }
+
+        private static Bounds MeasureUncached(string key, bool alignThinAxisZ)
         {
             var instance = Object.Instantiate(LoadPrefab(key));
             try
@@ -333,7 +373,7 @@ namespace BuyucuArena.Editor
         /// and centres its bounds on the wrapper. Returns the wrapper placed at <paramref name="center"/>.
         /// </summary>
         private static GameObject Fit(string key, Transform parent, Vector3 center, float yaw, Vector3 size,
-            bool uniformXZ, bool alignThinAxisZ)
+            bool uniformXZ, bool alignThinAxisZ, bool unused = false, Vector3? fixedScale = null)
         {
             var wrapper = new GameObject(key);
             wrapper.transform.SetParent(parent, false);
@@ -358,7 +398,7 @@ namespace BuyucuArena.Editor
             float sy = size.y / bounds.size.y;
             float sz = size.z / bounds.size.z;
             if (uniformXZ) sx = sz = Mathf.Min(sx, sz);
-            fit.localScale = new Vector3(sx, sy, sz);
+            fit.localScale = fixedScale ?? new Vector3(sx, sy, sz);
 
             var rotation = instance.transform.rotation;
             instance.transform.SetParent(fit, false);
