@@ -24,6 +24,15 @@
                                          "initialStateCheck":  false
                                      },
                                      {
+                                         "name":  "Jump",
+                                         "type":  "Button",
+                                         "id":  "d8c62b11-297d-4ae0-bc43-ae34c8892851",
+                                         "expectedControlType":  "Button",
+                                         "processors":  "",
+                                         "interactions":  "",
+                                         "initialStateCheck":  false
+                                     },
+                                     {
                                          "name":  "Dodge",
                                          "type":  "Button",
                                          "id":  "42985942-f640-4406-8cd8-d8017084e353",
@@ -161,7 +170,7 @@
                                           "interactions":  "",
                                           "processors":  "",
                                           "groups":  "",
-                                          "action":  "Dodge",
+                                          "action":  "Jump",
                                           "isComposite":  false,
                                           "isPartOfComposite":  false
                                       },

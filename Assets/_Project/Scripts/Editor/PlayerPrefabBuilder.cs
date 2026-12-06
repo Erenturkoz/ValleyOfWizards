@@ -145,10 +145,18 @@ namespace BuyucuArena.Editor
         private static MovementSettings LoadOrCreateSettings()
         {
             var settings = AssetDatabase.LoadAssetAtPath<MovementSettings>(SettingsPath);
-            if (settings != null)
-                return settings;
-            settings = ScriptableObject.CreateInstance<MovementSettings>();
-            AssetDatabase.CreateAsset(settings, SettingsPath);
+            if (settings == null)
+            {
+                settings = ScriptableObject.CreateInstance<MovementSettings>();
+                AssetDatabase.CreateAsset(settings, SettingsPath);
+            }
+            // Migrate existing generated assets as well as newly created ones.
+            settings.JumpHeight = 1.2f;
+            settings.DoubleJumpHeight = 1.0f;
+            settings.AirControl = 0.6f;
+            settings.CoyoteTime = 0.1f;
+            settings.JumpBufferTime = 0.1f;
+            EditorUtility.SetDirty(settings);
             return settings;
         }
 

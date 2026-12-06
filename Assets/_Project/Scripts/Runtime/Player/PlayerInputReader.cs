@@ -52,6 +52,8 @@ namespace BuyucuArena.Player
         private InputAction _look;
         private InputAction _dodge;
         private bool _dodgeQueued;
+        private InputAction _jump;
+        private bool _jumpQueued;
         private InputAction _cast0;
         private InputAction _cast1;
         private InputAction _cast2;
@@ -81,6 +83,7 @@ namespace BuyucuArena.Player
             _move = _map.FindAction("Move", throwIfNotFound: true);
             _look = _map.FindAction("Look", throwIfNotFound: true);
             _dodge = _map.FindAction("Dodge", throwIfNotFound: true);
+            _jump = _map.FindAction("Jump", throwIfNotFound: true);
             _cast0 = _map.FindAction("Cast0", throwIfNotFound: true);
             _cast1 = _map.FindAction("Cast1", throwIfNotFound: true);
             _cast2 = _map.FindAction("Cast2", throwIfNotFound: true);
@@ -98,6 +101,7 @@ namespace BuyucuArena.Player
         private void OnEnable()
         {
             _dodge.performed += QueueDodge;
+            _jump.performed += QueueJump;
             _cast0.performed += QueueCast0;
             _cast1.performed += QueueCast1;
             _cast2.performed += QueueCast2;
@@ -111,6 +115,7 @@ namespace BuyucuArena.Player
         {
             _map.Disable();
             _dodge.performed -= QueueDodge;
+            _jump.performed -= QueueJump;
             _cast0.performed -= QueueCast0;
             _cast1.performed -= QueueCast1;
             _cast2.performed -= QueueCast2;
@@ -124,6 +129,7 @@ namespace BuyucuArena.Player
         {
             _castQueued[0] = _castQueued[1] = _castQueued[2] = _castQueued[3] = false;
             _dodgeQueued = false;
+            _jumpQueued = false;
             _pickQueued = -1;
         }
 
@@ -143,6 +149,14 @@ namespace BuyucuArena.Player
             if (!CanReadPress()) return false;
             bool pressed = _dodgeQueued;
             _dodgeQueued = false;
+            return pressed;
+        }
+
+        public bool ConsumeJumpPressed()
+        {
+            if (!CanReadPress()) return false;
+            bool pressed = _jumpQueued;
+            _jumpQueued = false;
             return pressed;
         }
 
@@ -174,6 +188,8 @@ namespace BuyucuArena.Player
         private void QueueCast0(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[0] = true; }
         private void QueueCast1(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[1] = true; }
         private void QueueCast2(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[2] = true; }
+
+        private void QueueJump(InputAction.CallbackContext _) { if (CanReadPress()) _jumpQueued = true; }
 
         private void QueueDodge(InputAction.CallbackContext _) { if (CanReadPress()) _dodgeQueued = true; }
     }

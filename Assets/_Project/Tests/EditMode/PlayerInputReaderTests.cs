@@ -67,16 +67,35 @@ namespace BuyucuArena.Tests
             AssertEveryPress();
         }
 
+        [Test]
+        public void ConsumeJumpPressed_BlockedAndReplayRules()
+        {
+            QueueEveryPress();
+            PlayerInputReader.SetBlocked(_menu, true);
+            Assert.That(_reader.ConsumeJumpPressed(), Is.False);
+            QueueEveryPress();
+            PlayerInputReader.SetBlocked(_menu, false);
+            Assert.That(_reader.ConsumeJumpPressed(), Is.False);
+            QueueEveryPress();
+            Assert.That(_reader.ConsumeJumpPressed(), Is.True);
+            Assert.That(_reader.ConsumeJumpPressed(), Is.False);
+            QueueEveryPress();
+            PlayerInputReader.SetBlocked(_menu, true);
+            PlayerInputReader.SetBlocked(_menu, false);
+            Assert.That(_reader.ConsumeJumpPressed(), Is.False);
+        }
+
         private void QueueEveryPress()
         {
             // Invoke the action callbacks without taking ownership of global InputSystem devices.
-            foreach (string callback in new[] { "QueueDodge", "QueueCast0", "QueueCast1", "QueueCast2", "QueueCast3", "QueuePickRight" })
+            foreach (string callback in new[] { "QueueJump", "QueueDodge", "QueueCast0", "QueueCast1", "QueueCast2", "QueueCast3", "QueuePickRight" })
                 typeof(PlayerInputReader).GetMethod(callback, BindingFlags.NonPublic | BindingFlags.Instance)
                     .Invoke(_reader, new object[] { null });
         }
 
         private void AssertNoPress()
         {
+            Assert.That(_reader.ConsumeJumpPressed(), Is.False);
             Assert.That(_reader.ConsumeDodgePressed(), Is.False);
             for (int slot = 0; slot < 4; slot++)
                 Assert.That(_reader.ConsumeCastPressed(slot), Is.False);
@@ -86,6 +105,7 @@ namespace BuyucuArena.Tests
 
         private void AssertEveryPress()
         {
+            Assert.That(_reader.ConsumeJumpPressed(), Is.True);
             Assert.That(_reader.ConsumeDodgePressed(), Is.True);
             for (int slot = 0; slot < 4; slot++)
                 Assert.That(_reader.ConsumeCastPressed(slot), Is.True);
