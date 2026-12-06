@@ -42,8 +42,8 @@ namespace BuyucuArena.Tests.Progression
         [Test] public void PowerLevel_FollowsHighest_AndDropsWhenLeaderLeaves()
         {
             MakeLeaderAndFollower();
-            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(5));
-            Assert.That(rules.StatsFor(ledger.PowerLevelOf(2)).MaxHealth, Is.EqualTo(160));
+            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(4));
+            Assert.That(rules.StatsFor(ledger.PowerLevelOf(2)).MaxHealth, Is.EqualTo(150));
             ledger.Leave(1);
             Assert.That(ledger.HighestLevel, Is.EqualTo(3));
             Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(3));
@@ -114,7 +114,7 @@ namespace BuyucuArena.Tests.Progression
             var picks = ledger.PicksOf(2);
             picks.TryChoose(0, 1, 1);
             ledger.AddXp(1, 640);
-            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(5));
+            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(4));
             ledger.AddPassive(60);
             Assert.That(ledger.LevelOf(2), Is.EqualTo(3));
             ledger.Leave(1);
@@ -137,6 +137,20 @@ namespace BuyucuArena.Tests.Progression
             ledger.AddXp(2, 60); // Average 4, catch-up 1.75: 105 XP, level 3.
             Assert.That(ledger.LevelOf(1), Is.EqualTo(7));
             Assert.That(ledger.LevelOf(2), Is.EqualTo(3));
+        }
+
+        [Test] public void LevelTwentyCap_AndPowerFloor_PreserveLegacyPicks()
+        {
+            ledger.AddXp(1, 10000);
+            Assert.That(ledger.LevelOf(1), Is.EqualTo(20));
+            Assert.That(ledger.HighestLevel, Is.EqualTo(20));
+            Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(17));
+            var picks = ledger.PicksOf(1);
+            Assert.That(picks.TryChoose(0, 1, rules.PicksUnlocked(20)), Is.True);
+            ledger.AddPassive(100);
+            Assert.That(ledger.LevelOf(1), Is.EqualTo(20));
+            Assert.That(ledger.PicksOf(1), Is.SameAs(picks));
+            Assert.That(picks.OptionAt(0, 0), Is.EqualTo(1));
         }
     }
 }

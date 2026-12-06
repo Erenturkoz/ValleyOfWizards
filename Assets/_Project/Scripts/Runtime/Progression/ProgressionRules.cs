@@ -4,7 +4,9 @@ namespace BuyucuArena.Progression
 {
     public sealed class ProgressionRules
     {
-        public const int MaxLevel = 10;
+        public const int MaxLevel = 20;
+        public const int UltimateLevel = 15;
+        public static readonly int[] SlotUnlockLevels = { 1, 1, 3, 7, 12 };
         private readonly int[] _xpToReach;
         private readonly LevelStats[] _stats;
         private readonly int[] _pickLevels;
@@ -17,7 +19,7 @@ namespace BuyucuArena.Progression
         {
             if (xpToReach == null || xpToReach.Length != MaxLevel ||
                 stats == null || stats.Length != MaxLevel)
-                throw new ArgumentException("XP and stats tables must contain exactly ten levels.");
+                throw new ArgumentException("XP and stats tables must contain exactly twenty levels.");
             if (xpToReach[0] != 0)
                 throw new ArgumentException("Level one must start at zero XP.", nameof(xpToReach));
             for (int i = 1; i < MaxLevel; i++)
@@ -28,9 +30,9 @@ namespace BuyucuArena.Progression
             for (int i = 0; i < pickLevels.Length; i++)
                 if (pickLevels[i] < 1 || pickLevels[i] > MaxLevel ||
                     (i > 0 && pickLevels[i] <= pickLevels[i - 1]))
-                    throw new ArgumentException("Pick levels must be ordered, unique levels from one to ten.", nameof(pickLevels));
+                    throw new ArgumentException("Pick levels must be ordered, unique levels from one to twenty.", nameof(pickLevels));
             if (ultimateLevel < 1 || ultimateLevel > MaxLevel)
-                throw new ArgumentException("Ultimate level must be from one to ten.", nameof(ultimateLevel));
+                throw new ArgumentException("Ultimate level must be from one to twenty.", nameof(ultimateLevel));
             _xpToReach = (int[])xpToReach.Clone();
             _stats = (LevelStats[])stats.Clone();
             _pickLevels = (int[])pickLevels.Clone();
