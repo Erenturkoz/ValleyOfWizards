@@ -3,6 +3,7 @@
     "rootNamespace": "BuyucuArena.Tests",
     "references": [
         "BuyucuArena.Runtime",
+        "BuyucuArena.Editor",
         "FishNet.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
