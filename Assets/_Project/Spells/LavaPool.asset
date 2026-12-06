@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: LavaPool
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 1
+  appliesStatus: 0
+  tags: 0
+  leavesZone: {fileID: 11400000, guid: df4779c71d487a341825267696d056d8, type: 2}
+  BaseModifier: {fileID: 0}
+  Id: 12
+  DisplayName: "Lav G\xF6l\xFC"
+  Kind: 1
+  Damage: 15
+  CooldownSeconds: 6
+  Range: 25
+  Speed: 0
+  Radius: 4
+  DelaySeconds: 0.8
+  KnockbackStrength: 2
+  ProjectileVisual: {fileID: 0}
+  ImpactVisual: {fileID: 2496995587100471985, guid: 06b6ec7071f5fcb408d4d4b0b747cb37, type: 3}
+  TelegraphVisual: {fileID: 1132039385763650841, guid: 4d666f3330daa7240ade761659faf1f0, type: 3}

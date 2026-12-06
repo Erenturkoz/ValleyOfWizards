@@ -188,6 +188,62 @@ namespace BuyucuArena.Editor
 
             // ---- level feedback and ultimate spells (ProgressionVisualsBuilder.cs)
             BuildProgressionVisuals(m, telegraphTex);
+            BuildSkillTreeSpellVisuals(m);
+        }
+
+        // Reuse the existing effect recipes, including their pooling/radius wiring.
+        // Only their palette and the baked area radius differ; no new VFX systems.
+        private static void BuildSkillTreeSpellVisuals(Mats m)
+        {
+            AssignVariant("Spark", new Color(1f, 0.7f, 0.3f),
+                BuildFireBoltProjectile(m.Additive, m.Trail), BuildFireBoltImpact(m.Additive, K.Smoke), null);
+            AssignVariant("LavaPool", new Color(1f, 0.3f, 0.15f), null,
+                BuildBlastExplosion(m.Additive, m.Shockwave, 4f), BuildGroundTelegraph("LavaTelegraph", m.RainTelegraph));
+            AssignVariant("Blizzard", new Color(0.65f, 0.9f, 1f), null,
+                BuildRainCloudBurst(m, 5f), BuildGroundTelegraph("BlizzardTelegraph", m.RainTelegraph));
+            AssignVariant("IceShards", new Color(0.55f, 0.8f, 1f),
+                BuildShatterProjectile(m), BuildIceImpact("IceShardsImpact", m, 1f), null);
+            AssignVariant("Tornado", new Color(0.5f, 1f, 0.7f), null,
+                BuildWindBlastBurst(m, 4f), BuildGroundTelegraph("TornadoTelegraph", m.WindTelegraph));
+            AssignVariant("StaticRain", new Color(1f, 0.85f, 0.4f), null,
+                BuildRainCloudBurst(m, 4f), BuildGroundTelegraph("StaticRainTelegraph", m.RainTelegraph));
+        }
+
+        private static void AssignVariant(string name, Color tint, GameObject projectile, GameObject impact, GameObject telegraph)
+        {
+            var spell = AssetDatabase.LoadAssetAtPath<SpellDefinition>(SpellsFolder + "/" + name + ".asset");
+            AssignSpell(spell, SpellsFolder + "/" + name + ".asset",
+                SaveTintedVariant(projectile, name + "Projectile", tint),
+                SaveTintedVariant(impact, name + "Impact", tint),
+                SaveTintedVariant(telegraph, name + "Telegraph", tint));
+        }
+
+        private static GameObject SaveTintedVariant(GameObject root, string name, Color tint)
+        {
+            if (root == null) return null;
+            root.name = name;
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var source = materials[i];
+                    if (source == null) continue;
+                    string path = MaterialsFolder + "/" + name + "_" + source.name + ".mat";
+                    var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (material == null)
+                    {
+                        material = new Material(source);
+                        AssetDatabase.CreateAsset(material, path);
+                    }
+                    else material.CopyPropertiesFromMaterial(source);
+                    if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", source.GetColor("_BaseColor") * tint);
+                    EditorUtility.SetDirty(material);
+                    materials[i] = material;
+                }
+                renderer.sharedMaterials = materials;
+            }
+            return SavePrefab(root, PrefabsFolder + "/" + name + ".prefab");
         }
 
         // ------------------------------------------------------------------ statuses (player space)

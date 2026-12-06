@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 1
   tags: 0
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 1
   DisplayName: "Ate\u015F Topu"
   Kind: 0

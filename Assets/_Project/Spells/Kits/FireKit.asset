@@ -28,3 +28,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 597f488d659a5ba408ffaca9b1dd8ffd, type: 2}
   - {fileID: 11400000, guid: 13b616ac0ce9b0b47b4071f0330dfe00, type: 2}
   ultimateSpellId: 8
+  Tree: {fileID: 11400000, guid: 5aa2ac7233ee344478bc7130dec31fec, type: 2}

@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 0
   tags: 1
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 4
   DisplayName: "Par\xE7ala"
   Kind: 0

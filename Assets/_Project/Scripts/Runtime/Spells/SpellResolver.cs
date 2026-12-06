@@ -26,11 +26,11 @@ namespace BuyucuArena.Spells
             float spread = 0f;
             var element = spell.Element;
             var status = spell.AppliesStatus;
-            if (modifiers != null)
+            if (spell.BaseModifier != null || modifiers != null)
             {
-                for (int i = 0; i < modifiers.Count; i++)
+                for (int i = -1; i < (modifiers?.Count ?? 0); i++)
                 {
-                    var modifier = modifiers[i];
+                    var modifier = i < 0 ? spell.BaseModifier : modifiers[i];
                     if (modifier == null) continue;
                     damageMultiplier *= modifier.DamageMultiplier;
                     cooldown *= modifier.CooldownMultiplier;

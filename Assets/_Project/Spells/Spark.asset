@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: Spark
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 1
+  appliesStatus: 1
+  tags: 0
+  leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 11400000, guid: f00429de15183cb4ab02e09dc95ae96e, type: 2}
+  Id: 11
+  DisplayName: "K\u0131v\u0131lc\u0131m"
+  Kind: 0
+  Damage: 10
+  CooldownSeconds: 1
+  Range: 20
+  Speed: 25
+  Radius: 0.25
+  DelaySeconds: 0
+  KnockbackStrength: 2
+  ProjectileVisual: {fileID: 4276362842183641382, guid: 7e1df928d5c01114faf49d1508ff779f, type: 3}
+  ImpactVisual: {fileID: 3996556886730566992, guid: 2e2777feacb1c8c479c7c83dff720a71, type: 3}
+  TelegraphVisual: {fileID: 0}

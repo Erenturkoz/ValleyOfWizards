@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 4
   tags: 0
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 3
   DisplayName: "Buz M\u0131zra\u011F\u0131"
   Kind: 0

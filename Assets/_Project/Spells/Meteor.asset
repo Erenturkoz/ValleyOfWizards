@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 1
   tags: 0
   leavesZone: {fileID: 11400000, guid: df4779c71d487a341825267696d056d8, type: 2}
+  BaseModifier: {fileID: 0}
   Id: 8
   DisplayName: Meteor
   Kind: 1

@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 8
   tags: 0
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 9
   DisplayName: "Buzul \xC7a\u011F\u0131"
   Kind: 1

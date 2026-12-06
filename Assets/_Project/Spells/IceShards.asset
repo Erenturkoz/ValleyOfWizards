@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: IceShards
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 2
+  appliesStatus: 0
+  tags: 0
+  leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 11400000, guid: 84c09e94c9b579842bc6a2cf72cff629, type: 2}
+  Id: 14
+  DisplayName: "Buz Sa\xE7mas\u0131"
+  Kind: 0
+  Damage: 10
+  CooldownSeconds: 3
+  Range: 15
+  Speed: 22
+  Radius: 0.3
+  DelaySeconds: 0
+  KnockbackStrength: 2
+  ProjectileVisual: {fileID: 5687792165799605773, guid: 24a22b8ad22fc5c4a9029947aed769ac, type: 3}
+  ImpactVisual: {fileID: 8186023161201752776, guid: fb0971b35582c1a469e718bd76e3b861, type: 3}
+  TelegraphVisual: {fileID: 0}

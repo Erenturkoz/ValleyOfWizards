@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: StaticRain
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 3
+  appliesStatus: 16
+  tags: 0
+  leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
+  Id: 16
+  DisplayName: "Statik Ya\u011Fmur"
+  Kind: 1
+  Damage: 10
+  CooldownSeconds: 7
+  Range: 25
+  Speed: 0
+  Radius: 4
+  DelaySeconds: 1
+  KnockbackStrength: 0
+  ProjectileVisual: {fileID: 0}
+  ImpactVisual: {fileID: 4802128945903740170, guid: ee374b21e85180d42890ba5cfb1a24db, type: 3}
+  TelegraphVisual: {fileID: 4495431704558083599, guid: d0f18324d5482cd4c87f315c40523440, type: 3}

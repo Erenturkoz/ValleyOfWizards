@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 0
   tags: 0
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 7
   DisplayName: "R\xFCzg\xE2r Darbesi"
   Kind: 1

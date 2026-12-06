@@ -92,8 +92,25 @@ namespace BuyucuArena.Editor
                 ConfigureSpell(FolderPath + "/GlacialAge.asset", 9, "Buzul Çağı", SpellKind.GroundArea,
                     ElementKind.Frost, 20, 0f, 7f, 30f, 25f, 0.8f, 4f, StatusKind.Frozen),
                 ConfigureSpell(FolderPath + "/Cyclone.asset", 10, "Kasırga", SpellKind.GroundArea,
-                    ElementKind.Wind, 25, 0f, 6f, 30f, 25f, 0.5f, 16f, StatusKind.Wet)
+                    ElementKind.Wind, 25, 0f, 6f, 30f, 25f, 0.5f, 16f, StatusKind.Wet),
+                ConfigureSpell(FolderPath + "/Spark.asset", 11, "Kıvılcım", SpellKind.Projectile,
+                    ElementKind.Fire, 10, 25f, 0.25f, 20f, 1f, 0f, 2f, StatusKind.Burning),
+                ConfigureSpell(FolderPath + "/LavaPool.asset", 12, "Lav Gölü", SpellKind.GroundArea,
+                    ElementKind.Fire, 15, 0f, 4f, 25f, 6f, 0.8f, 2f, leavesZone: burningGround),
+                ConfigureSpell(FolderPath + "/Blizzard.asset", 13, "Kar Fırtınası", SpellKind.GroundArea,
+                    ElementKind.Frost, 10, 0f, 5f, 25f, 6f, 0.8f, 0f, StatusKind.Chilled),
+                ConfigureSpell(FolderPath + "/IceShards.asset", 14, "Buz Saçması", SpellKind.Projectile,
+                    ElementKind.Frost, 10, 22f, 0.3f, 15f, 3f, 0f, 2f),
+                // Pull uses the existing knockback magnitude range with a reversed sign.
+                ConfigureSpell(FolderPath + "/Tornado.asset", 15, "Hortum", SpellKind.GroundArea,
+                    ElementKind.Wind, 6, 0f, 4f, 18f, 6f, 0.6f, -9f),
+                ConfigureSpell(FolderPath + "/StaticRain.asset", 16, "Statik Yağmur", SpellKind.GroundArea,
+                    ElementKind.Lightning, 10, 0f, 4f, 25f, 7f, 1f, 0f, StatusKind.Stunned)
             };
+            spells[10].BaseModifier = ConfigureModifier("Spark_Base", "Kıvılcım Saçılması",
+                "Üç küçük ateş mermisi, 10° yayılma.", 0, count: 3, spread: 10f);
+            spells[13].BaseModifier = ConfigureModifier("IceShards_Base", "Buz Saçılması",
+                "Üç buz parçası, 14° yayılma.", 0, count: 3, spread: 14f);
             var catalog = LoadOrCreate<SpellCatalog>(CatalogPath);
             catalog.SetSpells(spells);
             EditorUtility.SetDirty(catalog);
@@ -101,6 +118,7 @@ namespace BuyucuArena.Editor
             ConfigureKit("FireKit", "Ateş", ConfigureFireOptions(), 8, 1, 2);
             ConfigureKit("FrostKit", "Buz", ConfigureFrostOptions(), 9, 3, 4);
             ConfigureKit("StormKit", "Fırtına", ConfigureStormOptions(), 10, 6, 5, 7);
+            SkillTreeBuilder.BuildTrees();
             ProgressionAssetBuilder.Build();
             AssetDatabase.SaveAssets();
         }

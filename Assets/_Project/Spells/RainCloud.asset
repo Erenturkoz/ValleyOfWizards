@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 2
   tags: 0
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 5
   DisplayName: "Ya\u011Fmur Bulutu"
   Kind: 1

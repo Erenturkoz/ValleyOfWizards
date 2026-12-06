@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 0
   tags: 0
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 6
   DisplayName: "Y\u0131ld\u0131r\u0131m"
   Kind: 0

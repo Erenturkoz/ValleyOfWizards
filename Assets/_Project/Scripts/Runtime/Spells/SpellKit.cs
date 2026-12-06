@@ -11,6 +11,8 @@ namespace BuyucuArena.Spells
         [SerializeField] private SpellModifier[] pickOptions = new SpellModifier[12];
         [SerializeField] private byte ultimateSpellId;
 
+        public SkillTreeAsset Tree;
+
         public string DisplayName => displayName;
         public byte[] SpellIds => spellIds == null ? Array.Empty<byte>() : (byte[])spellIds.Clone();
         public SpellModifier[] PickOptions => pickOptions;
