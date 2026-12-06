@@ -198,7 +198,8 @@ namespace BuyucuArena.Player
         public override void CreateReconcile()
         {
             if (!_configured || !IsServerStarted || ServerCooldowns == null || !Owner.IsValid) return;
-            // FishNet 4.7.4 serializes and copies reconcile bytes to recipients synchronously.
+            // Depends on FishNet 4.7.4 internals: synchronous reconcile serialization/copy.
+            // Recheck this observer-reference swap whenever FishNet is upgraded.
             // Forward motor state normally, but never disclose private cooldowns to observers.
             // Swap the collection reference only for this call; do not change observer membership.
             var observers = NetworkObject.Observers;

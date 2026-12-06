@@ -37,28 +37,35 @@ If Steam is not running the game falls back to local mode (host/join by IP). In 
 |---|---|
 | WASD | Move |
 | Mouse | Camera |
-| Space / Shift | Dodge |
-| Left click | Spell slot 1 (default kit: "Ateş Topu") |
-| Right click | Spell slot 2 (default kit: "Patlama") |
-| Q | Spell slot 3 (kits with a third spell) |
-| R | Ultimate spell (unlocks at level 10) |
-| Z / X | Choose the left / right pick card when the pick panel is shown |
+| Space | Jump (press again in the air for a double jump) |
+| Shift | Dodge |
+| Sol tık (left click) | Spell slot 1 (default kit: "Ateş Topu") |
+| Sağ tık (right click) | Spell slot 2 (default kit: "Patlama") |
+| Q | Spell slot 3 (unlocks at level 3) |
+| E | Spell slot 4 (unlocks at level 7) |
+| F | Spell slot 5 (unlocks at level 12) |
+| R | Ultimate spell (automatic at level 15) |
+| Tab | Büyü Ağacı (open / close) |
 | 1 / 2 / 3 | Switch test kit: Ateş / Buz / Fırtına |
-| Esc | Release the cursor |
+| Esc | Close Büyü Ağacı if open; otherwise toggle the pause menu |
 
-## Levels and picks
+## Levels and skill points
 
-Every match starts at level 1 and you level up by earning XP (damage, kills, assists, reactions, time). The HUD shows your level, an XP bar to the next level (**MAKS** at level 10) and, if you are far behind, your power level as `(güç N)`. Players who fall behind get a power floor and catch-up XP.
+Every match starts at level 1 and you level up by earning XP (damage, kills, assists, reactions, time). The HUD shows your level, an XP bar to the next level (**MAKS** at level 20) and, if you are far behind, your power level as `(güç N)`. Players who fall behind get a power floor and catch-up XP.
 
-| Levels | What changes |
+| Level | What changes |
 |---|---|
-| 1–2 | Low spell damage (x0.5 / x0.6) |
-| 3 | Full damage unlocked ("Hasar açıldı!") |
-| 4–7 | Small damage, health and cooldown gains |
-| 8 | Tempo boost: shorter cooldowns, faster projectiles ("Tempo arttı!") |
-| 10 | Ultimate spell on **R** ("Son büyü hazır: R") |
+| 1 | Sol tık and Sağ tık slots are available |
+| 2–20 | Earn 1 skill point per level (19 total) |
+| 3 | Q slot unlocks |
+| 7 | E slot unlocks |
+| 12 | F slot unlocks |
+| 15 | Ultimate spell on **R** unlocks automatically, without spending points |
+| 20 | Maximum level |
 
-Picks: at levels 2, 4, 5, 6, 7 and 9 each kit offers two cards (**Z** / **X**) that change how a spell behaves (for example a wider but weaker blast, or a three-projectile spread). Picks are remembered per kit, so switching kits asks that kit's own pending picks. The numbers live in the `ProgressionSettings` asset and each kit's pick options.
+Open **Büyü Ağacı** with **Tab** to spend points. Each node offers two options; choose one, and take the node above before moving down its column. Q/E/F columns start with a spell choice. Right-click the taken option to release it and all nodes below it for a point refund. Hover a taken card to preview the release cascade. Level, points and the tree survive death, and the tree can be edited while dead.
+
+Changing a slot's spell or its numbers puts that slot on a **5 s cooldown** (or keeps its current cooldown if longer). While the tree is open you can still move, but aiming and casting stop. The numbers live in the `ProgressionSettings` asset and each kit's skill tree.
 
 Other players show `Lv N` above their heads.
 

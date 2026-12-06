@@ -1113,9 +1113,9 @@ MonoBehaviour:
   milestoneEffect: {fileID: 2231485697412263881, guid: 6b22eeb456216c44b88307476bd81b21, type: 3}
   auraEffect: {fileID: 4254310802669244863, guid: d56eaffe2a6b87941a4422ae20b8bc26, type: 3}
   auraMaxEffect: {fileID: 4135063946652118265, guid: ee693d22844f129419ed66477bbcb27b, type: 3}
-  milestoneLevels: 03080a
-  auraLevel: 8
-  auraMaxLevel: 10
+  milestoneLevels: 03070c0f
+  auraLevel: 10
+  auraMaxLevel: 15
   lightColor: {r: 1, g: 0.82, b: 0.4, a: 1}
   lightHeight: 1.2
   lightIntensity: 3

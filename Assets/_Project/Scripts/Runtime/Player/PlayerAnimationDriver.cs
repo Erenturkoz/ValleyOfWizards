@@ -107,7 +107,7 @@ namespace BuyucuArena.Player
             }
             // Late joiners must not see every existing player play the spawn flourish.
             bool freshlySpawned = combat == null || combat.IsProtected.Value;
-            if (animator != null && freshlySpawned) animator.SetTrigger(SpawnId);
+            if (animator != null && animator.isActiveAndEnabled && freshlySpawned) animator.SetTrigger(SpawnId);
         }
 
         public override void OnStopClient()
@@ -137,14 +137,14 @@ namespace BuyucuArena.Player
             if (result == DamageResult.Ignored || result == DamageResult.Killed || hit.IsPeriodic) return;
             // Periodic ticks (burning, zones) never suppress; only real knockback can fake motion spikes.
             if (hit.Knockback.sqrMagnitude > 0.01f) _lastKnockbackTime = Time.time;
-            if (animator == null) return;
+            if (animator == null || !animator.isActiveAndEnabled) return;
             animator.SetTrigger(HitId);
             SetActionLayerActive(true);
         }
 
         private void OnCast(int casterClientId)
         {
-            if (animator == null || !Owner.IsValid || Owner.ClientId != casterClientId) return;
+            if (animator == null || !animator.isActiveAndEnabled || !Owner.IsValid || Owner.ClientId != casterClientId) return;
             animator.SetTrigger(CastId);
             SetActionLayerActive(true);
         }
@@ -158,7 +158,7 @@ namespace BuyucuArena.Player
 
         private void LateUpdate()
         {
-            if (!IsClientStarted || animator == null || graphics == null) return;
+            if (!IsClientStarted || animator == null || !animator.isActiveAndEnabled || graphics == null) return;
 
             bool doubleJump, dodge, grounded;
             float verticalSpeed;

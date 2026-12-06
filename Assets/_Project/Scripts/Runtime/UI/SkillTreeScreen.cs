@@ -194,10 +194,10 @@ namespace BuyucuArena.UI
             _progression.RequestTake(node, option);
         }
 
-        private void OnRelease(byte node)
+        private void OnRelease(byte node, byte option)
         {
-            var view = _model?.Node(node);
-            if (view == null || !view.Taken || _progression == null) return;
+            var view = _model?.Option(node, option);
+            if (view == null || view.State != TreeOptionState.Taken || _progression == null) return;
             _progression.RequestRelease(node);
         }
     }

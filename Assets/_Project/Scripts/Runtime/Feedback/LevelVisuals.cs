@@ -7,7 +7,7 @@ namespace BuyucuArena.Feedback
     /// <summary>
     /// Cosmetic level feedback seen by every observer, driven by <see cref="PlayerProgression.Level"/>:
     /// - a short ring + light burst when the level goes up (a bigger variant when a milestone
-    ///   level such as 3, 8 or 10 is reached),
+    ///   level such as 3, 7, 12 or 15 is reached),
     /// - a persistent aura while the real level is at or above <see cref="auraLevel"/>, a stronger
     ///   one at <see cref="auraMaxLevel"/>, so the leader can be spotted from afar.
     /// The level seen in OnStartClient is the baseline: the initial/late-join sync never bursts,
@@ -30,9 +30,9 @@ namespace BuyucuArena.Feedback
 
         [Header("Levels")]
         [Tooltip("Reaching any of these levels plays the bigger burst.")]
-        [SerializeField] private byte[] milestoneLevels = { 3, 8, 10 };
-        [SerializeField] private byte auraLevel = 8;
-        [SerializeField] private byte auraMaxLevel = 10;
+        [SerializeField] private byte[] milestoneLevels = { 3, 7, 12, 15 };
+        [SerializeField] private byte auraLevel = 10;
+        [SerializeField] private byte auraMaxLevel = 15;
 
         [Header("Light burst")]
         [SerializeField] private Color lightColor = new(1f, 0.82f, 0.4f);

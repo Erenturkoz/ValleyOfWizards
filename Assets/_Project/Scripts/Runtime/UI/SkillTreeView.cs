@@ -41,7 +41,7 @@ namespace BuyucuArena.UI
         }
 
         public event Action<byte, byte> TakeRequested;
-        public event Action<byte> ReleaseRequested;
+        public event Action<byte, byte> ReleaseRequested;
         /// <summary>Hovered card (node, option), or null when the pointer leaves every card.</summary>
         public event Action<(byte Node, byte Option)?> HoverChanged;
         public event Action CloseRequested;
@@ -148,7 +148,7 @@ namespace BuyucuArena.UI
             card.Root.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.button == 0) TakeRequested?.Invoke(card.Node, card.Option);
-                else if (e.button == 1) ReleaseRequested?.Invoke(card.Node);
+                else if (e.button == 1) ReleaseRequested?.Invoke(card.Node, card.Option);
                 e.StopPropagation();
             });
             card.Root.RegisterCallback<PointerEnterEvent>(_ => HoverChanged?.Invoke((card.Node, card.Option)));

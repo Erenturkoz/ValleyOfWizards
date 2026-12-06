@@ -69,7 +69,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Cast3",
+                    "name": "CastR",
                     "type": "Button",
                     "id": "73ac7a8e-fcac-41bf-9aff-58fd5fab6752",
                     "expectedControlType": "Button",
@@ -78,7 +78,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Cast4",
+                    "name": "CastE",
                     "type": "Button",
                     "id": "08148d34-afa3-421b-8bc9-10c4fd1f67b2",
                     "expectedControlType": "Button",
@@ -87,7 +87,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Cast5",
+                    "name": "CastF",
                     "type": "Button",
                     "id": "b3db42a4-7cce-4165-b3f0-1fd0c1093b33",
                     "expectedControlType": "Button",
@@ -234,7 +234,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Cast3",
+                    "action": "CastR",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -245,7 +245,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Cast4",
+                    "action": "CastE",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -256,7 +256,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Cast5",
+                    "action": "CastF",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

@@ -51,8 +51,8 @@
                     </ui:VisualElement>
                     <ui:VisualElement name="hud-xp-bar" class="bar hud-xp-bar" picking-mode="Ignore">
                         <ui:VisualElement name="hud-xp-fill" class="bar__fill bar__fill--xp" picking-mode="Ignore" />
-                        <ui:Label name="hud-xp-text" text="" class="numeric hud-xp-text" picking-mode="Ignore" />
                     </ui:VisualElement>
+                    <ui:Label name="hud-xp-text" text="" class="numeric hud-xp-text" picking-mode="Ignore" />
                     <ui:Label name="hud-power" text="" class="label-muted hud-power hidden" picking-mode="Ignore" />
                 </ui:VisualElement>
 

@@ -211,6 +211,9 @@ namespace BuyucuArena.Tests.UI
 
             Assert.That(SkillTreeScreen.PreviewFor(model, ((byte)0, (byte)0)).Release, Is.True);
             Assert.That(SkillTreeScreen.PreviewFor(model, ((byte)0, (byte)0)).Releases(1), Is.True);
+            var alternate = SkillTreeScreen.PreviewFor(model, ((byte)0, (byte)1));
+            Assert.That(alternate.Valid, Is.True);
+            Assert.That(alternate.Release, Is.False, "the untaken alternative previews a switch, not a release");
             Assert.That(SkillTreeScreen.PreviewFor(model, ((byte)2, (byte)1)).Release, Is.False);
             Assert.That(SkillTreeScreen.PreviewFor(model, ((byte)2, (byte)1)).Valid, Is.True);
             Assert.That(SkillTreeScreen.PreviewFor(model, null).Valid, Is.False);

@@ -106,6 +106,23 @@ namespace BuyucuArena.Tests.UI
         }
 
         [Test]
+        public void RepeatedFrames_ReuseLockAndCooldownLabels()
+        {
+            var locked = HudSlotViewModel.Create(3, 1, _spell, 0f, 0f);
+            Assert.That(HudSlotViewModel.Create(3, 1, _spell, 0f, 0f).LockLabel, Is.SameAs(locked.LockLabel));
+            Assert.That(HudSlotViewModel.CooldownLabel(4.21f), Is.SameAs(HudSlotViewModel.CooldownLabel(4.29f)));
+            Assert.That(HudSlotViewModel.CooldownLabel(12.1f), Is.SameAs(HudSlotViewModel.CooldownLabel(12.9f)));
+            Assert.That(HudSlotViewModel.CooldownLabel(150f), Is.SameAs(HudSlotViewModel.CooldownLabel(150f)));
+        }
+
+        [TestCase(9.99f, "10,0")]
+        [TestCase(10f, "10")]
+        public void CooldownCache_PreservesFormattingAtTenSeconds(float remaining, string text)
+        {
+            Assert.That(HudSlotViewModel.CooldownLabel(remaining), Is.EqualTo(text));
+        }
+
+        [Test]
         public void CooldownLongerThanTrackedTotal_ClampsToFull()
         {
             Assert.That(HudSlotViewModel.Create(1, 1, _spell, 5f, 0f).CooldownFraction, Is.EqualTo(1f));

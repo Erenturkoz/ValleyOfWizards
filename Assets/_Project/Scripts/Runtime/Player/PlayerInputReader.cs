@@ -75,9 +75,9 @@ namespace BuyucuArena.Player
         private InputAction _cast0;
         private InputAction _cast1;
         private InputAction _cast2;
-        private InputAction _cast3;
-        private InputAction _cast4;
-        private InputAction _cast5;
+        private InputAction _castR;
+        private InputAction _castE;
+        private InputAction _castF;
         private InputAction _toggleTree;
         private bool _toggleTreeQueued;
         private readonly bool[] _castQueued = new bool[6];
@@ -106,9 +106,9 @@ namespace BuyucuArena.Player
             _cast0 = _map.FindAction("Cast0", throwIfNotFound: true);
             _cast1 = _map.FindAction("Cast1", throwIfNotFound: true);
             _cast2 = _map.FindAction("Cast2", throwIfNotFound: true);
-            _cast3 = _map.FindAction("Cast3", throwIfNotFound: true);
-            _cast4 = _map.FindAction("Cast4", throwIfNotFound: true);
-            _cast5 = _map.FindAction("Cast5", throwIfNotFound: true);
+            _castR = _map.FindAction("CastR", throwIfNotFound: true);
+            _castE = _map.FindAction("CastE", throwIfNotFound: true);
+            _castF = _map.FindAction("CastF", throwIfNotFound: true);
             _toggleTree = _map.FindAction("ToggleTree", throwIfNotFound: true);
         }
 
@@ -125,9 +125,9 @@ namespace BuyucuArena.Player
             _cast0.performed += QueueCast0;
             _cast1.performed += QueueCast1;
             _cast2.performed += QueueCast2;
-            _cast3.performed += QueueCast3;
-            _cast4.performed += QueueCast4;
-            _cast5.performed += QueueCast5;
+            _castR.performed += QueueCastR;
+            _castE.performed += QueueCastE;
+            _castF.performed += QueueCastF;
             _toggleTree.performed += QueueToggleTree;
             _map.Enable();
         }
@@ -140,9 +140,9 @@ namespace BuyucuArena.Player
             _cast0.performed -= QueueCast0;
             _cast1.performed -= QueueCast1;
             _cast2.performed -= QueueCast2;
-            _cast3.performed -= QueueCast3;
-            _cast4.performed -= QueueCast4;
-            _cast5.performed -= QueueCast5;
+            _castR.performed -= QueueCastR;
+            _castE.performed -= QueueCastE;
+            _castF.performed -= QueueCastF;
             _toggleTree.performed -= QueueToggleTree;
             ClearQueuedPresses();
         }
@@ -210,9 +210,9 @@ namespace BuyucuArena.Player
             if (!CanReadPress()) return;
             _toggleTreeQueued = true;
         }
-        private void QueueCast4(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[3] = true; }
-        private void QueueCast5(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[4] = true; }
-        private void QueueCast3(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[5] = true; }
+        private void QueueCastE(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[3] = true; }
+        private void QueueCastF(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[4] = true; }
+        private void QueueCastR(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[5] = true; }
         private void QueueCast0(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[0] = true; }
         private void QueueCast1(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[1] = true; }
         private void QueueCast2(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[2] = true; }

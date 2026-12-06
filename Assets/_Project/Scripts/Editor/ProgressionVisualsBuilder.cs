@@ -72,6 +72,14 @@ namespace BuyucuArena.Editor
             var visuals = GetOrAdd<LevelVisuals>(playerRoot);
             SetField(visuals, "progression", p => p.objectReferenceValue = progression);
             SetField(visuals, "anchor", p => p.objectReferenceValue = graphics);
+            SetField(visuals, "milestoneLevels", p =>
+            {
+                byte[] levels = { 3, 7, 12, 15 };
+                p.arraySize = levels.Length;
+                for (int i = 0; i < levels.Length; i++) p.GetArrayElementAtIndex(i).intValue = levels[i];
+            });
+            SetField(visuals, "auraLevel", p => p.intValue = 10);
+            SetField(visuals, "auraMaxLevel", p => p.intValue = 15);
             SetField(visuals, "levelUpEffect", p => p.objectReferenceValue = LoadEffect(LevelUpBurstPath));
             SetField(visuals, "milestoneEffect", p => p.objectReferenceValue = LoadEffect(LevelUpMilestonePath));
             SetField(visuals, "auraEffect", p => p.objectReferenceValue = LoadEffect(LevelAuraPath));

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using BuyucuArena.Progression;
 using BuyucuArena.Spells;
 using UnityEngine;
@@ -31,6 +33,35 @@ namespace BuyucuArena.UI
     /// </summary>
     public readonly struct HudSlotViewModel
     {
+        private static readonly string[] LockLabels = BuildLockLabels();
+        private static readonly string[] TenthsLabels = BuildTenthsLabels();
+        private static readonly Dictionary<int, string> WholeLabels = BuildWholeLabels();
+
+        private static string[] BuildLockLabels()
+        {
+            var labels = new string[SpellSlots.Count];
+            for (int slot = 0; slot < labels.Length; slot++) labels[slot] = "Lv " + SpellSlots.UnlockLevel(slot);
+            return labels;
+        }
+
+        private static string[] BuildTenthsLabels()
+        {
+            var labels = new string[101];
+            labels[0] = string.Empty;
+            for (int tenths = 1; tenths < labels.Length; tenths++)
+                labels[tenths] = (tenths / 10) + "," + (tenths % 10);
+            return labels;
+        }
+
+        private static Dictionary<int, string> BuildWholeLabels()
+        {
+            // Warm the gameplay range once; longer custom cooldowns are memoized on first use.
+            var labels = new Dictionary<int, string>();
+            for (int seconds = 10; seconds <= 120; seconds++)
+                labels.Add(seconds * 10, seconds.ToString(CultureInfo.InvariantCulture));
+            return labels;
+        }
+
         public int Slot { get; }
         public string Key { get; }
         public bool Locked { get; }
@@ -51,7 +82,7 @@ namespace BuyucuArena.UI
             Slot = slot;
             Key = SpellSlots.ShortKeys[slot];
             Locked = locked;
-            LockLabel = locked ? "Lv " + SpellSlots.UnlockLevel(slot) : string.Empty;
+            LockLabel = locked ? LockLabels[slot] : string.Empty;
             Empty = empty;
             Name = name;
             Icon = icon;
@@ -76,9 +107,15 @@ namespace BuyucuArena.UI
         public static string CooldownLabel(float remaining)
         {
             if (remaining <= 0.05f) return string.Empty;
-            if (remaining >= 10f) return Mathf.CeilToInt(remaining).ToString();
-            int tenths = Mathf.CeilToInt(remaining * 10f);
-            return (tenths / 10) + "," + (tenths % 10);
+            if (remaining < 10f) return TenthsLabels[Mathf.CeilToInt(remaining * 10f)];
+            int seconds = Mathf.CeilToInt(remaining);
+            int tenths = seconds * 10;
+            if (!WholeLabels.TryGetValue(tenths, out string label))
+            {
+                label = seconds.ToString(CultureInfo.InvariantCulture);
+                WholeLabels.Add(tenths, label);
+            }
+            return label;
         }
     }
 }

@@ -1,7 +1,9 @@
 using System.Reflection;
 using BuyucuArena.Player;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace BuyucuArena.Tests
 {
@@ -124,10 +126,26 @@ namespace BuyucuArena.Tests
             Assert.That(_reader.ConsumeToggleTreePressed(), Is.False);
         }
 
+        [TestCase("CastR", "<Keyboard>/r", "QueueCastR", 5)]
+        [TestCase("CastE", "<Keyboard>/e", "QueueCastE", 3)]
+        [TestCase("CastF", "<Keyboard>/f", "QueueCastF", 4)]
+        public void NamedCastActions_MatchBindingsAndSlots(string actionName, string binding, string callback, int slot)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/_Project/Input/PlayerControls.inputactions");
+            Assert.That(asset, Is.Not.Null);
+            var action = asset.FindActionMap("Player", true).FindAction(actionName, true);
+            Assert.That(action.bindings.Count, Is.EqualTo(1));
+            Assert.That(action.bindings[0].path, Is.EqualTo(binding));
+            typeof(PlayerInputReader).GetMethod(callback, BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(_reader, new object[] { null });
+            for (int candidate = 0; candidate < 6; candidate++)
+                Assert.That(_reader.ConsumeCastPressed(candidate), Is.EqualTo(candidate == slot));
+        }
+
         private void QueueEveryPress()
         {
             // Invoke the action callbacks without taking ownership of global InputSystem devices.
-            foreach (string callback in new[] { "QueueJump", "QueueDodge", "QueueCast0", "QueueCast1", "QueueCast2", "QueueCast3", "QueueCast4", "QueueCast5" })
+            foreach (string callback in new[] { "QueueJump", "QueueDodge", "QueueCast0", "QueueCast1", "QueueCast2", "QueueCastR", "QueueCastE", "QueueCastF" })
                 typeof(PlayerInputReader).GetMethod(callback, BindingFlags.NonPublic | BindingFlags.Instance)
                     .Invoke(_reader, new object[] { null });
         }

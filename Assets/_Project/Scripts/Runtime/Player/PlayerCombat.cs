@@ -56,7 +56,8 @@ namespace BuyucuArena.Player
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
-            _lifeVisualRoot = NetworkObject.GetGraphicalObject() ?? transform.Find("Graphics");
+            _lifeVisualRoot = NetworkObject.GetGraphicalObject();
+            if (_lifeVisualRoot == null) _lifeVisualRoot = transform.Find("Graphics");
             _lifeColliders = GetComponentsInChildren<Collider>();
             Health.OnChange += OnLifeHealthChanged;
         }

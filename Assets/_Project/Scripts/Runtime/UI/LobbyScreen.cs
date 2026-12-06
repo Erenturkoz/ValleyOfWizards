@@ -242,7 +242,7 @@ namespace BuyucuArena.UI
             var kit = kits[kitNumber];
             var ids = new byte[] { kit.Tree != null ? kit.Tree.SpellFor(0, default) : (byte)0,
                 kit.Tree != null ? kit.Tree.SpellFor(1, default) : (byte)0 };
-            string[] keys = { "Sol tık", "Sağ tık", "Q" };
+            string[] keys = { "Sol tık", "Sağ tık", "Q", "E", "F" };
             for (int slot = 0; slot < keys.Length; slot++)
             {
                 string name = SpellName(ids, slot);
@@ -255,7 +255,7 @@ namespace BuyucuArena.UI
             }
 
             string ultimate = catalog.TryGet(kit.UltimateSpellId, out var spell) ? spell.DisplayName : "?";
-            int level = progression != null ? progression.UltimateLevel : ProgressionRules.MaxLevel;
+            int level = ProgressionRules.UltimateLevel;
             _slots.Add(NewLabel($"R: {ultimate} (Lv {level})", "label-muted"));
         }
 
