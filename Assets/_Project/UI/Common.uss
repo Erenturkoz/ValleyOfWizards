@@ -396,10 +396,16 @@
     background-color: rgba(255, 255, 255, 0.04);
 }
 
+/* Dark amber, not pale gold: class-coloured names (red/blue/yellow) must stay readable on it. */
 .list-row--highlight {
-    background-color: rgba(255, 233, 184, 0.14);
+    background-color: rgba(92, 66, 24, 0.55);
     border-width: 2px;
     border-color: var(--ba-text-title);
+}
+
+.list-row .unity-label {
+    -unity-text-outline-width: 0.5px;
+    -unity-text-outline-color: var(--ba-outline);
 }
 
 /* ---------- Form controls ---------- */
