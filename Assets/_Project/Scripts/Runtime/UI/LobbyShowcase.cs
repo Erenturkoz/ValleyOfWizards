@@ -6,7 +6,8 @@ namespace BuyucuArena.UI
 {
     /// <summary>
     /// Client-local lobby showcase: one class-tinted Mage per lobby member, standing on an arc in the
-    /// half of the overview picture the lobby panel leaves free. Visible only in the Lobby phase.
+    /// half of the overview picture the lobby panel leaves free. Visible in the Lobby and Countdown phases; they vanish
+    /// when Playing begins (real players spawn then).
     /// Plain GameObjects, pooled, never networked. The Spawn trigger is the one-shot "ready" flourish
     /// (the player controller has no Use_Item state).
     /// </summary>
@@ -29,6 +30,7 @@ namespace BuyucuArena.UI
             public Animator Animator;
             public Renderer[] Tinted;
             public int Kit = -1;
+            public int ClientId = -1;
         }
 
         private readonly List<Slot> _pool = new(MaxMages);
@@ -39,6 +41,9 @@ namespace BuyucuArena.UI
         private Camera _camera;
         private int _active;
         private bool _shown;
+        private bool _warnedKit;
+        private Vector3 _lastCamPos;
+        private Quaternion _lastCamRot;
 
         private void OnEnable()
         {
@@ -61,14 +66,14 @@ namespace BuyucuArena.UI
                 _watched = director;
                 Refresh();
             }
-            if (_shown) Place();
+            if (_shown) Place(false);
         }
 
         private void Refresh()
         {
             var director = MatchDirector.Instance;
             if (magePrefab == null || director == null || !director.IsClientStarted ||
-                director.Phase.Value != MatchPhase.Lobby)
+                (director.Phase.Value != MatchPhase.Lobby && director.Phase.Value != MatchPhase.Countdown))
             {
                 Hide();
                 return;
@@ -81,7 +86,13 @@ namespace BuyucuArena.UI
             {
                 var entry = director.LobbyEntries[i];
                 var slot = SlotAt(i);
-                slot.Root.SetActive(true);
+                if (!slot.Root.activeSelf || slot.ClientId != entry.ClientId)
+                {
+                    if (slot.Animator != null && slot.Root.activeSelf) slot.Animator.ResetTrigger(SpawnTrigger);
+                    slot.ClientId = entry.ClientId;
+                    slot.Root.SetActive(true);
+                    if (slot.Animator != null) slot.Animator.ResetTrigger(SpawnTrigger);
+                }
                 Tint(slot, entry.Kit);
                 _seen.Add(entry.ClientId);
                 if (entry.Ready && _ready.TryGetValue(entry.ClientId, out bool wasReady) && !wasReady &&
@@ -98,7 +109,7 @@ namespace BuyucuArena.UI
             foreach (var pair in _ready)
                 if (!_seen.Contains(pair.Key)) _stale.Add(pair.Key);
             foreach (int id in _stale) _ready.Remove(id);
-            Place();
+            Place(true);
         }
 
         private void Hide()
@@ -143,17 +154,29 @@ namespace BuyucuArena.UI
         private void Tint(Slot slot, int kit)
         {
             if (slot.Kit == kit) return;
+            if (kit < 0 || kit >= classMaterials.Length || classMaterials[kit] == null)
+            {
+                if (!_warnedKit)
+                {
+                    _warnedKit = true;
+                    Debug.LogWarning($"[LobbyShowcase] No class material for kit {kit}.");
+                }
+                return;
+            }
             slot.Kit = kit;
-            if (kit < 0 || kit >= classMaterials.Length || classMaterials[kit] == null) return;
             foreach (var r in slot.Tinted) r.sharedMaterial = classMaterials[kit];
         }
 
-        private void Place()
+        private void Place(bool force)
         {
-            if (_camera == null) _camera = Camera.main;
+            if (_camera == null || !_camera.isActiveAndEnabled) _camera = Camera.main;
             Vector3 forward = Vector3.forward;
             if (_camera != null)
             {
+                var camTransform = _camera.transform;
+                if (!force && camTransform.position == _lastCamPos && camTransform.rotation == _lastCamRot) return;
+                _lastCamPos = camTransform.position;
+                _lastCamRot = camTransform.rotation;
                 forward = _camera.transform.forward;
                 forward.y = 0f;
                 forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
