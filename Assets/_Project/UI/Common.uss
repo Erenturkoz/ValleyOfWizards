@@ -10,8 +10,18 @@
  * rounded corners (matches the chunky low-poly KayKit art); parchment-white text with a
  * dark outline/shadow so it stays readable over a bright, busy arena. Arcane violet is
  * the action colour because red/blue/yellow belong to the classes.
- * Text uses the default theme font (covers ç ğ ı İ ö ş ü). Sizes assume a 1920x1080
- * reference resolution (PanelSettings scales).
+ * Sizes assume a 1920x1080 reference resolution (PanelSettings scales).
+ *
+ * Fonts (dynamic TextCore font assets in UI/Fonts, built by UiAssetBuilder from the OFL
+ * .ttf files in ThirdParty/Fonts; all cover ç ğ ı İ ö ş ü)
+ *   Body              Alegreya Sans Regular, set on :root and every text element, so every
+ *                     screen inherits it. -unity-font-style: bold switches to Alegreya Sans Bold
+ *                     through the font asset's weight table (no faked bold).
+ *   .button / .subtitle / bold values  use Alegreya Sans Bold explicitly.
+ *   .title            Cinzel Decorative Bold (game title and screen titles); falls back to
+ *                     Alegreya Sans Bold for any glyph Cinzel lacks (e.g. odd player names).
+ *   .title--hero      Extra-large title variant (the main menu "Büyücü Arena").
+ *   Use -unity-font-definition (not -unity-font) for new font rules: it takes precedence.
  *
  * Containers
  *   .overlay          Full-screen dimmed layer that blocks clicks behind it; centres its child.
@@ -54,6 +64,20 @@
  *   .list-row         One row of a list/table (lobby players, results).
  *   .list-row--highlight  Emphasised row (winner rows).
  *
+ * Form controls (styled globally, so any screen that adds one stays readable; the default
+ * runtime theme paints inputs light, which made our light text invisible)
+ *   TextField         .unity-base-text-field__input: dark inset stone fill, thin rim, light text,
+ *                     gold caret, violet selection; hover brightens the rim, focus = violet rim.
+ *                     Placeholder text (placeholder-text attribute) is muted.
+ *   Field labels      .unity-base-field__label stays parchment-white (default theme turns it blue
+ *                     on focus/hover); focused field label turns gold.
+ *   .field-label      Small muted caps-ish label placed ABOVE an input ("Adın", "Adres").
+ *   Slider            Dark 8px track with rim, violet dragger, gold rim when focused.
+ *   (Rules that must beat the default theme use the same or higher specificity and per-side
+ *   border colours: the theme colours borders per side with multi-class selectors.)
+ *   Toggle            Dark box with rim, violet when checked, light check mark.
+ *   ScrollView        Thin dark scrollbars with a light thumb (none used yet; covered anyway).
+ *
  * Settings panel (SettingsPanel.uxml / SettingsPanel.cs)
  *   .settings         The settings box (width), .settings__field rows, .settings__value number.
  */
@@ -89,12 +113,24 @@
     --ba-none: #8A8F98;
 
     --ba-bar-track: rgba(8, 6, 14, 0.8);
+    --ba-input: rgba(10, 8, 18, 0.92);
+    --ba-input-focus: rgba(16, 12, 30, 0.96);
+    --ba-input-rim: rgba(255, 255, 255, 0.20);
+    --ba-selection: rgba(123, 92, 214, 0.55);
     --ba-card: rgba(255, 255, 255, 0.06);
     --ba-health: #5FCB6B;
     --ba-xp: #F2B84C;
 
     color: var(--ba-text);
     font-size: 22px;
+    -unity-font-definition: url("Fonts/AlegreyaSans-Regular.asset");
+}
+
+/* ---------- Fonts ---------- */
+
+/* The default theme assigns its own font to text elements; override it everywhere. */
+.unity-text-element {
+    -unity-font-definition: url("Fonts/AlegreyaSans-Regular.asset");
 }
 
 /* ---------- Containers ---------- */
@@ -139,6 +175,7 @@
 /* ---------- Text ---------- */
 
 .title {
+    -unity-font-definition: url("Fonts/CinzelDecorative-Bold.asset");
     font-size: 56px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -149,7 +186,15 @@
     margin-bottom: 16px;
 }
 
+.title--hero {
+    font-size: 96px;
+    letter-spacing: 2px;
+    -unity-text-outline-width: 1.5px;
+    text-shadow: 0 4px 14px rgba(0, 0, 0, 0.85);
+}
+
 .subtitle {
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     font-size: 28px;
     -unity-font-style: bold;
     color: var(--ba-text-title);
@@ -169,6 +214,7 @@
 }
 
 .label-big {
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     font-size: 160px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -189,6 +235,7 @@
 /* ---------- Buttons ---------- */
 
 .button {
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     min-height: 52px;
     min-width: 180px;
     margin: 6px 0;
@@ -212,8 +259,12 @@
     scale: 1.03 1.03;
 }
 
-.button:focus {
-    border-color: var(--ba-text-title);
+.button:focus,
+.unity-button.button:focus {
+    border-left-color: var(--ba-text-title);
+    border-right-color: var(--ba-text-title);
+    border-top-color: var(--ba-text-title);
+    border-bottom-color: var(--ba-text-title);
 }
 
 .button:active,
@@ -346,6 +397,182 @@
     border-color: var(--ba-text-title);
 }
 
+/* ---------- Form controls ---------- */
+
+.field-label {
+    font-size: 18px;
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-style: bold;
+    color: var(--ba-text-muted);
+    letter-spacing: 1px;
+    margin: 6px 0 2px 2px;
+}
+
+.unity-base-field__label {
+    color: var(--ba-text);
+}
+
+.unity-base-field:hover > .unity-base-field__label {
+    color: var(--ba-text);
+}
+
+.unity-base-field:focus > .unity-base-field__label {
+    color: var(--ba-text-title);
+}
+
+.unity-base-text-field {
+    margin: 4px 0;
+}
+
+.unity-base-text-field__input {
+    min-height: 48px;
+    padding: 4px 14px;
+    background-color: var(--ba-input);
+    border-width: 2px;
+    border-radius: 10px;
+    color: var(--ba-text);
+    font-size: 22px;
+    -unity-text-align: middle-left;
+    --unity-cursor-color: var(--ba-text-title);
+    --unity-selection-color: var(--ba-selection);
+    transition-property: border-color, background-color;
+    transition-duration: 0.15s;
+}
+
+/* The default theme colours input rims with more specific selectors; outrank them explicitly. */
+.unity-base-field.unity-base-text-field > .unity-base-text-field__input {
+    border-left-color: var(--ba-input-rim);
+    border-right-color: var(--ba-input-rim);
+    border-top-color: var(--ba-input-rim);
+    border-bottom-color: var(--ba-input-rim);
+}
+
+.unity-base-field.unity-base-text-field:hover > .unity-base-text-field__input {
+    border-left-color: var(--ba-panel-rim);
+    border-right-color: var(--ba-panel-rim);
+    border-top-color: var(--ba-panel-rim);
+    border-bottom-color: var(--ba-panel-rim);
+}
+
+.unity-base-field.unity-base-text-field:focus > .unity-base-text-field__input,
+.unity-base-field.unity-base-text-field:focus:enabled > .unity-base-text-field__input,
+.unity-base-field.unity-base-text-field > .unity-base-text-field__input:focus {
+    background-color: var(--ba-input-focus);
+    border-left-color: var(--ba-primary-rim);
+    border-right-color: var(--ba-primary-rim);
+    border-top-color: var(--ba-primary-rim);
+    border-bottom-color: var(--ba-primary-rim);
+}
+
+.unity-base-text-field__input > .unity-text-element,
+.unity-base-text-field__input .unity-text-element {
+    color: var(--ba-text);
+}
+
+.unity-base-text-field__input--placeholder > .unity-text-element,
+.unity-base-text-field__input--placeholder .unity-text-element {
+    color: var(--ba-text-muted);
+}
+
+.unity-base-field.unity-base-text-field:disabled > .unity-base-text-field__input {
+    background-color: rgba(40, 36, 52, 0.7);
+    border-left-color: rgba(255, 255, 255, 0.08);
+    border-right-color: rgba(255, 255, 255, 0.08);
+    border-top-color: rgba(255, 255, 255, 0.08);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+    color: rgba(244, 239, 230, 0.35);
+}
+
+/* Slider parts: the default theme sizes them with two-class selectors, so match that and come later. */
+.unity-base-slider .unity-base-slider__input {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 32px;
+}
+
+.unity-base-slider--horizontal .unity-base-slider__tracker {
+    height: 8px;
+    margin-top: -4px;
+    background-color: rgba(255, 255, 255, 0.10);
+    border-width: 1px;
+    border-left-color: rgba(255, 255, 255, 0.22);
+    border-right-color: rgba(255, 255, 255, 0.22);
+    border-top-color: rgba(255, 255, 255, 0.22);
+    border-bottom-color: rgba(255, 255, 255, 0.22);
+    border-radius: 4px;
+}
+
+.unity-base-slider--horizontal .unity-base-slider__dragger {
+    width: 18px;
+    height: 28px;
+    margin-top: -14px;
+    background-color: var(--ba-primary);
+    border-width: 2px;
+    border-left-color: var(--ba-primary-rim);
+    border-right-color: var(--ba-primary-rim);
+    border-top-color: var(--ba-primary-rim);
+    border-bottom-color: var(--ba-primary-rim);
+    border-radius: 8px;
+}
+
+.unity-base-slider--horizontal:hover .unity-base-slider__dragger {
+    background-color: var(--ba-primary-hover);
+}
+
+.unity-base-slider--horizontal:focus .unity-base-slider__dragger {
+    border-left-color: var(--ba-text-title);
+    border-right-color: var(--ba-text-title);
+    border-top-color: var(--ba-text-title);
+    border-bottom-color: var(--ba-text-title);
+}
+
+.unity-base-slider--horizontal .unity-base-slider__dragger-border {
+    display: none;
+}
+
+.unity-toggle__checkmark {
+    width: 28px;
+    height: 28px;
+    background-color: var(--ba-bar-track);
+    border-color: var(--ba-panel-rim);
+    border-radius: 6px;
+    -unity-background-image-tint-color: var(--ba-text);
+}
+
+.unity-toggle:hover .unity-toggle__checkmark {
+    border-color: var(--ba-text-title);
+}
+
+.unity-toggle:checked .unity-toggle__checkmark {
+    background-color: var(--ba-primary);
+}
+
+.unity-toggle:focus .unity-toggle__checkmark {
+    border-color: var(--ba-text-title);
+}
+
+.unity-scroller {
+    background-color: var(--ba-bar-track);
+    border-width: 0;
+}
+
+.unity-scroller__slider .unity-base-slider__tracker {
+    background-color: transparent;
+    border-width: 0;
+}
+
+.unity-scroller__slider .unity-base-slider__dragger {
+    background-color: rgba(255, 255, 255, 0.28);
+    border-width: 0;
+    border-radius: 4px;
+}
+
+.unity-scroller .unity-repeat-button {
+    background-color: transparent;
+    border-width: 0;
+    -unity-background-image-tint-color: var(--ba-text-muted);
+}
+
 /* ---------- Settings panel ---------- */
 
 .settings {
@@ -356,14 +583,16 @@
     margin: 10px 0;
 }
 
-.settings__field .unity-base-field__label,
-.settings__field > .unity-label {
+/* Only the control's own label: a plain value Label in the same row (e.g. .settings__value) must
+   not get the 280px label column, or it squeezes the slider track to nothing. */
+.settings__field .unity-base-field__label {
     min-width: 280px;
     font-size: 22px;
     color: var(--ba-text);
 }
 
 .settings__value {
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     min-width: 72px;
     -unity-text-align: middle-right;
     color: var(--ba-text-title);
@@ -372,35 +601,6 @@
 
 .settings .unity-slider {
     flex-grow: 1;
-}
-
-.settings .unity-base-slider__tracker {
-    background-color: var(--ba-bar-track);
-    border-color: rgba(255, 255, 255, 0.16);
-    border-radius: 4px;
-}
-
-.settings .unity-base-slider__dragger {
-    background-color: var(--ba-primary);
-    border-color: var(--ba-primary-rim);
-    border-radius: 8px;
-}
-
-.settings .unity-toggle__checkmark {
-    width: 28px;
-    height: 28px;
-    background-color: var(--ba-bar-track);
-    border-color: var(--ba-panel-rim);
-    border-radius: 6px;
-    -unity-background-image-tint-color: var(--ba-text);
-}
-
-.settings .unity-toggle:checked .unity-toggle__checkmark {
-    background-color: var(--ba-primary);
-}
-
-.settings__field.unity-base-field:focus > .unity-base-field__label {
-    color: var(--ba-text);
 }
 
 .settings__close {

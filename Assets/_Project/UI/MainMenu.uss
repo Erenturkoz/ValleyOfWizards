@@ -1,33 +1,124 @@
-/* Layout only. Colours and typography come from Common.uss. */
+/*
+ * Main menu layout. Colours and fonts come from Common.uss (variables/classes); this file only adds
+ * layout plus the left scrim image that keeps the column readable over the 3D vignette.
+ */
 
-.main-menu__panel {
+.main-menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* Dark-to-clear gradient behind the column; the right of the screen shows the dungeon untouched. */
+.main-menu__scrim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1100px;
+    background-image: url("Textures/MenuScrim.png");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.main-menu__column {
+    position: absolute;
+    left: 128px;
+    top: 0;
+    bottom: 0;
     width: 520px;
+    justify-content: center;
     align-items: stretch;
+}
+
+.main-menu__title {
+    -unity-text-align: middle-left;
+    white-space: normal;
+    margin-bottom: 4px;
+}
+
+.main-menu__tagline {
+    white-space: normal;
+    font-size: 22px;
+    margin: 0 0 20px 4px;
+}
+
+.main-menu__divider {
+    height: 2px;
+    width: 220px;
+    margin: 0 0 24px 4px;
+    background-color: var(--ba-panel-rim);
 }
 
 .main-menu__group {
     align-items: stretch;
 }
 
-.main-menu__group .button,
-.main-menu__panel > .button {
+.main-menu__group .button {
     min-width: 0;
     align-self: stretch;
 }
 
+.main-menu__cta {
+    min-height: 60px;
+    font-size: 26px;
+    margin: 8px 0;
+}
+
 .main-menu__field {
-    margin: 4px 0 10px 0;
+    margin: 2px 0 6px 0;
+}
+
+.main-menu__label-gap {
+    margin-top: 18px;
+}
+
+.main-menu__join-row {
+    align-items: center;
+}
+
+.main-menu__address {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 12px 0 0;
+}
+
+.main-menu__group .main-menu__join {
+    min-width: 140px;
+    align-self: center;
+    margin: 0;
+}
+
+.main-menu__secondary {
+    margin-top: 28px;
+}
+
+.main-menu__small {
+    flex-grow: 1;
+    min-width: 0;
+    min-height: 48px;
+    font-size: 22px;
+    margin: 0;
+}
+
+.main-menu__small--gap {
+    margin-left: 12px;
 }
 
 .main-menu__hint {
-    -unity-text-align: middle-center;
     white-space: normal;
-    margin-top: 4px;
-    margin-bottom: 10px;
+    margin: 4px 0 6px 4px;
 }
 
 .main-menu__message {
-    -unity-text-align: middle-center;
     white-space: normal;
-    margin-top: 12px;
+    margin-top: 14px;
+}
+
+.main-menu__version {
+    position: absolute;
+    left: 132px;
+    bottom: 28px;
+    font-size: 16px;
 }

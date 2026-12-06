@@ -56,6 +56,8 @@ namespace BuyucuArena.UI
             _name = root.Q<TextField>("menu-name");
             _address = root.Q<TextField>("menu-address");
             _message = root.Q<Label>("menu-message");
+            var version = root.Q<Label>("menu-version");
+            if (version != null) version.text = "v" + Application.version;
 
             if (_createLobby != null) _createLobby.clicked += OnCreateLobby;
             if (_host != null) _host.clicked += OnHost;
