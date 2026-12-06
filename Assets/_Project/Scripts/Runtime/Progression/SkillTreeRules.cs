@@ -74,7 +74,7 @@ namespace BuyucuArena.Progression
         public static bool SlotUnlocked(int slot, int level)
         {
             if (slot == 5) return level >= ProgressionRules.UltimateLevel;
-            return slot >= 0 && slot < ProgressionRules.SlotUnlockLevels.Length &&
+            return slot >= 0 && slot < ProgressionRules.SlotUnlockLevels.Count &&
                 level >= ProgressionRules.SlotUnlockLevels[slot];
         }
 
@@ -95,9 +95,14 @@ namespace BuyucuArena.Progression
             {
                 if (UnspentPoints(s, level) <= 0) return false;
                 if (definition.Row > 0)
-                    foreach (var above in layout.Nodes)
+                {
+                    for (int i = 0; i < layout.Nodes.Count; i++)
+                    {
+                        var above = layout.Nodes[i];
                         if (above.Column == definition.Column && above.Row == definition.Row - 1 &&
                             (s.Taken & (1UL << above.Id)) == 0) return false;
+                    }
+                }
             }
             s.Taken |= bit;
             s.OptionBits = option == 1 ? s.OptionBits | bit : s.OptionBits & ~bit;
@@ -114,13 +119,16 @@ namespace BuyucuArena.Progression
 
         private static void ClearFrom(SkillTreeLayout layout, ref SkillTreeState s, SkillNode root, bool includeRoot)
         {
-            foreach (var node in layout.Nodes)
+            for (int i = 0; i < layout.Nodes.Count; i++)
+            {
+                var node = layout.Nodes[i];
                 if (node.Column == root.Column && (node.Row > root.Row || (includeRoot && node.Row == root.Row)))
                 {
                     ulong bit = 1UL << node.Id;
                     s.Taken &= ~bit;
                     s.OptionBits &= ~bit;
                 }
+            }
         }
 
         public static int ChangedSlots(SkillTreeLayout layout, SkillTreeState before, SkillTreeState after)
@@ -129,8 +137,11 @@ namespace BuyucuArena.Progression
             ulong changed = (before.Taken ^ after.Taken) |
                 ((before.OptionBits ^ after.OptionBits) & before.Taken & after.Taken);
             int slots = 0;
-            foreach (var node in layout.Nodes)
+            for (int i = 0; i < layout.Nodes.Count; i++)
+            {
+                var node = layout.Nodes[i];
                 if ((changed & (1UL << node.Id)) != 0) slots |= 1 << node.Column;
+            }
             return slots;
         }
 

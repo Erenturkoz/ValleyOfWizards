@@ -21,11 +21,11 @@ namespace BuyucuArena.Tests.Progression
 
         [Test] public void AddXp_AppliesCatchUpFromAverage()
         {
-            ledger.AddXp(2, 330);
+            ledger.AddXp(2, rules.XpToReach(5));
             Assert.That(ledger.LevelOf(2), Is.EqualTo(5));
             Assert.That(ledger.AverageLevel, Is.EqualTo(3f));
-            ledger.AddXp(1, 40);
-            Assert.That(ledger.XpOf(1), Is.EqualTo(60));
+            ledger.AddXp(1, 20);
+            Assert.That(ledger.XpOf(1), Is.EqualTo(30));
             Assert.That(ledger.LevelOf(1), Is.EqualTo(2));
         }
 
@@ -64,7 +64,7 @@ namespace BuyucuArena.Tests.Progression
             Assert.That(rules.StatsFor(ledger.PowerLevelOf(2)).MaxHealth, Is.EqualTo(150));
             ledger.AddPassive(100);
             ledger.AddXp(1, 100);
-            Assert.That(ledger.XpOf(1), Is.EqualTo(680));
+            Assert.That(ledger.XpOf(1), Is.EqualTo(rules.XpToReach(7)));
             ledger.SetEliminated(2);
             Assert.That(ledger.AverageLevel, Is.EqualTo(1f));
             Assert.That(ledger.HighestLevel, Is.EqualTo(1));
@@ -110,12 +110,12 @@ namespace BuyucuArena.Tests.Progression
         [Test] public void DeadPlayer_PassiveLevelsAndFloorChanges_PreservePicks()
         {
             // Death has no ledger operation: only elimination removes XP eligibility.
-            ledger.AddPassive(40);
+            ledger.AddPassive(rules.XpToReach(2));
             var picks = ledger.PicksOf(2);
             picks.TryChoose(0, 1, 1);
-            ledger.AddXp(1, 640);
+            ledger.AddXp(1, rules.XpToReach(7) - rules.XpToReach(2));
             Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(4));
-            ledger.AddPassive(60);
+            ledger.AddPassive(rules.XpToReach(3) - rules.XpToReach(2));
             Assert.That(ledger.LevelOf(2), Is.EqualTo(3));
             ledger.Leave(1);
             Assert.That(ledger.PowerLevelOf(2), Is.EqualTo(3));
@@ -125,7 +125,7 @@ namespace BuyucuArena.Tests.Progression
 
         [Test] public void AddXp_KeepsCatchUpFractions()
         {
-            ledger.AddXp(2, 330);
+            ledger.AddXp(2, rules.XpToReach(5));
             ledger.AddXp(1, 1);
             ledger.AddXp(1, 1);
             Assert.That(ledger.XpOf(1), Is.EqualTo(3));
@@ -133,8 +133,8 @@ namespace BuyucuArena.Tests.Progression
 
         private void MakeLeaderAndFollower()
         {
-            ledger.AddXp(1, 680);
-            ledger.AddXp(2, 60); // Average 4, catch-up 1.75: 105 XP, level 3.
+            ledger.AddXp(1, rules.XpToReach(7));
+            ledger.AddXp(2, 24); // Average 4, catch-up 1.75: 42 XP, level 3.
             Assert.That(ledger.LevelOf(1), Is.EqualTo(7));
             Assert.That(ledger.LevelOf(2), Is.EqualTo(3));
         }

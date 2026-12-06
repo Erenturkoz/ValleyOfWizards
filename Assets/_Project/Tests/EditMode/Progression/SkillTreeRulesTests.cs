@@ -141,9 +141,13 @@ namespace BuyucuArena.Tests.Progression
         {
             Take(8);
             float remaining = SkillTreeRules.CooldownAfterChange(0);
+            var beforeRelease = state;
             Assert.That(SkillTreeRules.TryRelease(layout, ref state, 8), Is.True);
+            Assert.That(SkillTreeRules.ChangedSlots(layout, beforeRelease, state), Is.EqualTo(1 << 0));
             remaining = SkillTreeRules.CooldownAfterChange(remaining - 1);
+            var beforeRetake = state;
             Take(8);
+            Assert.That(SkillTreeRules.ChangedSlots(layout, beforeRetake, state), Is.EqualTo(1 << 0));
             Assert.That(SkillTreeRules.CooldownAfterChange(remaining - 1), Is.EqualTo(5));
             Assert.That(SkillTreeRules.CooldownAfterChange(9), Is.EqualTo(9));
         }

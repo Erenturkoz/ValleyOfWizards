@@ -20,7 +20,7 @@ namespace BuyucuArena.Tests.Progression
 
         [Test] public void LevelForXp_UsesCumulativeTable()
         {
-            int[] xp = { -1, 0, 39, 40, 2999, 3000, 99999 };
+            int[] xp = { -1, 0, 19, 20, 2999, 3000, 99999 };
             int[] levels = { 1, 1, 1, 2, 19, 20, 20 };
             for (int i = 0; i < xp.Length; i++)
                 Assert.That(rules.LevelForXp(xp[i]), Is.EqualTo(levels[i]));
@@ -38,7 +38,7 @@ namespace BuyucuArena.Tests.Progression
 
         [Test] public void Defaults_MatchEveryTableEntryAndXpSource()
         {
-            int[] xp = { 0, 40, 100, 200, 330, 490, 680, 850, 1020, 1190, 1360, 1530, 1700, 1870, 2040, 2200, 2350, 2500, 2750, 3000 };
+            int[] xp = { 0, 20, 40, 70, 100, 150, 200, 265, 330, 410, 490, 585, 680, 790, 900, 1025, 1150, 1300, 1450, 3000 };
             float[] damage = { 0.5f, 0.6f, 1f, 1.04f, 1.08f, 1.12f, 1.16f, 1.22f, 1.26f, 1.30f };
             int[] health = { 150, 150, 150, 155, 160, 165, 170, 180, 185, 190 };
             float[] cooldown = { 1f, 1f, 1f, 1f, 1f, 0.97f, 0.95f, 0.80f, 0.78f, 0.75f };
@@ -117,6 +117,60 @@ namespace BuyucuArena.Tests.Progression
             Assert.Throws<ArgumentException>(() => settings.BuildRules());
         }
 
+        [TestCase(1)] [TestCase(10)] [TestCase(14)] [TestCase(16)] [TestCase(20)]
+        public void Ultimate_RejectsSettingsAndConstructorValuesOtherThanFixedLevel(int level)
+        {
+            settings.UltimateLevel = level;
+            Assert.Throws<ArgumentException>(() => settings.BuildRules());
+            Assert.Throws<ArgumentException>(() => new ProgressionRules(settings.XpToReach,
+                new LevelStats[20], settings.PickLevels, level, rules.Xp));
+        }
+
+        [Test] public void Ultimate_CastingAndSlotGateAgreeAtEveryLevel()
+        {
+            for (int level = 0; level <= ProgressionRules.MaxLevel + 1; level++)
+                Assert.That(rules.HasUltimate(level), Is.EqualTo(SkillTreeRules.SlotUnlocked(5, level)));
+        }
+
+        [Test] public void SlotUnlockLevels_RejectExternalMutation()
+        {
+            var slots = (System.Collections.Generic.IList<int>)ProgressionRules.SlotUnlockLevels;
+            Assert.That(slots.IsReadOnly, Is.True);
+            Assert.Throws<NotSupportedException>(() => slots[2] = 1);
+            Assert.That(SkillTreeRules.SlotUnlocked(2, 2), Is.False);
+        }
+
+        [Test] public void XpCurve_PreservesPlanFourPowerMilestonesAndInterpolatesEvenLevels()
+        {
+            int[] planFourXp = { 0, 40, 100, 200, 330, 490, 680, 900, 1150, 1450 };
+            for (int i = 0; i < planFourXp.Length; i++)
+            {
+                Assert.That(rules.XpToReach(2 * i + 1), Is.EqualTo(planFourXp[i]));
+                if (i < planFourXp.Length - 1)
+                    Assert.That(rules.XpToReach(2 * i + 2), Is.EqualTo((planFourXp[i] + planFourXp[i + 1]) / 2));
+            }
+            Assert.That(rules.LevelForXp(100), Is.EqualTo(5)); // Full base damage at the old 100 XP milestone.
+            Assert.That(rules.LevelForXp(480), Is.EqualTo(10)); // Passive-only eight-minute survivor.
+            Assert.That(rules.XpToReach(ProgressionRules.UltimateLevel), Is.EqualTo(900));
+            Assert.That(rules.XpToReach(20), Is.EqualTo(3000));
+        }
+
+        [Test] public void ResetLevelTables_RestoresIndependentDefaultArrays()
+        {
+            settings.XpToReach[0] = 99;
+            settings.DamageMultipliers[0] = 99f;
+            settings.MaxHealth[0] = 99;
+            settings.CooldownMultipliers[0] = 99f;
+            settings.ProjectileSpeedMultipliers[0] = 99f;
+            settings.ResetLevelTables();
+            var reset = settings.BuildRules();
+            for (int level = 1; level <= ProgressionRules.MaxLevel; level++)
+            {
+                Assert.That(reset.XpToReach(level), Is.EqualTo(rules.XpToReach(level)));
+                Assert.That(reset.StatsFor(level), Is.EqualTo(rules.StatsFor(level)));
+            }
+        }
+
         [Test] public void Constructor_AllowsLegacyPickApiAcrossTwentyLevels()
         {
             var stats = new LevelStats[20];
@@ -133,9 +187,13 @@ namespace BuyucuArena.Tests.Progression
             // 6 kills, 4 assists, 10 reactions; 1500..2100 damage dealt over 480 seconds.
             float otherXp = 480 * rules.Xp.PassivePerSecond + 6 * rules.Xp.Kill +
                 4 * rules.Xp.Assist + 10 * rules.Xp.Reaction;
-            Assert.That(rules.LevelForXp((int)(otherXp + 1500 * rules.Xp.PerDamage)), Is.EqualTo(18));
+            Assert.That(rules.LevelForXp((int)(otherXp + 1500 * rules.Xp.PerDamage)), Is.EqualTo(19));
             Assert.That(rules.LevelForXp((int)(otherXp + 1800 * rules.Xp.PerDamage)), Is.EqualTo(19));
             Assert.That(rules.LevelForXp((int)(otherXp + 2100 * rules.Xp.PerDamage)), Is.EqualTo(20));
+            // Lower-activity combatant: 3 kills, 2 assists, 4 reactions, 550 actual damage.
+            float lowerBudget = 480 * rules.Xp.PassivePerSecond + 3 * rules.Xp.Kill +
+                2 * rules.Xp.Assist + 4 * rules.Xp.Reaction + 550 * rules.Xp.PerDamage;
+            Assert.That(rules.LevelForXp((int)lowerBudget), Is.EqualTo(18));
         }
 
         [Test] public void ExistingTenLevelAsset_OnEnableMigratesTablesAndUltimate()
@@ -166,7 +224,7 @@ namespace BuyucuArena.Tests.Progression
             settings.XpToReach[1] = 10;
             settings.DamageMultipliers[0] = 99f;
             settings.PickLevels[0] = 1;
-            Assert.That(rules.XpToReach(2), Is.EqualTo(40));
+            Assert.That(rules.XpToReach(2), Is.EqualTo(20));
             Assert.That(rules.StatsFor(1).DamageMultiplier, Is.EqualTo(0.5f));
             Assert.That(rules.PickLevel(0), Is.EqualTo(2));
         }
