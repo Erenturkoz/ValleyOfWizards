@@ -62,9 +62,40 @@ namespace BuyucuArena.Editor
             Shot("01_overview", new Vector3(0f, 55f, -48f), new Vector3(0f, 0f, 0f), 50f);
             Shot("02_player_view", new Vector3(0f, 3.2f, -9f), new Vector3(0f, 1.2f, 6f), 60f);
             Shot("03_characters", new Vector3(1f, 1.6f, -4.2f), new Vector3(1f, 1.0f, 0f), 45f);
+            if (mage != null) LobbyShot(mage);
             Shot("05_dummies", new Vector3(6f, 1.8f, -5f), new Vector3(6f, 1.0f, 1f), 50f);
             Shot("04_corner",new Vector3(25f, 6f, 25f), new Vector3(35f, 1f, 35f), 60f);
             Debug.Log("[SceneSnapshot] done → " + Path.GetFullPath(OutFolder));
+        }
+
+        // Mirrors SpectatorCamera's static lobby overview (pivot (0,1,0), pitch 35°, distance 32, yaw 0, 60° FOV)
+        // with 8 Mages on the LobbyShowcaseLayout arc.
+        static void LobbyShot(GameObject mage)
+        {
+            var spawned = new System.Collections.Generic.List<GameObject>();
+            var pivot = new Vector3(0f, 1f, 0f);
+            var camRot = Quaternion.Euler(35f, BuyucuArena.Player.SpectatorCamera.LobbyOverviewYaw, 0f);
+            var camPos = pivot - camRot * Vector3.forward * 32f;
+            const int count = 8;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 p = BuyucuArena.UI.LobbyShowcaseLayout.WorldSlot(BuyucuArena.UI.LobbyShowcaseLayout.Anchor,
+                    BuyucuArena.Player.SpectatorCamera.LobbyOverviewYaw, i, count,
+                    BuyucuArena.UI.LobbyShowcaseLayout.Radius, BuyucuArena.UI.LobbyShowcaseLayout.StepDegrees);
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(mage);
+                go.transform.position = new Vector3(p.x, 0f, p.y);
+                var toCam = camPos - go.transform.position; toCam.y = 0f;
+                go.transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up);
+                SampleIdle(go);
+                spawned.Add(go);
+            }
+            var camGo = new GameObject("LobbyCam");
+            camGo.transform.SetPositionAndRotation(camPos, camRot);
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 60f;
+            Render(cam, "06_lobby");
+            Object.DestroyImmediate(camGo);
+            foreach (var go in spawned) Object.DestroyImmediate(go);
         }
 
         static void SampleIdle(GameObject go)
@@ -88,6 +119,12 @@ namespace BuyucuArena.Editor
             cam.transform.position = from;
             cam.transform.LookAt(lookAt);
             cam.fieldOfView = fov;
+            Render(cam, name);
+            Object.DestroyImmediate(camGo);
+        }
+
+        static void Render(Camera cam, string name)
+        {
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 300f;
             var rt = new RenderTexture(1280, 720, 24);
@@ -102,7 +139,6 @@ namespace BuyucuArena.Editor
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tex);
-            Object.DestroyImmediate(camGo);
         }
     }
 }
