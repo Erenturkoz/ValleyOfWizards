@@ -29,7 +29,6 @@ namespace BuyucuArena.Editor
         private static void ConfigureSettings(ProgressionSettings asset)
         {
             asset.ResetLevelTables();
-            asset.PickLevels = new[] { 2, 4, 5, 6, 7, 9 };
             asset.UltimateLevel = ProgressionRules.UltimateLevel;
             asset.PerDamage = 1f;
             asset.Kill = 60;

@@ -12,10 +12,13 @@ namespace BuyucuArena.Player
         public readonly SyncVar<byte> Level = new(1);
         public readonly SyncVar<byte> PowerLevel = new(1);
         public readonly SyncVar<int> Xp = new();
-        private readonly SyncVar<ushort> _firePicks = new();
-        private readonly SyncVar<ushort> _frostPicks = new();
-        private readonly SyncVar<ushort> _stormPicks = new();
-        public event Action PicksChanged;
+        public readonly SyncVar<ulong> TreeTaken = new();
+        public readonly SyncVar<ulong> TreeOptions = new();
+        public event Action TreeChanged;
+        public SkillTreeState TreeState => new() { Taken = TreeTaken.Value, OptionBits = TreeOptions.Value };
+        public BuyucuArena.Spells.SkillTreeAsset Tree => _caster != null ? _caster.Tree : null;
+        public int UnspentPoints => SkillTreeRules.UnspentPoints(TreeState, Level.Value);
+        internal BuyucuArena.Spells.SkillCooldownState ServerCooldowns => _ledger?.CooldownsOf(_clientId);
 
         private ProgressionRules _rules;
         private ProgressionLedger _ledger;
@@ -25,17 +28,6 @@ namespace BuyucuArena.Player
 
         private ProgressionRules Rules => _rules ??= settings.BuildRules();
         public LevelStats Stats => Rules.StatsFor(PowerLevel.Value);
-
-        public ushort PicksOf(int kit) => kit switch
-        {
-            0 => _firePicks.Value,
-            1 => _frostPicks.Value,
-            2 => _stormPicks.Value,
-            _ => 0
-        };
-
-        public int PendingPicks(int kit) => kit < 0 || kit >= 3 ? 0 :
-            Math.Max(0, Rules.PicksUnlocked(Level.Value) - PickBook.DecodeCount(PicksOf(kit)));
 
         // No [Server]: NetworkManager is not assigned until Spawn.
         public void PrepareServerSpawn(ProgressionLedger ledger, ProgressionRules rules, int clientId)
@@ -58,24 +50,26 @@ namespace BuyucuArena.Player
             _caster = GetComponent<PlayerCaster>();
             _combat = GetComponent<PlayerCombat>();
             _ = Rules;
-            _firePicks.OnChange += OnPicksChanged;
-            _frostPicks.OnChange += OnPicksChanged;
-            _stormPicks.OnChange += OnPicksChanged;
+            Level.OnChange += OnLevelChanged;
+            TreeTaken.OnChange += OnTreeChanged;
+            TreeOptions.OnChange += OnTreeChanged;
         }
 
         public override void OnStopNetwork()
         {
-            _firePicks.OnChange -= OnPicksChanged;
-            _frostPicks.OnChange -= OnPicksChanged;
-            _stormPicks.OnChange -= OnPicksChanged;
+            Level.OnChange -= OnLevelChanged;
+            TreeTaken.OnChange -= OnTreeChanged;
+            TreeOptions.OnChange -= OnTreeChanged;
             _ledger = null;
             base.OnStopNetwork();
         }
 
-        private void OnPicksChanged(ushort previous, ushort next, bool asServer)
+        private void OnLevelChanged(byte previous, byte next, bool asServer) => OnTreeChanged(previous, next, asServer);
+
+        private void OnTreeChanged(ulong previous, ulong next, bool asServer)
         {
             if (!asServer && IsServerStarted) return;
-            PicksChanged?.Invoke();
+            TreeChanged?.Invoke();
         }
 
         internal void RefreshFromLedger()
@@ -87,27 +81,29 @@ namespace BuyucuArena.Player
             if (Level.Value != level) Level.Value = level;
             if (PowerLevel.Value != power) PowerLevel.Value = power;
             if (Xp.Value != xp) Xp.Value = xp;
-            var picks = _ledger.PicksOf(_clientId);
-            SetPicks(_firePicks, picks.Encode(0));
-            SetPicks(_frostPicks, picks.Encode(1));
-            SetPicks(_stormPicks, picks.Encode(2));
-        }
-
-        private static void SetPicks(SyncVar<ushort> sync, ushort value)
-        {
-            if (sync.Value != value) sync.Value = value;
+            var tree = _ledger.TreeOf(_clientId);
+            TreeOptions.Value = tree.OptionBits;
+            TreeTaken.Value = tree.Taken;
         }
 
         [ServerRpc]
-        public void RequestPick(byte option)
+        public void RequestTake(byte node, byte option) => Handle(node, option, false);
+
+        [ServerRpc]
+        public void RequestRelease(byte node) => Handle(node, 0, true);
+
+        private void Handle(byte node, byte option, bool release)
         {
-            if (_ledger == null || _caster == null || _combat == null || _combat.Health.Value <= 0 || Owner == null || Owner.ClientId != _clientId ||
-                !_ledger.Contains(_clientId)) return;
-            var picks = _ledger.PicksOf(_clientId);
-            int kit = _caster.Kit.Value;
-            if (kit >= 3) return;
-            if (picks.TryChoose(kit, option, Rules.PicksUnlocked(_ledger.LevelOf(_clientId))))
+            // Death is intentionally not a rejection condition.
+            if (_ledger == null || _caster == null || _combat == null || !_combat.ServerMatchLive ||
+                Owner == null || Owner.ClientId != _clientId || !_ledger.Contains(_clientId)) return;
+            var state = _ledger.TreeOf(_clientId);
+            if (SkillTreeAuthority.Handle(Tree, _caster.Kit.Value, _caster.Kit.Value,
+                _ledger.LevelOf(_clientId), ref state, ServerCooldowns, node, option, release))
+            {
+                _ledger.SetTree(_clientId, state);
                 RefreshFromLedger();
+            }
         }
     }
 }

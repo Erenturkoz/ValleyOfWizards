@@ -23,6 +23,22 @@ namespace BuyucuArena.Player
         private static uint _blockVersion;
         private uint _observedBlockVersion;
 
+        private static bool _treeOpen;
+        private static uint _treeVersion;
+        private uint _observedTreeVersion;
+        public static bool TreeOpen
+        {
+            get => _treeOpen;
+            set
+            {
+                if (_treeOpen == value) return;
+                _treeOpen = value;
+                _treeVersion++;
+                Cursor.lockState = value || AnyLocalBlock ? CursorLockMode.None : CursorLockMode.Locked;
+                Cursor.visible = value || AnyLocalBlock;
+            }
+        }
+
         public static bool AnyLocalBlock => BlockOwners.Count > 0;
 
         /// <summary>Each UI owner must release its own block when it closes or is disabled.</summary>
@@ -41,6 +57,8 @@ namespace BuyucuArena.Player
         private static void ResetBlocks()
         {
             BlockOwners.Clear();
+            _treeOpen = false;
+            _treeVersion++;
             _blockVersion++;
         }
 
@@ -58,13 +76,14 @@ namespace BuyucuArena.Player
         private InputAction _cast1;
         private InputAction _cast2;
         private InputAction _cast3;
-        private InputAction _pickLeft;
-        private InputAction _pickRight;
-        private int _pickQueued = -1;
-        private readonly bool[] _castQueued = new bool[4];
+        private InputAction _cast4;
+        private InputAction _cast5;
+        private InputAction _toggleTree;
+        private bool _toggleTreeQueued;
+        private readonly bool[] _castQueued = new bool[6];
 
         public Vector2 Move => AnyLocalBlock ? Vector2.zero : _move.ReadValue<Vector2>();
-        public Vector2 Look => AnyLocalBlock ? Vector2.zero : _look.ReadValue<Vector2>();
+        public Vector2 Look => AnyLocalBlock || TreeOpen ? Vector2.zero : _look.ReadValue<Vector2>();
 
         /// <summary>Yaw of the rendering camera, or of this object when there is none.</summary>
         public float CameraYaw
@@ -88,8 +107,9 @@ namespace BuyucuArena.Player
             _cast1 = _map.FindAction("Cast1", throwIfNotFound: true);
             _cast2 = _map.FindAction("Cast2", throwIfNotFound: true);
             _cast3 = _map.FindAction("Cast3", throwIfNotFound: true);
-            _pickLeft = _map.FindAction("PickLeft", throwIfNotFound: true);
-            _pickRight = _map.FindAction("PickRight", throwIfNotFound: true);
+            _cast4 = _map.FindAction("Cast4", throwIfNotFound: true);
+            _cast5 = _map.FindAction("Cast5", throwIfNotFound: true);
+            _toggleTree = _map.FindAction("ToggleTree", throwIfNotFound: true);
         }
 
         private void OnDestroy()
@@ -106,8 +126,9 @@ namespace BuyucuArena.Player
             _cast1.performed += QueueCast1;
             _cast2.performed += QueueCast2;
             _cast3.performed += QueueCast3;
-            _pickLeft.performed += QueuePickLeft;
-            _pickRight.performed += QueuePickRight;
+            _cast4.performed += QueueCast4;
+            _cast5.performed += QueueCast5;
+            _toggleTree.performed += QueueToggleTree;
             _map.Enable();
         }
 
@@ -120,17 +141,18 @@ namespace BuyucuArena.Player
             _cast1.performed -= QueueCast1;
             _cast2.performed -= QueueCast2;
             _cast3.performed -= QueueCast3;
-            _pickLeft.performed -= QueuePickLeft;
-            _pickRight.performed -= QueuePickRight;
+            _cast4.performed -= QueueCast4;
+            _cast5.performed -= QueueCast5;
+            _toggleTree.performed -= QueueToggleTree;
             ClearQueuedPresses();
         }
 
         private void ClearQueuedPresses()
         {
-            _castQueued[0] = _castQueued[1] = _castQueued[2] = _castQueued[3] = false;
+            Array.Clear(_castQueued, 0, _castQueued.Length);
             _dodgeQueued = false;
             _jumpQueued = false;
-            _pickQueued = -1;
+            _toggleTreeQueued = false;
         }
 
         private bool CanReadPress()
@@ -139,6 +161,11 @@ namespace BuyucuArena.Player
             {
                 ClearQueuedPresses();
                 _observedBlockVersion = _blockVersion;
+            }
+            if (_observedTreeVersion != _treeVersion)
+            {
+                Array.Clear(_castQueued, 0, _castQueued.Length);
+                _observedTreeVersion = _treeVersion;
             }
             return !AnyLocalBlock;
         }
@@ -162,7 +189,7 @@ namespace BuyucuArena.Player
 
         public bool ConsumeCastPressed(int slot)
         {
-            if (!CanReadPress()) return false;
+            if (!CanReadPress() || TreeOpen) return false;
             if (slot < 0 || slot >= _castQueued.Length)
                 return false;
             bool pressed = _castQueued[slot];
@@ -170,24 +197,25 @@ namespace BuyucuArena.Player
             return pressed;
         }
 
-        public bool ConsumePickPressed(out int option)
+        /// <summary>Returns one Tab press; the tree UI owns toggling TreeOpen.</summary>
+        public bool ConsumeToggleTreePressed()
         {
-            if (!CanReadPress())
-            {
-                option = -1;
-                return false;
-            }
-            option = _pickQueued;
-            _pickQueued = -1;
-            return option >= 0;
+            if (!CanReadPress()) return false;
+            bool pressed = _toggleTreeQueued;
+            _toggleTreeQueued = false;
+            return pressed;
         }
-
-        private void QueuePickLeft(InputAction.CallbackContext _) { if (CanReadPress()) _pickQueued = 0; }
-        private void QueuePickRight(InputAction.CallbackContext _) { if (CanReadPress()) _pickQueued = 1; }
-        private void QueueCast3(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[3] = true; }
-        private void QueueCast0(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[0] = true; }
-        private void QueueCast1(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[1] = true; }
-        private void QueueCast2(InputAction.CallbackContext _) { if (CanReadPress()) _castQueued[2] = true; }
+        private void QueueToggleTree(InputAction.CallbackContext _)
+        {
+            if (!CanReadPress()) return;
+            _toggleTreeQueued = true;
+        }
+        private void QueueCast4(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[3] = true; }
+        private void QueueCast5(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[4] = true; }
+        private void QueueCast3(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[5] = true; }
+        private void QueueCast0(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[0] = true; }
+        private void QueueCast1(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[1] = true; }
+        private void QueueCast2(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[2] = true; }
 
         private void QueueJump(InputAction.CallbackContext _) { if (CanReadPress()) _jumpQueued = true; }
 

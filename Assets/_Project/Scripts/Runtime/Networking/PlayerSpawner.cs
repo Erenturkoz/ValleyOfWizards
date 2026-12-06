@@ -47,6 +47,7 @@ namespace BuyucuArena.Networking
         private readonly List<int> _assistSnapshot = new(32);
         private int[] _uses;
         private readonly Dictionary<NetworkConnection, PlayerCombat> _players = new();
+        private readonly Dictionary<NetworkConnection, PlayerCombat> _deadPlayers = new();
         private readonly Dictionary<NetworkConnection, Coroutine> _respawns = new();
         private readonly Dictionary<NetworkConnection, byte> _kits = new();
 
@@ -78,6 +79,7 @@ namespace BuyucuArena.Networking
             StopAllCoroutines();
             _respawns.Clear();
             _players.Clear();
+            _deadPlayers.Clear();
             _kits.Clear();
             _roster = new MatchRoster(combatSettings.Stocks);
             if (_progression != null) _progression.Changed -= OnProgressionChanged;
@@ -117,7 +119,11 @@ namespace BuyucuArena.Networking
             // Concrete dictionary enumerators and cached component references: no per-tick allocations.
             foreach (var pair in _players)
                 if (pair.Value != null) pair.Value.RefreshProgression();
+            foreach (var pair in _deadPlayers)
+                if (pair.Value != null) pair.Value.RefreshProgression();
         }
+
+        public void ServerResetProgression() => _progression.Reset();
 
         public float ServerDamageMultiplierOf(int clientId) =>
             !ServerRunning || clientId < 0 ? 1f
@@ -176,6 +182,8 @@ namespace BuyucuArena.Networking
             if (!ServerRunning) return;
             ServerCancelRespawns();
             var players = new List<PlayerCombat>(_players.Values);
+            players.AddRange(_deadPlayers.Values);
+            _deadPlayers.Clear();
             _players.Clear();
             foreach (var player in players)
                 if (player != null && player.IsSpawned)
@@ -202,6 +210,11 @@ namespace BuyucuArena.Networking
                 _players.Remove(connection);
                 if (player != null && player.IsSpawned)
                     _networkManager.ServerManager.Despawn(player.NetworkObject);
+            }
+            if (_deadPlayers.TryGetValue(connection, out var dead))
+            {
+                _deadPlayers.Remove(connection);
+                if (dead != null && dead.IsSpawned) _networkManager.ServerManager.Despawn(dead.NetworkObject);
             }
             _kits.Remove(connection);
             _assists.ClearVictim(connection.ClientId);
@@ -269,6 +282,7 @@ namespace BuyucuArena.Networking
             // Claim this exact life before callbacks or despawn can reenter this method.
             // Other connections retain their own live entries, including simultaneous deaths.
             _players.Remove(connection);
+            _deadPlayers[connection] = victim; // Retain the owned tree RPC endpoint while dead.
             // AssistsFor owns a shared scratch list: copy before recording or invoking callbacks.
             var assists = _assists.AssistsFor(connection.ClientId, hit.AttackerClientId,
                 _networkManager.TimeManager.LocalTick);
@@ -293,11 +307,10 @@ namespace BuyucuArena.Networking
             int remainingStocks = _roster.StocksOf(connection.ClientId);
             victim.Stocks.Value = remainingStocks;
             float delay = Mathf.Max(0f, combatSettings.RespawnSeconds);
-            _networkManager.ServerManager.Despawn(victim.NetworkObject);
             // Schedule the next life before notification code can fail.
             if (!eliminated && connection.IsActive)
                 _respawns.Add(connection, StartCoroutine(RespawnAfter(connection, delay)));
-            // The despawned player's final SyncVar writes may never reach the owner.
+            // Send the death countdown immediately, independent of SyncVar send timing.
             if (connection.IsActive && matchEvents != null && matchEvents.IsServerStarted)
                 matchEvents.RpcLocalDied(connection, eliminated ? 0f : delay, eliminated, remainingStocks);
             ServerDeath?.Invoke(new DeathReport(
@@ -310,6 +323,11 @@ namespace BuyucuArena.Networking
             // Always yield, even with a zero delay, before removing the pending entry.
             yield return new WaitForSecondsRealtime(delay);
             _respawns.Remove(connection);
+            if (_deadPlayers.TryGetValue(connection, out var dead))
+            {
+                _deadPlayers.Remove(connection);
+                if (dead != null && dead.IsSpawned) _networkManager.ServerManager.Despawn(dead.NetworkObject);
+            }
             SpawnPlayer(connection);
         }
 

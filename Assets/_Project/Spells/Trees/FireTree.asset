@@ -30,10 +30,10 @@ MonoBehaviour:
     - "R\xFCzg\xE2r Darbesi"
     - "Buz M\u0131zra\u011F\u0131"
   - FixedSpell: 0
-    SpellCandidates: 0b0c
+    SpellCandidates: 0c03
     CandidateNames:
-    - "K\u0131v\u0131lc\u0131m"
     - "Lav G\xF6l\xFC"
+    - "Buz M\u0131zra\u011F\u0131"
   nodes:
   - Id: 0
     Column: 0

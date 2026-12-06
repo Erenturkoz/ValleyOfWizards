@@ -92,6 +92,7 @@ namespace BuyucuArena.Player
 
         private CharacterController _controller;
         private PlayerInputReader _input;
+        private PlayerCombat _combat;
         private DodgeState _dodge;
         private ServerDodgeGate _serverDodgeGate;
         private float _verticalVelocity;
@@ -131,6 +132,7 @@ namespace BuyucuArena.Player
         {
             _controller = GetComponent<CharacterController>();
             _input = GetComponent<PlayerInputReader>();
+            _combat = GetComponent<PlayerCombat>();
             SetTickCallbacks(TickCallback.Tick | TickCallback.PostTick);
         }
 
@@ -235,6 +237,7 @@ namespace BuyucuArena.Player
         [Replicate]
         private void Simulate(MoveData data, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
         {
+            if (_combat != null && _combat.Health.Value <= 0) return;
             data = PredictSpectatorInput(data, state);
 
             uint tick = data.GetTick();
@@ -418,7 +421,7 @@ namespace BuyucuArena.Player
             // CharacterController keeps its own physics position; it must be disabled while teleporting.
             _controller.enabled = false;
             transform.SetPositionAndRotation(data.Position, Quaternion.Euler(0f, data.FacingYaw, 0f));
-            _controller.enabled = true;
+            _controller.enabled = _combat == null || _combat.Health.Value > 0;
 
             _verticalVelocity = data.VerticalVelocity;
             _horizontalVelocity = data.HorizontalVelocity;

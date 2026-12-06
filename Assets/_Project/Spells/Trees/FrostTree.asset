@@ -30,10 +30,10 @@ MonoBehaviour:
     - "Ya\u011Fmur Bulutu"
     - "Y\u0131ld\u0131r\u0131m"
   - FixedSpell: 0
-    SpellCandidates: 0d0e
+    SpellCandidates: 0e06
     CandidateNames:
-    - "Kar F\u0131rt\u0131nas\u0131"
     - "Buz Sa\xE7mas\u0131"
+    - "Y\u0131ld\u0131r\u0131m"
   nodes:
   - Id: 0
     Column: 0

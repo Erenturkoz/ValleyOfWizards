@@ -119,7 +119,8 @@ namespace BuyucuArena.Tests.Spells
                 var tree = Tree(name);
                 var upgrades = tree.BuildLayout().Nodes.SelectMany(n => Enumerable.Range(0, 2)
                     .Select(o => tree.TryGetOption(n.Id, (byte)o, out var mod) ? mod : null)).ToArray();
-                foreach (var mod in kit.PickOptions)
+                foreach (var mod in new[] { 2, 4, 5, 6, 7, 9 }.SelectMany(level => new[] { "Z", "X" }
+                    .Select(option => AssetDatabase.LoadAssetAtPath<SpellModifier>(Root + "Modifiers/" + name + "_" + level + "_" + option + ".asset"))))
                     if (mod.GrantSpellId != 0)
                         Assert.That(Enumerable.Range(2, 3).SelectMany(tree.Candidates), Does.Contain(mod.GrantSpellId));
                     else Assert.That(upgrades, Does.Contain(mod), mod.name);

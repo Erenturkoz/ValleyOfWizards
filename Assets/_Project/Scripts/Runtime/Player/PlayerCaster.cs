@@ -1,62 +1,84 @@
-using System.Collections.Generic;
+﻿using System;
 using BuyucuArena.Match;
 using BuyucuArena.Progression;
 using BuyucuArena.Spells;
-using BuyucuArena.UI;
 using FishNet.Object;
+using FishNet.Object.Prediction;
 using FishNet.Object.Synchronizing;
+using FishNet.Transporting;
+using FishNet.Utility.Template;
 using UnityEngine;
 
 namespace BuyucuArena.Player
 {
     [RequireComponent(typeof(PlayerInputReader), typeof(PlayerAim), typeof(SpellLoadout))]
     [RequireComponent(typeof(PlayerStatus))]
-    public sealed class PlayerCaster : NetworkBehaviour
+    public sealed class PlayerCaster : TickNetworkBehaviour
     {
-        private const int FixedSlotCount = 4;
-        private const uint ServerCooldownToleranceTicks = 6;
+        public const int FixedSlotCount = 6;
         [SerializeField] private SpellCatalog catalog;
         [SerializeField] private ProgressionSettings progressionSettings;
         public readonly SyncVar<byte> Kit = new();
 
-        // Allocate and validate once at network start; the spawner selects the match kit.
-        private sealed class KitState
+        public struct CastData : IReplicateData
         {
-            public string Name;
-            public SpellKit Definition;
-            public readonly SpellDefinition[] BaseSpells = new SpellDefinition[FixedSlotCount];
-            public readonly ResolvedSpell[] Resolved = new ResolvedSpell[FixedSlotCount];
-            public readonly List<SpellModifier>[] Modifiers = { new(6), new(6), new(6), new(6) };
-            public readonly SpellDefinition[] Spells = new SpellDefinition[FixedSlotCount];
-            public SpellCooldowns ServerCooldowns;
-            public SpellCooldowns LocalCooldowns;
-            public readonly uint[] LocalCastTicks = new uint[FixedSlotCount];
-            public readonly bool[] LocalHasCast = new bool[FixedSlotCount];
+            public byte Mask;
+            public byte Sequence;
+            public byte Kit;
+            public ulong Taken;
+            public ulong Options;
+            public Vector3 Aim;
+            private uint _tick;
+            public void Dispose() { }
+            public uint GetTick() => _tick;
+            public void SetTick(uint value) => _tick = value;
+        }
+        public struct CooldownData : IReconcileData
+        {
+            public SkillCooldownState.Snapshot Cooldowns;
+            public SkillTreeState Tree;
+            public byte Kit;
+            public byte Level;
+            public byte Power;
+            private uint _tick;
+            public void Dispose() { }
+            public uint GetTick() => _tick;
+            public void SetTick(uint value) => _tick = value;
         }
 
-        private PlayerProgression _progression;
-        private ProgressionRules _rules;
         private PlayerInputReader _input;
         private PlayerAim _aim;
         private PlayerCombat _combat;
         private PlayerStatus _status;
-        private KitState[] _kits;
+        private PlayerProgression _progression;
+        private SpellKit[] _kits;
+        private ProgressionRules _rules;
         private byte? _pendingInitialKit;
         private byte _sequence;
-        private double _pendingPickDeadline;
-
-        private KitState LocalKit => GetKit(Kit.Value);
+        private readonly SpellDefinition[] _spells = new SpellDefinition[FixedSlotCount];
+        private readonly ResolvedSpell[] _resolved = new ResolvedSpell[FixedSlotCount];
+        private readonly SkillCooldownState _predictedCooldowns = new();
+        private SkillTreeState _predictedTree;
+        private byte _predictedKit;
+        private byte _predictedLevel;
+        private byte _predictedPower;
+        private SkillCooldownState ServerCooldowns => _progression?.ServerCooldowns;
+        private SpellKit Definition(int kit) => _kits != null && kit >= 0 && kit < _kits.Length ? _kits[kit] : null;
+        public SkillTreeAsset Tree => Definition(Kit.Value)?.Tree;
         public Vector3 CastOrigin => transform.position + transform.forward * 0.6f + Vector3.up * 1.4f;
         public int SlotCount => FixedSlotCount;
-        public string KitName => LocalKit?.Name ?? "";
-        public string SlotName(int slot)
+        public string KitName => Definition(Kit.Value)?.DisplayName ?? "";
+        public SpellDefinition SpellIn(int slot) => slot >= 0 && slot < FixedSlotCount ? _spells[slot] : null;
+        public string SlotName(int slot) => SpellIn(slot)?.DisplayName ?? "";
+        public bool IsSlotUnlocked(int slot) => _progression != null && SkillTreeRules.SlotUnlocked(slot, _progression.Level.Value);
+        public bool SlotUnlocked(int slot) => IsSlotUnlocked(slot);
+        public float CooldownRemaining(int slot)
         {
-            var state = LocalKit;
-            return ValidSlot(state, slot) ? state.Spells[slot].DisplayName ?? "" : "";
+            if (!IsOwner || slot < 0 || slot >= FixedSlotCount) return 0f;
+            return (IsServerStarted ? ServerCooldowns : _predictedCooldowns)?.Remaining(slot, SpellIn(slot)?.Id ?? 0) ?? 0f;
         }
 
-        public bool SlotUnlocked(int slot) => ValidSlot(LocalKit, slot);
-
+        private void Awake() => SetTickCallbacks(TickCallback.Tick | TickCallback.PostTick);
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
@@ -65,222 +87,142 @@ namespace BuyucuArena.Player
             _combat = GetComponent<PlayerCombat>();
             _status = GetComponent<PlayerStatus>();
             _progression = GetComponent<PlayerProgression>();
-            var kits = GetComponent<SpellLoadout>().Kits;
-            _pendingPickDeadline = 0d;
-            _kits = null;
-            if (catalog == null || kits == null || _combat == null || _progression == null || progressionSettings == null)
-            {
-                Debug.LogError("[PlayerCaster] Missing catalog, kits, combat, progression, or progression settings; casting disabled.", this);
-                return;
-            }
-
+            _kits = GetComponent<SpellLoadout>().Kits;
             _rules = progressionSettings.BuildRules();
-            _progression.PicksChanged += OnPicksChanged;
+            _progression.TreeChanged += ResolveVisuals;
             _progression.Level.OnChange += OnProgressionChanged;
             _progression.PowerLevel.OnChange += OnProgressionChanged;
-            _kits = new KitState[Mathf.Min(kits.Length, ClassPalette.KitCount)];
-            float tickDelta = (float)TimeManager.TickDelta;
-            for (int kit = 0; kit < _kits.Length; kit++)
-            {
-                var definition = kits[kit];
-                if (definition == null) continue;
-                var state = new KitState { Name = definition.DisplayName ?? "", Definition = definition };
-                var cooldowns = new float[FixedSlotCount];
-                var ids = definition.SpellIds;
-                // Validate every ID; invalid entries stay empty rather than shifting other slots.
-                for (int slot = 0; ids != null && slot < ids.Length; slot++)
-                {
-                    if (!catalog.TryGet(ids[slot], out var spell))
-                    {
-                        Debug.LogError($"[PlayerCaster] Unknown spell ID {ids[slot]} in kit {kit}; slot left empty.", this);
-                        continue;
-                    }
-                    if (slot >= 3) continue;
-                    state.BaseSpells[slot] = spell;
-                    cooldowns[slot] = spell.CooldownSeconds;
-                }
-                state.ServerCooldowns = new SpellCooldowns(cooldowns, tickDelta, ServerCooldownToleranceTicks);
-                state.LocalCooldowns = new SpellCooldowns(cooldowns, tickDelta, 0);
-                _kits[kit] = state;
-            }
-            ResolveKits();
+            Kit.OnChange += OnProgressionChanged;
+            ResolveVisuals();
         }
-
         public override void OnStartServer()
         {
             base.OnStartServer();
-            ResolveKits();
-            SetKit(_pendingInitialKit ?? Kit.Value);
+            Kit.Value = Definition(_pendingInitialKit ?? Kit.Value) != null ? _pendingInitialKit ?? Kit.Value : (byte)0;
             _pendingInitialKit = null;
+            ResolveVisuals();
         }
-
         public override void OnStartClient()
         {
             base.OnStartClient();
-            // Resolve the complete initial SyncVar snapshot, including respawns/late joins.
-            ResolveKits();
+            ResolveVisuals(); // Full initial SyncVar snapshot, also for spectators and late joiners.
         }
-
         public override void OnStopNetwork()
         {
             if (_progression != null)
             {
-                _progression.PicksChanged -= OnPicksChanged;
+                _progression.TreeChanged -= ResolveVisuals;
                 _progression.Level.OnChange -= OnProgressionChanged;
                 _progression.PowerLevel.OnChange -= OnProgressionChanged;
             }
-            _kits = null;
+            Kit.OnChange -= OnProgressionChanged;
+            if (IsOwner) PlayerInputReader.TreeOpen = false;
             base.OnStopNetwork();
         }
-
-        private void OnProgressionChanged(byte previous, byte next, bool asServer)
+        private void OnProgressionChanged(byte previous, byte next, bool asServer) => ResolveVisuals();
+        private void ResolveVisuals()
         {
-            if (!asServer && IsServerStarted) return;
-            ResolveKits();
-        }
-
-        private void OnPicksChanged()
-        {
-            _pendingPickDeadline = 0d;
-            ResolveKits();
-        }
-
-        private void ResolveKits()
-        {
-            if (_kits == null) return;
-            var stats = _progression.Stats;
-            for (int kit = 0; kit < _kits.Length; kit++)
-            {
-                var state = _kits[kit];
-                if (state == null) continue;
-                for (int slot = 0; slot < FixedSlotCount; slot++)
-                {
-                    state.Spells[slot] = state.BaseSpells[slot];
-                    state.Modifiers[slot].Clear();
-                }
-                ushort picks = _progression.PicksOf(kit);
-                for (int pick = 0; pick < _rules.PickCount; pick++)
-                {
-                    if (!state.Definition.TryGetPickOption(pick, PickBook.DecodeOption(picks, pick), out var modifier))
-                        continue;
-                    if (modifier.GrantSpellId != 0)
-                    {
-                        if (state.Spells[2] == null && catalog.TryGet(modifier.GrantSpellId, out var granted))
-                            state.Spells[2] = granted;
-                    }
-                    else if (modifier.TargetSlot >= 0 && modifier.TargetSlot < 3)
-                        state.Modifiers[modifier.TargetSlot].Add(modifier);
-                }
-                if (_rules.HasUltimate(_progression.Level.Value) &&
-                    catalog.TryGet(state.Definition.UltimateSpellId, out var ultimate))
-                    state.Spells[3] = ultimate;
-                for (int slot = 0; slot < FixedSlotCount; slot++)
-                {
-                    state.Resolved[slot] = state.Spells[slot] != null
-                        ? SpellResolver.Resolve(state.Spells[slot], state.Modifiers[slot],
-                            stats.CooldownMultiplier, stats.ProjectileSpeedMultiplier) : default;
-                    float cooldown = state.Resolved[slot].CooldownSeconds;
-                    state.ServerCooldowns.SetCooldown(slot, cooldown);
-                    state.LocalCooldowns.SetCooldown(slot, cooldown);
-                }
-            }
-        }
-
-        private bool IsControlLocked => _status != null && _status.IsControlLocked;
-        private bool HasKit(int kit) => _kits != null && kit >= 0 && kit < _kits.Length && _kits[kit] != null;
-        private KitState GetKit(int kit) => HasKit(kit) ? _kits[kit] : null;
-        private static bool ValidSlot(KitState state, int slot) =>
-            state != null && slot >= 0 && slot < FixedSlotCount && state.Spells[slot] != null;
-
-        public float CooldownRemaining(int slot)
-        {
-            var state = LocalKit;
-            if (!IsOwner || !IsClientStarted || !ValidSlot(state, slot)) return 0f;
-            uint now = TimeManager.LocalTick;
-            float remaining = 0f;
-            if (state.LocalHasCast[slot])
-            {
-                float elapsed = (float)((now - state.LocalCastTicks[slot]) * TimeManager.TickDelta);
-                remaining = Mathf.Max(0f, state.Resolved[slot].CooldownSeconds - elapsed);
-            }
-            return remaining;
-        }
-
-        private void Update()
-        {
-            if (!IsClientStarted || !IsOwner || _input == null) return;
-            // Picks remain available while control-locked; discard presses while dead.
-            if (_input.ConsumePickPressed(out int option) && _combat != null && _combat.Health.Value > 0 &&
-                _progression != null && HasKit(Kit.Value) && _progression.PendingPicks(Kit.Value) > 0 &&
-                Cursor.lockState == CursorLockMode.Locked && Time.realtimeSinceStartupAsDouble >= _pendingPickDeadline)
-            {
-                // Set before sending: a host may confirm synchronously.
-                _pendingPickDeadline = Time.realtimeSinceStartupAsDouble + 1d;
-                _progression.RequestPick((byte)option);
-            }
-            var director = MatchDirector.Instance;
-            bool canAct = director != null && director.Phase.Value == MatchPhase.Playing &&
-                          _combat != null && _combat.Health.Value > 0 && !IsControlLocked &&
-                          Cursor.lockState == CursorLockMode.Locked;
-            var world = SpellWorld.Instance;
-            var state = LocalKit;
+            if (_progression == null) return;
             for (int slot = 0; slot < FixedSlotCount; slot++)
             {
-                if (!_input.ConsumeCastPressed(slot) || !canAct || !ValidSlot(state, slot) ||
-                    world == null || !world.IsClientStarted)
-                    continue;
-                uint now = TimeManager.LocalTick;
-                if (!state.LocalCooldowns.CanCast(slot, now)) continue;
-                var spell = state.Resolved[slot];
-                Vector3 aim = _aim.AimPoint;
-                if (!AimMath.IsFinite(aim)) continue;
-                Vector3 clamped = AimMath.ClampToRange(CastOrigin, aim, spell.Range);
-                if (!AimMath.TryGetDirection(CastOrigin, clamped, out _)) continue;
-                state.LocalCooldowns.Record(slot, now);
-                state.LocalCastTicks[slot] = now;
-                state.LocalHasCast[slot] = true;
-                byte sequence = _sequence++;
-                world.PlayLocalCast(this, spell, CastOrigin, clamped, sequence);
-                CastRequest((byte)slot, aim, sequence);
+                _spells[slot] = DefinitionFor(Kit.Value, slot, _progression.TreeState, _progression.Level.Value);
+                _resolved[slot] = Resolve(Kit.Value, slot, _progression.TreeState,
+                    _progression.Level.Value, _progression.PowerLevel.Value);
+            }
+        }
+        private SpellDefinition DefinitionFor(byte kit, int slot, SkillTreeState tree, int level)
+        {
+            var definition = Definition(kit);
+            if (definition == null || !SkillTreeRules.SlotUnlocked(slot, level)) return null;
+            byte id = slot == 5 ? definition.UltimateSpellId : definition.Tree != null ? definition.Tree.SpellFor(slot, tree) : (byte)0;
+            return catalog != null && catalog.TryGet(id, out var spell) ? spell : null;
+        }
+        private ResolvedSpell Resolve(byte kit, int slot, SkillTreeState tree, int level, int power)
+        {
+            var spell = DefinitionFor(kit, slot, tree, level);
+            if (spell == null) return default;
+            var stats = _rules.StatsFor(power);
+            return SpellResolver.Resolve(spell, slot < 5 ? Definition(kit).Tree.ModifiersFor(slot, tree) : null,
+                stats.CooldownMultiplier, stats.ProjectileSpeedMultiplier);
+        }
+
+        // Called before Spawn; no FishNet guard is valid at that point.
+        public void ServerSetInitialKit(byte kit)
+        {
+            if (!IsServerInitialized) _pendingInitialKit = kit;
+            else Kit.Value = Definition(kit) != null ? kit : (byte)0;
+        }
+
+        protected override void TimeManager_OnTick()
+        {
+            // Server time advances once per real tick, never once per queued client input.
+            if (IsServerStarted) ServerCooldowns?.Advance((float)TimeManager.TickDelta);
+            var data = new CastData();
+            if (IsOwner && _input != null)
+            {
+                bool canAct = !PlayerInputReader.TreeOpen && !PlayerInputReader.AnyLocalBlock &&
+                    Cursor.lockState == CursorLockMode.Locked && _combat.Health.Value > 0;
+                for (int slot = 0; slot < FixedSlotCount; slot++)
+                    if (_input.ConsumeCastPressed(slot) && canAct) data.Mask |= (byte)(1 << slot);
+                data.Kit = Kit.Value;
+                data.Taken = _progression.TreeState.Taken;
+                data.Options = _progression.TreeState.OptionBits;
+                if (data.Mask != 0) { data.Aim = _aim.AimPoint; data.Sequence = _sequence; _sequence += FixedSlotCount; }
+            }
+            Simulate(data);
+        }
+        protected override void TimeManager_OnPostTick() => CreateReconcile();
+        public override void CreateReconcile()
+        {
+            if (!IsServerStarted || ServerCooldowns == null) return;
+            ReconcileCooldowns(new CooldownData { Cooldowns = ServerCooldowns.Capture(), Tree = _progression.TreeState,
+                Kit = Kit.Value, Level = _progression.Level.Value, Power = _progression.PowerLevel.Value });
+        }
+
+        [Replicate]
+        private void Simulate(CastData data, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
+        {
+            if (!IsServerStarted && !IsOwner) return;
+            var cooldowns = IsServerStarted ? ServerCooldowns : _predictedCooldowns;
+            if (cooldowns == null) return;
+            if (!IsServerStarted) cooldowns.Advance((float)TimeManager.TickDelta);
+            // Never extrapolate a press, or execute server side effects during replay.
+            if (!state.ContainsCreated() || (IsServerStarted && state.ContainsReplayed())) return;
+            var director = MatchDirector.Instance;
+            if (director == null || director.Phase.Value != MatchPhase.Playing || _combat.Health.Value <= 0 ||
+                (_status != null && _status.IsControlLocked) || !AimMath.IsFinite(data.Aim)) return;
+            var tree = IsServerStarted ? _progression.TreeState : _predictedTree;
+            byte kit = IsServerStarted ? Kit.Value : _predictedKit;
+            int level = IsServerStarted ? _progression.Level.Value : _predictedLevel;
+            int power = IsServerStarted ? _progression.PowerLevel.Value : _predictedPower;
+            // Old buffered input must not cast a different spell after a tree edit.
+            if (data.Kit != kit || data.Taken != tree.Taken || data.Options != tree.OptionBits) return;
+            var world = SpellWorld.Instance;
+            if (world == null) return;
+            for (int slot = 0; slot < FixedSlotCount; slot++)
+            {
+                if ((data.Mask & (1 << slot)) == 0 || !SkillTreeRules.SlotUnlocked(slot, level)) continue;
+                var spell = IsServerStarted ? _resolved[slot] : Resolve(kit, slot, tree, level, power);
+                if (spell.SpellId == 0 || cooldowns.Remaining(slot, spell.SpellId) > 0f) continue;
+                Vector3 origin = CastOrigin;
+                Vector3 aim = AimMath.ClampToRange(origin, data.Aim, spell.Range);
+                if (!AimMath.TryGetDirection(origin, aim, out _)) continue;
+                cooldowns.Record(slot, spell.SpellId, spell.CooldownSeconds);
+                byte sequence = unchecked((byte)(data.Sequence + slot));
+                if (IsOwner && !state.ContainsReplayed() && world.IsClientStarted)
+                    world.PlayLocalCast(this, spell, origin, aim, sequence);
+                if (IsServerStarted && world.IsServerStarted) world.ServerCast(this, spell, origin, aim, sequence);
             }
         }
 
-        /// <summary>Prepares a respawn kit before Spawn, or sets it on an initialized server object, for the match.</summary>
-        // No [Server] attribute: before Spawn the object has no NetworkManager yet, so FishNet's
-        // guard would silently skip the call. Only server code (PlayerSpawner) calls this.
-        public void ServerSetInitialKit(byte kit)
+        [Reconcile]
+        private void ReconcileCooldowns(CooldownData data, Channel channel = Channel.Unreliable)
         {
-            // OnStartNetwork builds the kit states before OnStartServer applies a pre-spawn value.
-            if (!IsServerInitialized)
-                _pendingInitialKit = kit;
-            else
-                SetKit(kit);
-        }
-
-        [Server]
-        private void SetKit(byte kit)
-        {
-            if (!HasKit(kit)) kit = 0;
-            Kit.Value = kit;
-        }
-
-        [ServerRpc]
-        private void CastRequest(byte slot, Vector3 aimPoint, byte castSequence)
-        {
-            if (_combat == null || !_combat.ServerMatchLive) return;
-            var state = GetKit(Kit.Value);
-            if (!ValidSlot(state, slot) || _combat.Health.Value <= 0 ||
-                IsControlLocked || !AimMath.IsFinite(aimPoint)) return;
-            var world = SpellWorld.Instance;
-            if (world == null || !world.IsServerStarted) return;
-            uint now = TimeManager.LocalTick;
-            if (!state.ServerCooldowns.CanCast(slot, now)) return;
-            var spell = state.Resolved[slot];
-            Vector3 origin = CastOrigin;
-            Vector3 clamped = AimMath.ClampToRange(origin, aimPoint, spell.Range);
-            if (!AimMath.TryGetDirection(origin, clamped, out _)) return;
-            state.ServerCooldowns.Record(slot, now);
-            world.ServerCast(this, spell, origin, clamped, castSequence);
+            _predictedCooldowns.Restore(data.Cooldowns);
+            _predictedTree = data.Tree;
+            _predictedKit = data.Kit;
+            _predictedLevel = data.Level;
+            _predictedPower = data.Power;
         }
     }
 }

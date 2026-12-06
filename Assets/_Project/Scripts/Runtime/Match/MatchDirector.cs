@@ -308,6 +308,7 @@ namespace BuyucuArena.Match
                 case MatchPhase.Results:
                     _players.ServerCancelRespawns();
                     BuildResults();
+                    _players.ServerResetProgression();
                     break;
                 case MatchPhase.Lobby:
                     ServerResetToLobby();

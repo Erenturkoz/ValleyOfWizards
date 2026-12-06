@@ -69,7 +69,7 @@ namespace BuyucuArena.Player
 
         private void LateUpdate()
         {
-            bool blocked = PlayerInputReader.AnyLocalBlock;
+            bool blocked = PlayerInputReader.AnyLocalBlock || PlayerInputReader.TreeOpen;
             bool clickAllowed = !blocked && !_blockedLastFrame;
             _blockedLastFrame = blocked;
 

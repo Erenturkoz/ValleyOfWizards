@@ -8,8 +8,8 @@ namespace BuyucuArena.Spells
     public static class SpellResolver
     {
         /// <summary>
-        /// Resolves modifiers already selected for this slot, in pick order. The caller handles
-        /// TargetSlot and GrantSpellId using its kit/catalog, and applies level damage on hit.
+        /// Resolves modifiers already selected for this slot, in tree row order. The caller selects
+        /// modifiers by tree column and applies level damage on hit.
         /// </summary>
         public static ResolvedSpell Resolve(SpellDefinition spell, IReadOnlyList<SpellModifier> modifiers,
             float cooldownMultiplier, float projectileSpeedMultiplier)

@@ -878,6 +878,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 4717444801061760444}
   _networkObjectCache: {fileID: 0}
+  _tickCallbacks: 6
   catalog: {fileID: 11400000, guid: 17ec479a9dd34b1408769b4d72e2af4b, type: 2}
   progressionSettings: {fileID: 11400000, guid: 33a63774797b44b438cef71d380f5963, type: 2}
 --- !u!114 &1374737005445216009

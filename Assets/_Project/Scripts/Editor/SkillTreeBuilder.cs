@@ -19,8 +19,8 @@ namespace BuyucuArena.Editor
         public static void BuildTrees()
         {
             if (!AssetDatabase.IsValidFolder(Root + "Trees")) AssetDatabase.CreateFolder(Root.TrimEnd('/'), "Trees");
-            BuildTree("Fire", 1, 2, new byte[][] { new byte[] { 11, 12 }, new byte[] { 7, 3 }, new byte[] { 11, 12 } });
-            BuildTree("Frost", 3, 4, new byte[][] { new byte[] { 13, 14 }, new byte[] { 5, 6 }, new byte[] { 13, 14 } });
+            BuildTree("Fire", 1, 2, new byte[][] { new byte[] { 11, 12 }, new byte[] { 7, 3 }, new byte[] { 12, 3 } });
+            BuildTree("Frost", 3, 4, new byte[][] { new byte[] { 13, 14 }, new byte[] { 5, 6 }, new byte[] { 14, 6 } });
             BuildTree("Storm", 6, 7, new byte[][] { new byte[] { 5, 15 }, new byte[] { 15, 16 }, new byte[] { 16, 5 } });
         }
 
@@ -51,7 +51,15 @@ namespace BuyucuArena.Editor
                 nodes[c * 5 + r] = new SkillTreeAsset.Node { Id = (byte)(c * 5 + r), Column = c, Row = r,
                     Option0 = r % 2 == 0 ? power : wide, Option1 = r % 2 == 0 ? quick : focused };
             for (int c = 2; c < 5; c++) { nodes[c * 5].Option0 = null; nodes[c * 5].Option1 = null; }
-            var old = kit.PickOptions;
+            var old = new SpellModifier[12];
+            int[] tiers = { 2, 4, 5, 6, 7, 9 };
+            for (int i = 0; i < old.Length; i++)
+            {
+                string suffix = i % 2 == 0 ? "Z" : "X";
+                string modifierPath = Root + "Modifiers/" + name + "_" + tiers[i / 2] + "_" + suffix + ".asset";
+                old[i] = AssetDatabase.LoadAssetAtPath<SpellModifier>(modifierPath);
+                if (old[i] == null) throw new InvalidOperationException("Missing tree modifier: " + modifierPath);
+            }
             Pair(nodes[0], old[0], old[1]);
             Pair(nodes[1], old[6], old[7]);
             if (name == "Storm")

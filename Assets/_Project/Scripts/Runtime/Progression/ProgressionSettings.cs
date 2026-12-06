@@ -14,7 +14,6 @@ namespace BuyucuArena.Progression
         public int[] MaxHealth = { 150, 150, 150, 150, 150, 153, 155, 158, 160, 163, 165, 168, 170, 175, 180, 183, 185, 188, 190, 190 };
         public float[] CooldownMultipliers = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 0.985f, 0.97f, 0.96f, 0.95f, 0.875f, 0.80f, 0.79f, 0.78f, 0.765f, 0.75f, 0.75f };
         public float[] ProjectileSpeedMultipliers = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.075f, 1.15f, 1.15f, 1.15f, 1.175f, 1.20f, 1.20f };
-        public int[] PickLevels = { 2, 4, 5, 6, 7, 9 };
         public int UltimateLevel = ProgressionRules.UltimateLevel;
         public float PerDamage = 1f;
         public int Kill = 60;
@@ -59,7 +58,7 @@ namespace BuyucuArena.Progression
             for (int i = 0; i < stats.Length; i++)
                 stats[i] = new LevelStats(DamageMultipliers[i], MaxHealth[i],
                     CooldownMultipliers[i], ProjectileSpeedMultipliers[i]);
-            return new ProgressionRules(XpToReach, stats, PickLevels, UltimateLevel,
+            return new ProgressionRules(XpToReach, stats, UltimateLevel,
                 new ProgressionXp(PerDamage, Kill, Assist, Reaction, PassivePerSecond,
                     CatchUpPerLevel, CatchUpMax, BountyPerLevel, PowerFloorGap));
         }

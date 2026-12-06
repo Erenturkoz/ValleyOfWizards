@@ -59,7 +59,7 @@ namespace BuyucuArena.Player
             _active = true;
             ReadSettings();
             GameSettings.Changed += ReadSettings;
-            SetCursorCaptured(!PlayerInputReader.AnyLocalBlock);
+            SetCursorCaptured(!PlayerInputReader.AnyLocalBlock && !PlayerInputReader.TreeOpen);
         }
 
         public override void OnStopClient()
@@ -85,7 +85,7 @@ namespace BuyucuArena.Player
             if (!_active)
                 return;
 
-            bool wantCaptured = !PlayerInputReader.AnyLocalBlock;
+            bool wantCaptured = !PlayerInputReader.AnyLocalBlock && !PlayerInputReader.TreeOpen;
             if (wantCaptured != (Cursor.lockState == CursorLockMode.Locked))
                 SetCursorCaptured(wantCaptured);
 

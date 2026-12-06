@@ -240,15 +240,16 @@ namespace BuyucuArena.UI
             _slots.Clear();
             if (catalog == null || kits == null || kitNumber >= kits.Length || kits[kitNumber] == null) return;
             var kit = kits[kitNumber];
-            var ids = kit.SpellIds;
+            var ids = new byte[] { kit.Tree != null ? kit.Tree.SpellFor(0, default) : (byte)0,
+                kit.Tree != null ? kit.Tree.SpellFor(1, default) : (byte)0 };
             string[] keys = { "Sol tık", "Sağ tık", "Q" };
             for (int slot = 0; slot < keys.Length; slot++)
             {
                 string name = SpellName(ids, slot);
                 if (name == null)
                 {
-                    int unlock = progression != null ? SlotUnlock.LevelForSlot(kit, slot, progression.PickLevels) : SlotUnlock.NotFound;
-                    name = unlock != SlotUnlock.NotFound ? $"Lv {unlock}" : "?";
+                    int unlock = ProgressionRules.SlotUnlockLevels[slot];
+                    name = $"Lv {unlock}";
                 }
                 _slots.Add(NewLabel($"{keys[slot]}: {name}", "label"));
             }

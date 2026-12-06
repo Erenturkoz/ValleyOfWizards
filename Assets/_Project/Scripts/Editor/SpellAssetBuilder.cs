@@ -115,15 +115,18 @@ namespace BuyucuArena.Editor
             catalog.SetSpells(spells);
             EditorUtility.SetDirty(catalog);
 
-            ConfigureKit("FireKit", "Ateş", ConfigureFireOptions(), 8, 1, 2);
-            ConfigureKit("FrostKit", "Buz", ConfigureFrostOptions(), 9, 3, 4);
-            ConfigureKit("StormKit", "Fırtına", ConfigureStormOptions(), 10, 6, 5, 7);
+            ConfigureFireOptions();
+            ConfigureFrostOptions();
+            ConfigureStormOptions();
+            ConfigureKit("FireKit", "Ateş", 8, 1, 2);
+            ConfigureKit("FrostKit", "Buz", 9, 3, 4);
+            ConfigureKit("StormKit", "Fırtına", 10, 6, 7);
             SkillTreeBuilder.BuildTrees();
             ProgressionAssetBuilder.Build();
             AssetDatabase.SaveAssets();
         }
 
-        // Pick i, option o is stored at 2*i+o; each pair is Z then X.
+        // Preserve the 36 modifier asset identities consumed by the skill trees.
         private static SpellModifier[] ConfigureFireOptions() => new[]
         {
             ConfigureModifier("Fire_2_Z", "Hızlı Ateş", "Ateş Topu hızlanır, daha az hasar verir.", 0,
@@ -284,7 +287,7 @@ namespace BuyucuArena.Editor
         }
 
         private static void ConfigureKit(string assetName, string displayName,
-            SpellModifier[] pickOptions, byte ultimateSpellId, params byte[] spellIds)
+            byte ultimateSpellId, params byte[] spellIds)
         {
             var asset = LoadOrCreate<SpellKit>(KitsPath + "/" + assetName + ".asset");
             var serialized = new SerializedObject(asset);
@@ -293,10 +296,6 @@ namespace BuyucuArena.Editor
             ids.arraySize = spellIds.Length;
             for (int i = 0; i < spellIds.Length; i++)
                 ids.GetArrayElementAtIndex(i).intValue = spellIds[i];
-            var options = serialized.FindProperty("pickOptions");
-            options.arraySize = pickOptions.Length;
-            for (int i = 0; i < pickOptions.Length; i++)
-                options.GetArrayElementAtIndex(i).objectReferenceValue = pickOptions[i];
             serialized.FindProperty("ultimateSpellId").intValue = ultimateSpellId;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);

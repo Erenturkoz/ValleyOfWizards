@@ -26,6 +26,7 @@ namespace BuyucuArena.Tests
         {
             PlayerInputReader.SetBlocked(_menu, false);
             PlayerInputReader.SetBlocked(_settings, false);
+            PlayerInputReader.TreeOpen = false;
             Object.DestroyImmediate(_player);
         }
 
@@ -85,10 +86,48 @@ namespace BuyucuArena.Tests
             Assert.That(_reader.ConsumeJumpPressed(), Is.False);
         }
 
+        [Test]
+        public void TreeBlocksAimAndAllSixCasts_ButPreservesJumpAndDodge()
+        {
+            QueueEveryPress();
+            PlayerInputReader.TreeOpen = true;
+            Assert.That(_reader.Look, Is.EqualTo(Vector2.zero));
+            Assert.That(PlayerInputReader.AnyLocalBlock, Is.False);
+            Assert.That(_reader.ConsumeJumpPressed(), Is.True);
+            Assert.That(_reader.ConsumeDodgePressed(), Is.True);
+            for (int slot = 0; slot < 6; slot++) Assert.That(_reader.ConsumeCastPressed(slot), Is.False);
+            PlayerInputReader.TreeOpen = false;
+            for (int slot = 0; slot < 6; slot++) Assert.That(_reader.ConsumeCastPressed(slot), Is.False);
+        }
+
+        [Test]
+        public void TreeOpenedAndClosedBetweenTicks_DiscardsCastBuffer()
+        {
+            QueueEveryPress();
+            PlayerInputReader.TreeOpen = true;
+            PlayerInputReader.TreeOpen = false;
+            for (int slot = 0; slot < 6; slot++) Assert.That(_reader.ConsumeCastPressed(slot), Is.False);
+            Assert.That(_reader.ConsumeJumpPressed(), Is.True);
+            Assert.That(_reader.ConsumeDodgePressed(), Is.True);
+        }
+
+        [Test]
+        public void ToggleTree_IsConsumableWhileTreeOpen_AndBlockedByMenus()
+        {
+            PlayerInputReader.TreeOpen = true;
+            var callback = typeof(PlayerInputReader).GetMethod("QueueToggleTree", BindingFlags.NonPublic | BindingFlags.Instance);
+            callback.Invoke(_reader, new object[] { null });
+            Assert.That(_reader.ConsumeToggleTreePressed(), Is.True);
+            Assert.That(_reader.ConsumeToggleTreePressed(), Is.False);
+            PlayerInputReader.SetBlocked(_menu, true);
+            callback.Invoke(_reader, new object[] { null });
+            Assert.That(_reader.ConsumeToggleTreePressed(), Is.False);
+        }
+
         private void QueueEveryPress()
         {
             // Invoke the action callbacks without taking ownership of global InputSystem devices.
-            foreach (string callback in new[] { "QueueJump", "QueueDodge", "QueueCast0", "QueueCast1", "QueueCast2", "QueueCast3", "QueuePickRight" })
+            foreach (string callback in new[] { "QueueJump", "QueueDodge", "QueueCast0", "QueueCast1", "QueueCast2", "QueueCast3", "QueueCast4", "QueueCast5" })
                 typeof(PlayerInputReader).GetMethod(callback, BindingFlags.NonPublic | BindingFlags.Instance)
                     .Invoke(_reader, new object[] { null });
         }
@@ -97,20 +136,16 @@ namespace BuyucuArena.Tests
         {
             Assert.That(_reader.ConsumeJumpPressed(), Is.False);
             Assert.That(_reader.ConsumeDodgePressed(), Is.False);
-            for (int slot = 0; slot < 4; slot++)
+            for (int slot = 0; slot < 6; slot++)
                 Assert.That(_reader.ConsumeCastPressed(slot), Is.False);
-            Assert.That(_reader.ConsumePickPressed(out int option), Is.False);
-            Assert.That(option, Is.EqualTo(-1));
         }
 
         private void AssertEveryPress()
         {
             Assert.That(_reader.ConsumeJumpPressed(), Is.True);
             Assert.That(_reader.ConsumeDodgePressed(), Is.True);
-            for (int slot = 0; slot < 4; slot++)
+            for (int slot = 0; slot < 6; slot++)
                 Assert.That(_reader.ConsumeCastPressed(slot), Is.True);
-            Assert.That(_reader.ConsumePickPressed(out int option), Is.True);
-            Assert.That(option, Is.EqualTo(1));
         }
     }
 }

@@ -22,7 +22,7 @@ namespace BuyucuArena.UI
         private const float FindInterval = 0.5f;
         private const float ReactionSeconds = 1f;
         private const float MilestoneSeconds = 2f;
-        private const int UltimateSlot = 3;
+        private const int UltimateSlot = 5;
         private const int SlotViews = 4;
         private const float LowHealth = 0.3f;
 
@@ -36,7 +36,6 @@ namespace BuyucuArena.UI
         private VisualElement _root;
         private Label _timer, _remaining, _reaction, _milestone, _death, _deathSub;
         private VisualElement _picks, _player, _hearts, _healthFill, _xpFill, _statuses;
-        private Label _pickHeader, _pickLeft, _pickRight;
         private Label _level, _class, _protected, _healthText, _xpText;
         private readonly VisualElement[] _slot = new VisualElement[SlotViews];
         private readonly VisualElement[] _slotCooldown = new VisualElement[SlotViews];
@@ -68,14 +67,10 @@ namespace BuyucuArena.UI
         private bool _shownProtected;
         private bool _shownLow;
         private StatusKind _shownStatus = (StatusKind)255;
-        private int _shownPickKey = -1;
-        private int _shownPickCursor = -1;
-        private string _pickHeaderText = string.Empty;
-        private string _pickHeaderUnlocked = string.Empty;
 
         private int _shownSlotCount = -1;
         private string _shownSlotKit;
-        private int _shownSlotPicks = -1;
+        private int _shownSlotTree = -1;
         private int _shownSlotLevel = -1;
         private bool _shownUltimateOpen;
         private readonly string[] _slotNames = new string[SlotViews];
@@ -112,9 +107,6 @@ namespace BuyucuArena.UI
             _death = _root.Q<Label>("hud-death");
             _deathSub = _root.Q<Label>("hud-death-sub");
             _picks = _root.Q<VisualElement>("hud-picks");
-            _pickHeader = _root.Q<Label>("hud-pick-header");
-            _pickLeft = _root.Q<Label>("hud-pick-left");
-            _pickRight = _root.Q<Label>("hud-pick-right");
             _player = _root.Q<VisualElement>("hud-player");
             _statuses = _root.Q<VisualElement>("hud-statuses");
             _hearts = _root.Q<VisualElement>("hud-hearts");
@@ -175,8 +167,6 @@ namespace BuyucuArena.UI
         {
             _shownSeconds = _shownRemaining = _shownHealth = _shownMax = -1;
             _shownStocks = _shownTotal = _shownLevel = _shownPower = _shownXp = _shownKit = -1;
-            _shownPickKey = -1;
-            _shownPickCursor = -1;
             _shownSlotCount = -1;
             _shownStatus = (StatusKind)255;
             _shownRespawn = -1;
@@ -209,6 +199,7 @@ namespace BuyucuArena.UI
             bool playing = director != null && director.IsClientStarted && director.Phase.Value == MatchPhase.Playing;
             if (!playing)
             {
+                PlayerInputReader.TreeOpen = false;
                 SetVisible(false);
                 if (director == null || director.Phase.Value != MatchPhase.Results)
                     ResetLocalState();
@@ -224,6 +215,9 @@ namespace BuyucuArena.UI
                 _nextFind = Time.unscaledTime + FindInterval;
                 FindLocalPlayer();
             }
+            // Temporary bridge until Task 5 replaces this HUD with the tree screen.
+            if (_combat != null && _combat.GetComponent<PlayerInputReader>().ConsumeToggleTreePressed())
+                PlayerInputReader.TreeOpen = !PlayerInputReader.TreeOpen;
             TrackLevelUp();
             if (_dead && _combat != null && _combat.Health.Value > 0 && Time.unscaledTime > _respawnEndsAt)
                 _dead = false;
@@ -415,38 +409,32 @@ namespace BuyucuArena.UI
             _xpFill.style.width = new Length(fill * 100f, LengthUnit.Percent);
         }
 
+        private static int SpellSlot(int view) => view == 3 ? 5 : view;
+
         private void UpdateSlots()
         {
             if (_caster == null) return;
             int slotCount = Mathf.Min(_caster.SlotCount, SlotViews);
             bool ultimateOpen = _caster.SlotCount > UltimateSlot && _caster.SlotUnlocked(UltimateSlot);
-            // Picks can fill an empty slot (e.g. Q), so the synced pick bits are part of the key.
-            int picks = _progression != null ? _progression.PicksOf(_caster.Kit.Value) : 0;
+            // Invalidate slot labels when either synchronized tree mask changes.
+            int treeKey = _progression != null ? System.HashCode.Combine(_progression.TreeState.Taken, _progression.TreeState.OptionBits) : 0;
             int level = _progression != null ? _progression.Level.Value : 0;
             if (level != _shownSlotLevel || slotCount != _shownSlotCount || _caster.KitName != _shownSlotKit || ultimateOpen != _shownUltimateOpen ||
-                picks != _shownSlotPicks)
+                treeKey != _shownSlotTree)
             {
                 _shownSlotLevel = level;
-                _shownSlotPicks = picks;
+                _shownSlotTree = treeKey;
                 _shownUltimateOpen = ultimateOpen;
                 _shownSlotCount = slotCount;
                 _shownSlotKit = _caster.KitName;
                 for (int i = 0; i < SlotViews; i++)
                 {
-                    _slotNames[i] = i < slotCount ? _caster.SlotName(i) : string.Empty;
+                    _slotNames[i] = i < slotCount ? _caster.SlotName(SpellSlot(i)) : string.Empty;
                     _cooldownTenths[i] = -1;
                     _cooldownTotal[i] = 0f;
                     _cooldownLast[i] = 0f;
-                    bool ultimateLocked = i == UltimateSlot && !ultimateOpen;
-                    int unlockLevel = ultimateLocked ? (progression != null ? progression.UltimateLevel : ProgressionRules.MaxLevel)
-                        : SlotUnlock.NotFound;
-                    if (!ultimateLocked && i < UltimateSlot && string.IsNullOrEmpty(_slotNames[i]) &&
-                        progression != null && _loadout != null && _loadout.Kits != null && _caster.Kit.Value < _loadout.Kits.Length)
-                    {
-                        int pickUnlock = SlotUnlock.LevelForSlot(_loadout.Kits[_caster.Kit.Value], i, progression.PickLevels);
-                        if (pickUnlock > level) unlockLevel = pickUnlock;
-                    }
-                    bool locked = unlockLevel != SlotUnlock.NotFound;
+                    bool locked = !_caster.IsSlotUnlocked(SpellSlot(i));
+                    int unlockLevel = SpellSlot(i) == 5 ? ProgressionRules.UltimateLevel : ProgressionRules.SlotUnlockLevels[i];
                     _slot[i].EnableInClassList("hud-slot--locked", locked);
                     _slotName[i].text = locked
                         ? "Lv " + unlockLevel
@@ -456,8 +444,8 @@ namespace BuyucuArena.UI
 
             for (int i = 0; i < slotCount; i++)
             {
-                bool locked = i == UltimateSlot && !ultimateOpen;
-                float remaining = locked ? 0f : _caster.CooldownRemaining(i);
+                bool locked = SpellSlot(i) == UltimateSlot && !ultimateOpen;
+                float remaining = locked ? 0f : _caster.CooldownRemaining(SpellSlot(i));
                 if (remaining > _cooldownLast[i] + 0.01f) _cooldownTotal[i] = remaining;
                 _cooldownLast[i] = remaining;
                 int tenths = Mathf.CeilToInt(remaining * 10f);
@@ -494,44 +482,6 @@ namespace BuyucuArena.UI
             }
         }
 
-        private void UpdatePicks(bool showPlayer)
-        {
-            bool open = showPlayer && _progression != null && _caster != null && _loadout != null && _loadout.Kits != null &&
-                _caster.Kit.Value < _loadout.Kits.Length && _progression.PendingPicks(_caster.Kit.Value) > 0;
-            _picks.EnableInClassList("hidden", !open);
-            if (!open) return;
-
-            int kit = _caster.Kit.Value;
-            int pickIndex = PickBook.DecodeCount(_progression.PicksOf(kit));
-            int key = kit * 100 + pickIndex;
-            if (key != _shownPickKey)
-            {
-                _shownPickKey = key;
-                SpellKit def = _loadout.Kits[kit];
-                int pickLevel = progression != null && pickIndex < progression.PickLevels.Length
-                    ? progression.PickLevels[pickIndex] : _progression.Level.Value;
-                _pickHeaderText = "Seçim (Lv " + pickLevel + ")";
-                _pickHeaderUnlocked = _pickHeaderText + "  (seçmek için oyuna tıkla)";
-                _pickLeft.text = CardText("Z", def, pickIndex, 0);
-                _pickRight.text = CardText("X", def, pickIndex, 1);
-                _shownPickCursor = -1;
-            }
-            // Z/X are ignored while the cursor is free (PlayerCaster), so say so.
-            bool locked = UnityEngine.Cursor.lockState == CursorLockMode.Locked;
-            bool showHint = !locked && !PauseMenu.IsOpen;
-            int cursor = showHint ? 1 : 0;
-            if (cursor != _shownPickCursor)
-            {
-                _shownPickCursor = cursor;
-                _pickHeader.text = showHint ? _pickHeaderUnlocked : _pickHeaderText;
-            }
-        }
-
-        private static string CardText(string key, SpellKit def, int pickIndex, int option)
-        {
-            if (def != null && def.TryGetPickOption(pickIndex, option, out SpellModifier m))
-                return "[" + key + "] " + m.DisplayName + " — " + m.Description;
-            return "[" + key + "] —";
-        }
+        private void UpdatePicks(bool showPlayer) => _picks.AddToClassList("hidden");
     }
 }

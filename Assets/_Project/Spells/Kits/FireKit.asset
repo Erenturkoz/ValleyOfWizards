@@ -14,18 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellKit
   displayName: "Ate\u015F"
   spellIds: 0102
-  pickOptions:
-  - {fileID: 11400000, guid: 4d7db538bfa308148ac38c80ee4de848, type: 2}
-  - {fileID: 11400000, guid: e8e98c0538aa46e4e8098deb13c974a3, type: 2}
-  - {fileID: 11400000, guid: 2d4d429817936ce409fc47b4476b1192, type: 2}
-  - {fileID: 11400000, guid: 135175359bcbd4e44819af295f6bef71, type: 2}
-  - {fileID: 11400000, guid: 88faed5ca5dd0204c90c49f3b6b36915, type: 2}
-  - {fileID: 11400000, guid: 689e759fd98a7e147b260dd78a18e1e9, type: 2}
-  - {fileID: 11400000, guid: 4f0d3cbd7123a4f45827f0d69c18f79a, type: 2}
-  - {fileID: 11400000, guid: 32ab4ab0dd474114da420957dc486413, type: 2}
-  - {fileID: 11400000, guid: 8cb11c83f3539244bb8b806f6bab7eda, type: 2}
-  - {fileID: 11400000, guid: e8cc5edabb38440499429320ab97372d, type: 2}
-  - {fileID: 11400000, guid: 597f488d659a5ba408ffaca9b1dd8ffd, type: 2}
-  - {fileID: 11400000, guid: 13b616ac0ce9b0b47b4071f0330dfe00, type: 2}
   ultimateSpellId: 8
   Tree: {fileID: 11400000, guid: 5aa2ac7233ee344478bc7130dec31fec, type: 2}

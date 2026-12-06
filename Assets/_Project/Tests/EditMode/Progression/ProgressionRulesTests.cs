@@ -95,16 +95,8 @@ namespace BuyucuArena.Tests.Progression
             Assert.That(rules.KillXp(7, 4), Is.EqualTo(60));
         }
 
-        [Test] public void Picks_AndUltimate_ByLevel()
+        [Test] public void Ultimate_ByLevel()
         {
-            int[] levels = { 1, 2, 4, 9, 10 };
-            int[] counts = { 0, 1, 2, 6, 6 };
-            for (int i = 0; i < levels.Length; i++)
-                Assert.That(rules.PicksUnlocked(levels[i]), Is.EqualTo(counts[i]));
-            Assert.That(rules.PickCount, Is.EqualTo(6));
-            Assert.That(new[] { rules.PickLevel(0), rules.PickLevel(1), rules.PickLevel(2),
-                rules.PickLevel(3), rules.PickLevel(4), rules.PickLevel(5) },
-                Is.EqualTo(new[] { 2, 4, 5, 6, 7, 9 }));
             Assert.That(rules.HasUltimate(14), Is.False);
             Assert.That(rules.HasUltimate(15), Is.True);
         }
@@ -123,7 +115,7 @@ namespace BuyucuArena.Tests.Progression
             settings.UltimateLevel = level;
             Assert.Throws<ArgumentException>(() => settings.BuildRules());
             Assert.Throws<ArgumentException>(() => new ProgressionRules(settings.XpToReach,
-                new LevelStats[20], settings.PickLevels, level, rules.Xp));
+                new LevelStats[20], level, rules.Xp));
         }
 
         [Test] public void Ultimate_CastingAndSlotGateAgreeAtEveryLevel()
@@ -171,16 +163,6 @@ namespace BuyucuArena.Tests.Progression
             }
         }
 
-        [Test] public void Constructor_AllowsLegacyPickApiAcrossTwentyLevels()
-        {
-            var stats = new LevelStats[20];
-            var extended = new ProgressionRules(settings.XpToReach, stats, new[] { 1, 12, 20 }, 15, rules.Xp);
-            Assert.That(extended.PicksUnlocked(19), Is.EqualTo(2));
-            Assert.That(extended.PicksUnlocked(20), Is.EqualTo(3));
-            Assert.That(extended.PickLevel(2), Is.EqualTo(20));
-            Assert.Throws<ArgumentException>(() => new ProgressionRules(settings.XpToReach, stats, new[] { 21 }, 15, rules.Xp));
-            Assert.Throws<ArgumentException>(() => new ProgressionRules(settings.XpToReach, stats, new[] { 0 }, 15, rules.Xp));
-        }
 
         [Test] public void StrongPlayer_EightMinuteXpBudget_ReachesEighteenToTwenty()
         {
@@ -218,15 +200,13 @@ namespace BuyucuArena.Tests.Progression
         [Test] public void Constructor_RejectsWrongTableLengths_AndCopiesInputs()
         {
             Assert.Throws<ArgumentException>(() => new ProgressionRules(new int[19],
-                new LevelStats[20], new[] { 2 }, 15, rules.Xp));
+                new LevelStats[20], 15, rules.Xp));
             Assert.Throws<ArgumentException>(() => new ProgressionRules(settings.XpToReach,
-                new LevelStats[19], new[] { 2 }, 15, rules.Xp));
+                new LevelStats[19], 15, rules.Xp));
             settings.XpToReach[1] = 10;
             settings.DamageMultipliers[0] = 99f;
-            settings.PickLevels[0] = 1;
             Assert.That(rules.XpToReach(2), Is.EqualTo(20));
             Assert.That(rules.StatsFor(1).DamageMultiplier, Is.EqualTo(0.5f));
-            Assert.That(rules.PickLevel(0), Is.EqualTo(2));
         }
 
         [Test] public void ScaleDamage_RoundsHalfUp_MinimumOne()

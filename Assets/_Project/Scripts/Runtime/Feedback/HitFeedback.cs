@@ -139,6 +139,8 @@ namespace BuyucuArena.Feedback
             copy.name = name + " (Kill)";
             copy.transform.localScale = modelPivot.lossyScale;
             StripToRenderers(copy);
+            // The retained dead network life has already hidden its renderers.
+            foreach (var renderer in copy.GetComponentsInChildren<Renderer>(true)) renderer.enabled = true;
 
             Material flash = damageFlash != null ? damageFlash.FlashMaterial : null;
             Animator animator = copy.GetComponentInChildren<Animator>(true);
