@@ -37,9 +37,11 @@ namespace BuyucuArena.Editor
             var playerPrefab = PlayerPrefabBuilder.Build();
             var dummyPrefab = DummyPrefabBuilder.Build();
 
-            CreateGround();
-            CreateWalls();
-            CreateObstacles();
+            var ground = CreateGround();
+            var walls = CreateWalls();
+            var obstacles = CreateObstacles();
+            DungeonDressing.Dress(ground, walls, obstacles);
+            ConfigureLighting();
             var dummyAnchors = CreateTrainingArea();
             var spawnPoints = CreateSpawnPoints();
             CreateThirdPersonCamera();
@@ -60,11 +62,25 @@ namespace BuyucuArena.Editor
             Debug.Log($"[ArenaDevSceneBuilder] Saved {ScenePath}");
         }
 
-        private static void CreateGround()
+        private static void ConfigureLighting()
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.36f, 0.37f, 0.46f);
+            foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                if (light.type != LightType.Directional) continue;
+                light.color = new Color(1f, 0.93f, 0.82f);
+                light.intensity = 0.9f;
+                light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            }
+        }
+
+        private static Transform CreateGround()
         {
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Ground";
             ground.transform.localScale = new Vector3(ArenaHalfSize / 5f, 1f, ArenaHalfSize / 5f);
+            return ground.transform;
         }
 
         private static void AssignSceneIdsAndSave(Scene scene)
@@ -92,7 +108,7 @@ namespace BuyucuArena.Editor
             }
         }
 
-        private static void CreateWalls()
+        private static Transform CreateWalls()
         {
             var parent = new GameObject("Walls").transform;
             const float length = ArenaHalfSize * 2f + WallThickness * 2f;
@@ -112,9 +128,10 @@ namespace BuyucuArena.Editor
                 cube.transform.position = position;
                 cube.transform.localScale = scale;
             }
+            return parent;
         }
 
-        private static void CreateObstacles()
+        private static Transform CreateObstacles()
         {
             var parent = new GameObject("Obstacles").transform;
             // x, z, height, footprint width (X), footprint depth (Z)
@@ -134,6 +151,7 @@ namespace BuyucuArena.Editor
                 cube.transform.position = new Vector3(x, height * 0.5f, z);
                 cube.transform.localScale = new Vector3(width, height, depth);
             }
+            return parent;
         }
 
         private static Transform[] CreateTrainingArea()
