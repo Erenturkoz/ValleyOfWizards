@@ -1,4 +1,7 @@
+using System;
+using BuyucuArena.Audio;
 using BuyucuArena.Match;
+using BuyucuArena.Progression;
 using BuyucuArena.Player;
 using BuyucuArena.Spells;
 using UnityEngine;
@@ -15,6 +18,11 @@ namespace BuyucuArena.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class SkillTreeScreen : MonoBehaviour
     {
+        public static event Action<SoundEvent> SoundFeedback;
+        private SkillTreeState _soundState;
+        private TreePreview _soundPreview;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSoundFeedback() => SoundFeedback = null;
         [SerializeField] private SpellCatalog catalog;
 
         private const float FindInterval = 0.5f;
@@ -133,6 +141,8 @@ namespace BuyucuArena.UI
             _input = progression.GetComponent<PlayerInputReader>();
             _loadout = progression.GetComponent<SpellLoadout>();
             _progression.TreeChanged += MarkDirty;
+            _soundState = _progression.TreeState;
+            _soundPreview = TreePreview.None;
             _dirty = true;
         }
 
@@ -148,7 +158,20 @@ namespace BuyucuArena.UI
             _hovered = null;
         }
 
-        private void MarkDirty() => _dirty = true;
+        private void MarkDirty()
+        {
+            _dirty = true;
+            if (_progression == null) return;
+            var next = _progression.TreeState;
+            if (next.Taken == _soundState.Taken && next.OptionBits == _soundState.OptionBits) return;
+            bool taken = (next.Taken & ~_soundState.Taken) != 0 ||
+                ((next.OptionBits ^ _soundState.OptionBits) & next.Taken & _soundState.Taken) != 0;
+            SoundFeedback?.Invoke(taken ? SoundEvent.SkillTake : SoundEvent.SkillRelease);
+            if (_soundPreview.Valid && _soundPreview.ChangedSlots != 0)
+                SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+            _soundState = next;
+            _soundPreview = TreePreview.None;
+        }
 
         private void Refresh(bool dead)
         {
@@ -190,14 +213,24 @@ namespace BuyucuArena.UI
         private void OnTake(byte node, byte option)
         {
             var view = _model?.Option(node, option);
-            if (view == null || !view.CanTake || _progression == null) return;
+            if (view == null || !view.CanTake || _progression == null)
+            {
+                SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+                return;
+            }
+            _soundPreview = _model.Preview(node, option, false);
             _progression.RequestTake(node, option);
         }
 
         private void OnRelease(byte node, byte option)
         {
             var view = _model?.Option(node, option);
-            if (view == null || view.State != TreeOptionState.Taken || _progression == null) return;
+            if (view == null || view.State != TreeOptionState.Taken || _progression == null)
+            {
+                SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+                return;
+            }
+            _soundPreview = _model.Preview(node, option, true);
             _progression.RequestRelease(node);
         }
     }

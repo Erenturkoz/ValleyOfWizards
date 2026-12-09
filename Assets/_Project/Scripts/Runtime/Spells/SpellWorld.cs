@@ -23,9 +23,17 @@ namespace BuyucuArena.Spells
         /// (the owner from its local prediction, everyone else from the server's cast RPC).
         /// </summary>
         public static event Action<int> CastVisualStarted;
+        // Same client-only dispatch and owner suppression as CastVisualStarted, with audio metadata.
+        public static event Action<SpellDefinition, Vector3, int, byte?, bool> CastVisualDetailed;
+        public static event Action<SpellDefinition, Vector3> ImpactVisualStarted;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => CastVisualStarted = null;
+        private static void ResetStatics()
+        {
+            CastVisualStarted = null;
+            CastVisualDetailed = null;
+            ImpactVisualStarted = null;
+        }
 
         private sealed class Projectile
         {
@@ -142,6 +150,7 @@ namespace BuyucuArena.Spells
         {
             if (!IsClientStarted || catalog == null || !catalog.TryGet(spell.SpellId, out var definition)) return;
             CastVisualStarted?.Invoke(caster.Owner.ClientId);
+            CastVisualDetailed?.Invoke(definition, origin, caster.Owner.ClientId, castSequence, true);
             if (spell.Kind == SpellKind.GroundArea)
             {
                 AddAreaVisual(definition, GroundPoint(aimPoint), spell.Radius, true, spell.DelaySeconds + 2f);
@@ -311,7 +320,7 @@ namespace BuyucuArena.Spells
             // Index zero also removes predicted siblings the server never spawned.
             if (projectileIndex == 0)
             {
-                RaiseRemoteCastVisual(casterClientId);
+                RaiseRemoteCastVisual(casterClientId, spell, origin, castSequence);
                 _expiredPredictions.Clear();
                 foreach (var predicted in _predicted)
                     if (predicted.Key.Item1 == casterClientId && predicted.Key.Item2 == castSequence &&
@@ -357,7 +366,7 @@ namespace BuyucuArena.Spells
             float radius, float delaySeconds, int casterClientId)
         {
             if (catalog == null || !catalog.TryGet(spellId, out var spell)) return;
-            RaiseRemoteCastVisual(casterClientId);
+            RaiseRemoteCastVisual(casterClientId, spell, point, null);
             // This RPC has no cast identity; match only nearby, unconfirmed local telegraphs.
             for (int i = 0; i < _areaVisuals.Count; i++)
             {
@@ -386,11 +395,12 @@ namespace BuyucuArena.Spells
         }
 
         /// <summary>The owner already raised its cast from <see cref="PlayLocalCast"/>.</summary>
-        private void RaiseRemoteCastVisual(int casterClientId)
+        private void RaiseRemoteCastVisual(int casterClientId, SpellDefinition spell, Vector3 point, byte? sequence)
         {
             var local = ClientManager != null ? ClientManager.Connection : null;
             if (local != null && local.IsValid && local.ClientId == casterClientId) return;
             CastVisualStarted?.Invoke(casterClientId);
+            CastVisualDetailed?.Invoke(spell, point, casterClientId, sequence, false);
         }
 
         private ProjectileVisual CreateProjectile(SpellDefinition spell, Vector3 origin, Vector3 direction, float speed, float range, float radius, float ahead)
@@ -417,6 +427,7 @@ namespace BuyucuArena.Spells
 
         private void PlayImpact(SpellDefinition spell, Vector3 point, float radius)
         {
+            ImpactVisualStarted?.Invoke(spell, point);
             var go = spell.ImpactVisual != null ? Instantiate(spell.ImpactVisual, point, Quaternion.identity) : Placeholder(false);
             go.transform.position = point;
             if (spell.Radius > 0f) go.transform.localScale *= radius / spell.Radius;

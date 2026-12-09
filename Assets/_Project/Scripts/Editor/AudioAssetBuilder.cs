@@ -74,6 +74,11 @@ namespace BuyucuArena.Editor
             var old = GameObject.Find("Audio");
             if (old != null) Object.DestroyImmediate(old);
             var go = new GameObject("Audio");
+            go.AddComponent<UiSounds>();
+            var spells = go.AddComponent<SpellSounds>();
+            string[] kitGuids = AssetDatabase.FindAssets("t:SpellKit", new[] { "Assets/_Project" });
+            spells.kits = kitGuids.Select(guid => AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellKit>(
+                AssetDatabase.GUIDToAssetPath(guid))).ToArray();
             var mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath);
             var bank = AssetDatabase.LoadAssetAtPath<SoundBank>(BankPath);
             var sound = go.AddComponent<SoundPlayer>();
@@ -81,12 +86,18 @@ namespace BuyucuArena.Editor
             sound.mixer = mixer;
             sound.sfxGroup = Group(mixer, "SFX");
             sound.uiGroup = Group(mixer, "UI");
-            var music = go.AddComponent<MusicPlayer>();
+            // Separate root: MatchSounds preserves only music across scene unloads to finish its fade.
+            var oldMusic = GameObject.Find("Music");
+            if (oldMusic != null) Object.DestroyImmediate(oldMusic);
+            var musicObject = new GameObject("Music");
+            var music = musicObject.AddComponent<MusicPlayer>();
             music.musicGroup = Group(mixer, "Music");
             bank.TryGet(SoundEvent.MenuMusic, out var menuEntry);
             music.menuTrack = menuEntry.layers[0].clips[0];
             // music.matchTrack = LoadClip("Assets/ThirdParty/Audio/Music/FutureTrack.ogg");
-            music.playMenuOnStart = menu;
+            // MatchSounds owns scene/phase orchestration, including initial menu playback.
+            music.playMenuOnStart = false;
+            musicObject.AddComponent<MatchSounds>();
             EditorUtility.SetDirty(sound);
             EditorUtility.SetDirty(music);
         }

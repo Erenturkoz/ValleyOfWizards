@@ -127,6 +127,7 @@ namespace BuyucuArena.Player
 
         /// <summary>Raised for the local owner only, on its live (non-replayed) tick, when a dodge starts.</summary>
         public event System.Action LocalDodgeStarted;
+        public event System.Action LocalLanded;
 
         private void Awake()
         {
@@ -366,6 +367,7 @@ namespace BuyucuArena.Player
             velocity.y = _verticalVelocity;
             CollisionFlags collisions = _controller.Move(velocity * delta);
             _grounded = _controller.isGrounded;
+            if (liveOwnerTick && _grounded && !grounded) LocalLanded?.Invoke();
             if ((collisions & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
                 _verticalVelocity = 0f;
             if (_grounded)

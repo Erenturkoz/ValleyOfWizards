@@ -67,6 +67,7 @@ namespace BuyucuArena.Editor
             var motor = root.AddComponent<NetworkPlayerMotor>();
             var combat = root.AddComponent<PlayerCombat>();
             var progression = root.AddComponent<PlayerProgression>();
+            root.AddComponent<BuyucuArena.Audio.CombatSounds>();
             SetField(progression, "settings", p => p.objectReferenceValue = progressionSettings);
             var status = root.AddComponent<PlayerStatus>();
             SetField(status, "catalog", p => p.objectReferenceValue = elementCatalog);
