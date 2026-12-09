@@ -26,6 +26,7 @@ The development build uses Valve's test App ID 480 ("Spacewar"), so no Steam sto
 
 1. Build: **Buyucu Arena → Build Windows** in the editor (or `-executeMethod BuyucuArena.Editor.BuildScript.BuildWindows`). Output: `Builds/Windows/`.
 2. Zip the `Builds/Windows` folder and send it to your friends. Everyone needs Steam running and logged in with their own account.
+   - Everyone adds the game to Steam once: **Add a Game → Add a Non-Steam Game… → Browse → `BuyucuArena.exe`**, and always starts it from the Steam library. Started directly from the exe, the Steam overlay (Shift+Tab, invite dialog) does not open.
 3. Host: start the game → **Lobi kur** → **Arkadaş davet et** (Steam overlay, Shift+Tab).
 4. Friends: accept the invite from Steam; the game connects to the host automatically.
 
