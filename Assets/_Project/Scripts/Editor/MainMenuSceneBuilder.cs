@@ -85,6 +85,7 @@ namespace BuyucuArena.Editor
             // Live dungeon vignette behind the menu (plain GameObjects; DefaultGameObjects gave us the camera).
             MainMenuVignetteBuilder.ConfigureSceneLighting(Object.FindFirstObjectByType<Camera>());
             MainMenuVignetteBuilder.CreateVignette();
+            AudioAssetBuilder.ConfigureScene(true);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");

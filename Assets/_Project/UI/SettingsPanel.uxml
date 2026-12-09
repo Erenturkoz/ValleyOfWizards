@@ -15,6 +15,9 @@
             </ui:VisualElement>
             <ui:Toggle name="settings-invert-y" label="Y eksenini ters çevir" class="settings__field" />
             <ui:Toggle name="settings-fullscreen" label="Tam ekran" value="true" class="settings__field" />
+            <ui:Slider name="settings-volume-master" label="Ana ses" low-value="0" high-value="1" value="0.8" class="settings__field" />
+            <ui:Slider name="settings-volume-music" label="Müzik" low-value="0" high-value="1" value="0.6" class="settings__field" />
+            <ui:Slider name="settings-volume-sfx" label="Efekt" low-value="0" high-value="1" value="0.8" class="settings__field" />
             <ui:Button name="settings-close" text="Kapat" class="button button--primary settings__close" />
         </ui:VisualElement>
     </ui:VisualElement>

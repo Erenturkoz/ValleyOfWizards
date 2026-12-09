@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using BuyucuArena.Audio;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -19,6 +20,9 @@ namespace BuyucuArena.UI
         public const string InvertYName = "settings-invert-y";
         public const string FullscreenName = "settings-fullscreen";
         public const string CloseName = "settings-close";
+        public const string MasterVolumeName = "settings-volume-master";
+        public const string MusicVolumeName = "settings-volume-music";
+        public const string SfxVolumeName = "settings-volume-sfx";
 
         public event Action Closed;
 
@@ -31,6 +35,9 @@ namespace BuyucuArena.UI
         private Toggle _invertY;
         private Toggle _fullscreen;
         private Button _close;
+        private Slider _masterVolume;
+        private Slider _musicVolume;
+        private Slider _sfxVolume;
         private bool _ownsRoot;
 
         /// <summary>
@@ -102,6 +109,12 @@ namespace BuyucuArena.UI
             _invertY = root.Q<Toggle>(InvertYName);
             _fullscreen = root.Q<Toggle>(FullscreenName);
             _close = root.Q<Button>(CloseName);
+            _masterVolume = root.Q<Slider>(MasterVolumeName);
+            _musicVolume = root.Q<Slider>(MusicVolumeName);
+            _sfxVolume = root.Q<Slider>(SfxVolumeName);
+            BindVolume(_masterVolume, OnMasterVolumeChanged);
+            BindVolume(_musicVolume, OnMusicVolumeChanged);
+            BindVolume(_sfxVolume, OnSfxVolumeChanged);
 
             if (_sensitivity != null)
             {
@@ -124,7 +137,22 @@ namespace BuyucuArena.UI
             UpdateSensitivityText(sensitivity);
             _invertY?.SetValueWithoutNotify(GameSettings.InvertY);
             _fullscreen?.SetValueWithoutNotify(GameSettings.Fullscreen);
+            _masterVolume?.SetValueWithoutNotify(GameSettings.GetVolume(VolumeChannel.Master));
+            _musicVolume?.SetValueWithoutNotify(GameSettings.GetVolume(VolumeChannel.Music));
+            _sfxVolume?.SetValueWithoutNotify(GameSettings.GetVolume(VolumeChannel.Sfx));
         }
+
+        private static void BindVolume(Slider slider, EventCallback<ChangeEvent<float>> callback)
+        {
+            if (slider == null) return;
+            slider.lowValue = 0f;
+            slider.highValue = 1f;
+            slider.RegisterValueChangedCallback(callback);
+        }
+
+        private void OnMasterVolumeChanged(ChangeEvent<float> evt) => GameSettings.SetVolume(VolumeChannel.Master, evt.newValue);
+        private void OnMusicVolumeChanged(ChangeEvent<float> evt) => GameSettings.SetVolume(VolumeChannel.Music, evt.newValue);
+        private void OnSfxVolumeChanged(ChangeEvent<float> evt) => GameSettings.SetVolume(VolumeChannel.Sfx, evt.newValue);
 
         private void OnSensitivityChanged(ChangeEvent<float> evt)
         {
@@ -158,6 +186,9 @@ namespace BuyucuArena.UI
             if (_sensitivity != null) _sensitivity.UnregisterValueChangedCallback(OnSensitivityChanged);
             _invertY?.UnregisterValueChangedCallback(OnInvertYChanged);
             _fullscreen?.UnregisterValueChangedCallback(OnFullscreenChanged);
+            _masterVolume?.UnregisterValueChangedCallback(OnMasterVolumeChanged);
+            _musicVolume?.UnregisterValueChangedCallback(OnMusicVolumeChanged);
+            _sfxVolume?.UnregisterValueChangedCallback(OnSfxVolumeChanged);
             if (_close != null) _close.clicked -= Hide;
             _host?.UnregisterCallback<DetachFromPanelEvent>(OnHostDetached);
             if (_ownsRoot) _root?.RemoveFromHierarchy();
@@ -205,6 +236,10 @@ namespace BuyucuArena.UI
             fullscreen.AddToClassList("settings__field");
             box.Add(fullscreen);
 
+            AddVolumeSlider(box, MasterVolumeName, "Ana ses", 0.8f);
+            AddVolumeSlider(box, MusicVolumeName, "Müzik", 0.6f);
+            AddVolumeSlider(box, SfxVolumeName, "Efekt", 0.8f);
+
             var close = new Button { name = CloseName, text = "Kapat" };
             close.AddToClassList("button");
             close.AddToClassList("button--primary");
@@ -212,6 +247,13 @@ namespace BuyucuArena.UI
             box.Add(close);
 
             return root;
+        }
+
+        private static void AddVolumeSlider(VisualElement box, string name, string label, float value)
+        {
+            var slider = new Slider(label, 0f, 1f) { name = name, value = value };
+            slider.AddToClassList("settings__field");
+            box.Add(slider);
         }
     }
 }

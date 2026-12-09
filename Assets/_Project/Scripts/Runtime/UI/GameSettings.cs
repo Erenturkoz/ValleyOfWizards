@@ -1,4 +1,5 @@
 using System;
+using BuyucuArena.Audio;
 using UnityEngine;
 
 namespace BuyucuArena.UI
@@ -22,10 +23,39 @@ namespace BuyucuArena.UI
             public const string InvertY = "BuyucuArena.InvertY";
             public const string Fullscreen = "BuyucuArena.Fullscreen";
             public const string PlayerName = "BuyucuArena.PlayerName";
+            public const string VolumeMaster = "BuyucuArena.Volume.Master";
+            public const string VolumeMusic = "BuyucuArena.Volume.Music";
+            public const string VolumeSfx = "BuyucuArena.Volume.Sfx";
         }
 
         /// <summary>Raised after any setting actually changes value.</summary>
         public static event Action Changed;
+
+        public static float GetVolume(VolumeChannel channel)
+        {
+            float fallback = channel == VolumeChannel.Music ? 0.6f : 0.8f;
+            return ClampVolume(PlayerPrefs.GetFloat(VolumeKey(channel), fallback), fallback);
+        }
+
+        public static void SetVolume(VolumeChannel channel, float value)
+        {
+            string key = VolumeKey(channel);
+            float clamped = ClampVolume(value, channel == VolumeChannel.Music ? 0.6f : 0.8f);
+            if (PlayerPrefs.HasKey(key) && Mathf.Approximately(GetVolume(channel), clamped)) return;
+            PlayerPrefs.SetFloat(key, clamped);
+            Changed?.Invoke();
+        }
+
+        private static float ClampVolume(float value, float fallback) =>
+            float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp01(value);
+
+        private static string VolumeKey(VolumeChannel channel) => channel switch
+        {
+            VolumeChannel.Master => Keys.VolumeMaster,
+            VolumeChannel.Music => Keys.VolumeMusic,
+            VolumeChannel.Sfx => Keys.VolumeSfx,
+            _ => throw new ArgumentOutOfRangeException(nameof(channel))
+        };
 
         public static float MouseSensitivity
         {

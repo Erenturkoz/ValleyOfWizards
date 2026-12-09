@@ -55,6 +55,7 @@ namespace BuyucuArena.Editor
             SpectatorSetup.ConfigureScene();
             LobbyShowcaseSetup.ConfigureScene();
             FeedbackAssetBuilder.ConfigureScene();
+            AudioAssetBuilder.ConfigureScene(false);
 
             // FishNet needs the saved scene path before it can assign scene object IDs.
             if (!EditorSceneManager.SaveScene(scene, ScenePath))

@@ -1,0 +1,464 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 791c5f7e2269be74dba242a79db575e6, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Audio.SoundBank
+  entries:
+  - soundEvent: 0
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: d58b541afd2741546bd9a47ef81e75f9, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 7b66b9d5ddcca7a47b0d15fe22c889c6, type: 3}
+      volumeDb: -8
+      delay: 0
+    volumeDb: -6
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 1
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 47978812d1ca82242a37662f50ee4751, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 9ee5c037e57644e4eb6d152d90090e8e, type: 3}
+      volumeDb: -6
+      delay: 0
+    volumeDb: -6
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 2
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: b36518bd5fe82b04ca08fe3b5f1e9e7e, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 0a821bdc6eaf0364c896c2a7ca555268, type: 3}
+      volumeDb: -4
+      delay: 0
+    volumeDb: -6
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 3
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 6ce2bd06345f3b345a69f276c9fef89a, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 4a8351dd03ed0f94995ebce0a8f464a5, type: 3}
+      volumeDb: -8
+      delay: 0
+    volumeDb: -6
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 4
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 2d439e0b7326f664bbf1c56d62af1c7c, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 3703d20afe14c4a4d97759a922a97e54, type: 3}
+      volumeDb: -8
+      delay: 0
+    volumeDb: -6
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 5
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: b093d1b34632bc5459234b130f9ea265, type: 3}
+      - {fileID: 8300000, guid: d54c334a32a45d54a9fcad8249f68e42, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -6
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 6
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 6caa4bba35a7ccb49b66a24dea25e2f2, type: 3}
+      - {fileID: 8300000, guid: 6a879cd8bd7723d4c8496d5bf19204c1, type: 3}
+      - {fileID: 8300000, guid: 9356309af6fcf0a44b4cf6007599ccc1, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -10
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 7
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 348f6c76f085ce8428f2a0748c5eb930, type: 3}
+      - {fileID: 8300000, guid: fb3f788dd067e004bb24ea21e5109c94, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 991cfe26cdd555f4c95eba44827c6e92, type: 3}
+      volumeDb: -4
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: fb8a8c24a008a7a42b141682db68487e, type: 3}
+      volumeDb: -14
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 8
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: e60a6498698b0534da20e6130a1270b1, type: 3}
+      - {fileID: 8300000, guid: a5f7fc7f9ea884c4083b88a9c8be38de, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 9ee5c037e57644e4eb6d152d90090e8e, type: 3}
+      volumeDb: -8
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 9
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 434597efbeefb3b498d7a93f17152578, type: 3}
+      - {fileID: 8300000, guid: 6df6ab3443a4e8c4296a1b3b81b5f84e, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: a8100a4c96036604283aceb58643610b, type: 3}
+      volumeDb: -8
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 0a821bdc6eaf0364c896c2a7ca555268, type: 3}
+      volumeDb: -8
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 10
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: e946a9a3890a95f408b376e02f03fe2e, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 78054dc77581d404b8fe9c9ea8433518, type: 3}
+      volumeDb: -10
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 11
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: c64660335f8a0184da95f3b2db3e74b1, type: 3}
+      - {fileID: 8300000, guid: ad0b5a7a5a73b424d9ffead58f6f4b88, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 47978812d1ca82242a37662f50ee4751, type: 3}
+      volumeDb: -4
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 12
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: b00ca6dbec926c247b8da21d70ab1d9f, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 412c66b16b757764ebe4f48d8266a273, type: 3}
+      volumeDb: -6
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 0a821bdc6eaf0364c896c2a7ca555268, type: 3}
+      volumeDb: -6
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 13
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: d58b541afd2741546bd9a47ef81e75f9, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 5ff513741e934e048be85f04bdcfedc1, type: 3}
+      volumeDb: -8
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 14
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 95334a3b1c83db445800a50a2d10d044, type: 3}
+      - {fileID: 8300000, guid: 47ddc5260b846cc448ef83a302dbc642, type: 3}
+      - {fileID: 8300000, guid: b546df65420a77140adbe6a051fc2c35, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 15
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 214e453cf8982c143879349e5460aab0, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 5ff513741e934e048be85f04bdcfedc1, type: 3}
+      volumeDb: -10
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 369fd06ad5680164898c156c795045a0, type: 3}
+      volumeDb: -4
+      delay: 0.15
+    volumeDb: -6
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 16
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: d7014bb827f094c44ad720bc1271cca9, type: 3}
+      - {fileID: 8300000, guid: 6402d6b6a1a904545b681361f25adf1f, type: 3}
+      - {fileID: 8300000, guid: b9f260df9703c5a489296178cbad299f, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -14
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 17
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 37a389b8ee4ec764f9b001caa0267877, type: 3}
+      - {fileID: 8300000, guid: c2f838c5da9251f40879e5ece76a2540, type: 3}
+      - {fileID: 8300000, guid: ad9d58f0b9155eb47a69dc5be9aca781, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -14
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 18
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 4a8351dd03ed0f94995ebce0a8f464a5, type: 3}
+      - {fileID: 8300000, guid: 631530b56d07ece4d8e65e2f0e8fdd0e, type: 3}
+      - {fileID: 8300000, guid: ba0e62a6ee2614643a78aaf5fb651a86, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -10
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
+  - soundEvent: 19
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 1a9cf304e6d71a04cb0eb6a301df910f, type: 3}
+      - {fileID: 8300000, guid: 587011d4946dccc4aab62472af621fb1, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 5562902348ac73f4f8a7006760833f6a, type: 3}
+      volumeDb: -6
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 20
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 9e394aac39be14447bb5a1431d78da7c, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 673a4af5d609543438204b8be27c9d5c, type: 3}
+      volumeDb: -6
+      delay: 0
+    volumeDb: -10
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 21
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 303538e4c52715d4c99827f60e5b042c, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 0328da4d757b1334abc204fe00c421ed, type: 3}
+      volumeDb: -6
+      delay: 0
+    volumeDb: -10
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 22
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 05db87f6f09b63549b592bea894d3900, type: 3}
+      - {fileID: 8300000, guid: d41c990cdef65e4438c500e5d8471b3e, type: 3}
+      - {fileID: 8300000, guid: 1053850d3cc8050418fcd2cddcb4e1e3, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -12
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 23
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: bf18d36e98db7fc4e95d3a052afc9ee9, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 24
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 2dc98a97995b8a24990111c394659338, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: a356e8c1b7c944f4bb5eb2d0389318fc, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 8c635f095e6b7d84a9bc09e014535a6a, type: 3}
+      volumeDb: -4
+      delay: 0
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 25
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: a6e9a6497a0dfb64da385e947f577920, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: a50138695c9cd6d4fb19eef5a2ec02d2, type: 3}
+      volumeDb: -8
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: fb8a8c24a008a7a42b141682db68487e, type: 3}
+      volumeDb: -12
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 43a37b7cdacc1c646a36c2d05c26142c, type: 3}
+      volumeDb: -8
+      delay: 0.3
+    volumeDb: -8
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 26
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 05ed1a70ec5085d4db2493e07c893002, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -22
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 27
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: aa4cfedfd4c4f1a4fb6074e3ae0df02d, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -14
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 28
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 85672ce048539eb488c2dbed2f1a4ba3, type: 3}
+      - {fileID: 8300000, guid: 1a551845416b61c449f68e92bbf688af, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: -14
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 0
+    maxVoices: 3
+    ui: 1
+  - soundEvent: 29
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 0cee6bfdea2999d4e926d7cd027d591c, type: 3}
+      volumeDb: 0
+      delay: 0
+    volumeDb: 0
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 0
+    maxVoices: 1
+    ui: 0
