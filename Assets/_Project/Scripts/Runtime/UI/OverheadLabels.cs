@@ -95,6 +95,9 @@ namespace BuyucuArena.UI
         {
             if (Event.current.type != EventType.Repaint)
                 return;
+            // IMGUI draws over UI Toolkit, so hide the labels while the full-screen skill tree is open.
+            if (PlayerInputReader.TreeOpen)
+                return;
             if (Time.unscaledTime >= _nextRefresh)
             {
                 _nextRefresh = Time.unscaledTime + RefreshInterval;
