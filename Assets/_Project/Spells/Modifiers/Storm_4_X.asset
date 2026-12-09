@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Ani Sa\u011Fanak"
   Description: "Ya\u011Fmur Bulutu daha erken ger\xE7ekle\u015Fir, alan\u0131 daral\u0131r."
-  TargetSlot: 1
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

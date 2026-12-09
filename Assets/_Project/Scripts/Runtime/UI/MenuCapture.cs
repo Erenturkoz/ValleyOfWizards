@@ -3,6 +3,8 @@ using System;
 using System.Collections;
 using System.IO;
 using BuyucuArena.Match;
+using BuyucuArena.Progression;
+using BuyucuArena.Spells;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,12 +14,13 @@ namespace BuyucuArena.UI
     /// Dev-only screenshot tool for the conductor. When a development player is started with
     /// <c>-capture-menu &lt;folder&gt;</c> it waits for the main menu to settle and saves:
     /// menu_main.png (as the player sees it), menu_local.png (local-mode column, sample Turkish name,
-    /// focused address field), menu_settings.png (settings panel open), then hud_sample.png,
-    /// countdown_sample.png and results_sample.png: the in-match UXML screens rendered over the
-    /// vignette with sample values (no network session, no Steam lobby), then quits.
+    /// focused address field), menu_settings.png (settings panel open), then hud_level1/8/16.png,
+    /// tree_empty/partial/dead.png, countdown_sample.png and results_sample.png: the in-match UXML
+    /// screens rendered over the vignette with sample view-model data (no network session, no Steam
+    /// lobby), then quits.
     /// It never writes the player's settings: values are set without notification, the name field is
     /// never focused (its blur handler saves), and the settings panel is closed by hiding it directly.
-    /// Example: BuyucuArena.exe -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -capture-menu C:\shots
+    /// Example: BuyucuArena.exe -capture-size 1280x720 -capture-menu C:\shots
     /// </summary>
     public sealed class MenuCapture : MonoBehaviour
     {
@@ -46,6 +49,15 @@ namespace BuyucuArena.UI
         private IEnumerator Start()
         {
             Directory.CreateDirectory(_folder);
+            // Optional "-capture-size 1280x720": the player otherwise keeps its saved window size.
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (!string.Equals(args[i], "-capture-size", StringComparison.OrdinalIgnoreCase)) continue;
+                string[] size = args[i + 1].Split('x');
+                if (size.Length == 2 && int.TryParse(size[0], out int w) && int.TryParse(size[1], out int h))
+                    Screen.SetResolution(w, h, FullScreenMode.Windowed);
+            }
             yield return new WaitForSecondsRealtime(SettleSeconds);
             yield return Shot("menu_main.png");
 
@@ -90,9 +102,52 @@ namespace BuyucuArena.UI
             var hud = AddDocument(samples.hud, panelSettings, 10);
             if (hud != null)
             {
-                FillHud(hud);
+                var slots = HudSlotView.CreateRow(hud.Q("hud-slots"));
+                FillHud(hud, slots, samples, 1, 150, 150, 3, 3, 0.3f, "12/40", 0,
+                    new float[6], new float[6]);
                 yield return new WaitForSecondsRealtime(StepSeconds);
-                yield return Shot("hud_sample.png");
+                yield return Shot("hud_level1.png");
+
+                // Level 8: Q chosen, E not chosen yet, Patlama on cooldown, Q in its 5 s tree-change lock.
+                FillHud(hud, slots, samples, 8, 112, 165, 2, 3, 0.55f, "520/700", 2,
+                    new[] { 0f, 2.1f, 4.2f, 0f, 0f, 0f }, new[] { 0f, 3f, 5f, 0f, 0f, 0f });
+                yield return new WaitForSecondsRealtime(StepSeconds);
+                yield return Shot("hud_level8.png");
+
+                // Level 16: every slot open, Meteor cooling, low health.
+                FillHud(hud, slots, samples, 16, 38, 190, 1, 3, 0.2f, "2150/2400", 1,
+                    new[] { 0f, 0f, 0f, 0.6f, 0f, 14.3f }, new[] { 0f, 0f, 0f, 1f, 0f, 25f });
+                yield return new WaitForSecondsRealtime(StepSeconds);
+                yield return Shot("hud_level16.png");
+            }
+
+            var treeRoot = AddDocument(samples.skillTree, panelSettings, 15);
+            var tree = samples.sampleKit != null ? samples.sampleKit.Tree : null;
+            if (treeRoot != null && tree != null)
+            {
+                var view = new SkillTreeView(treeRoot) { Visible = true };
+                hud?.Q("hud-points")?.AddToClassList("hidden");
+                hud?.Q("hud-root")?.AddToClassList("hud--tree-open");
+                byte ultimate = samples.sampleKit.UltimateSpellId;
+
+                // Empty tree at level 5: four points, Q open, E/F locked by level.
+                ShowTree(view, new SkillTreeViewModel(tree, samples.spells, default, 5, ultimate), null);
+                yield return new WaitForSecondsRealtime(StepSeconds);
+                yield return Shot("tree_empty.png");
+
+                // Level 12, partly filled; hovering a taken Sol node previews releasing it and the node below.
+                var partial = State((0, 0), (1, 1), (2, 0), (5, 1), (10, 0), (11, 1), (12, 0), (15, 0));
+                ShowTree(view, new SkillTreeViewModel(tree, samples.spells, partial, 12, ultimate), ((byte)1, (byte)1));
+                yield return new WaitForSecondsRealtime(StepSeconds);
+                yield return Shot("tree_partial.png");
+
+                // Dead at level 16: Lav Gölü sits in Q, so F's Lav Gölü is unavailable; hover takes Buz Mızrağı for F.
+                var full = State((0, 0), (1, 1), (2, 0), (3, 1), (5, 1), (6, 0), (10, 1), (11, 0), (12, 1), (15, 0), (16, 1));
+                ShowTree(view, new SkillTreeViewModel(tree, samples.spells, full, 16, ultimate, dead: true), ((byte)20, (byte)1));
+                yield return new WaitForSecondsRealtime(StepSeconds);
+                yield return Shot("tree_dead.png");
+                view.Visible = false;
+                hud?.Q("hud-root")?.RemoveFromClassList("hud--tree-open");
             }
 
             var lobby = AddDocument(samples.lobby, panelSettings, 20);
@@ -115,6 +170,22 @@ namespace BuyucuArena.UI
             }
         }
 
+        private static SkillTreeState State(params (int Node, int Option)[] taken)
+        {
+            var state = default(SkillTreeState);
+            foreach (var (node, option) in taken)
+            {
+                state.Taken |= 1UL << node;
+                if (option == 1) state.OptionBits |= 1UL << node;
+            }
+            return state;
+        }
+
+        private static void ShowTree(SkillTreeView view, SkillTreeViewModel model, (byte Node, byte Option)? hovered)
+        {
+            view.Apply(model, ClassPalette.NameOf(0), ClassPalette.ColorOf(0), hovered, SkillTreeScreen.PreviewFor(model, hovered));
+        }
+
         private static VisualElement AddDocument(VisualTreeAsset tree, PanelSettings panelSettings, int order)
         {
             if (tree == null) return null;
@@ -134,37 +205,53 @@ namespace BuyucuArena.UI
             label.RemoveFromClassList("hidden");
         }
 
-        private static void FillHud(VisualElement root)
+        // Fire kit sample loadout per slot: Ateş Topu, Patlama, Kıvılcım, Rüzgâr Darbesi, Lav Gölü, Meteor.
+        private static readonly byte[] SampleSpells = { 1, 2, 11, 7, 12, 8 };
+
+        private static void FillHud(VisualElement root, HudSlotView[] slots, MenuCaptureSamples samples, int level,
+            int health, int maxHealth, int stocks, int totalStocks, float xpFill, string xpText, int points,
+            float[] remaining, float[] total)
         {
             root.Q("hud-root")?.RemoveFromClassList("hidden");
             SetText(root, "hud-timer", "4:07");
             SetText(root, "hud-remaining", "Kalan: 5 oyuncu");
-            SetText(root, "hud-level", "Lv 3");
+            SetText(root, "hud-level", level.ToString());
             SetText(root, "hud-class", "Ateş");
-            SetText(root, "hud-health-text", "85 / 100");
-            SetText(root, "hud-xp-text", "40/100");
-            var health = root.Q("hud-health-fill");
-            if (health != null) health.style.width = Length.Percent(85f);
+            var cls = root.Q<Label>("hud-class");
+            if (cls != null) cls.style.color = ClassPalette.ColorOf(0);
+            SetText(root, "hud-health-text", health + " / " + maxHealth);
+            SetText(root, "hud-xp-text", xpText);
+            var fill = root.Q("hud-health-fill");
+            if (fill != null)
+            {
+                float f = health / (float)maxHealth;
+                fill.style.width = Length.Percent(f * 100f);
+                fill.EnableInClassList("bar__fill--low", f < 0.3f);
+                fill.EnableInClassList("bar__fill--health", f >= 0.3f);
+            }
             var xp = root.Q("hud-xp-fill");
-            if (xp != null) xp.style.width = Length.Percent(40f);
+            if (xp != null) xp.style.width = Length.Percent(xpFill * 100f);
             var hearts = root.Q("hud-hearts");
             if (hearts != null)
             {
                 hearts.Clear();
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < totalStocks; i++)
                 {
                     var heart = new VisualElement();
                     heart.AddToClassList("hud-heart");
-                    if (i >= 2) heart.AddToClassList("hud-heart--empty");
+                    if (i >= stocks) heart.AddToClassList("hud-heart--empty");
                     hearts.Add(heart);
                 }
             }
-            string[] spells = { "Ateş Topu", "Alev Duvarı", "Kıvılcım", "Meteor" };
-            string[] times = { "", "1.5", "0.8", "12.0" };
-            for (int i = 0; i < spells.Length; i++)
+            int shown = -1;
+            HudScreen.ShowPoints(root.Q("hud-points"), root.Q<Label>("hud-points-text"), points, ref shown);
+            for (int i = 0; i < slots.Length; i++)
             {
-                SetText(root, $"hud-slot-{i}-name", spells[i]);
-                SetText(root, $"hud-slot-{i}-time", times[i]);
+                SpellDefinition spell = null;
+                // Level 8 sample: E open but not chosen yet.
+                bool chosen = !(level < 12 && i == 3);
+                if (chosen && samples.spells != null) samples.spells.TryGet(SampleSpells[i], out spell);
+                slots[i].Apply(HudSlotViewModel.Create(i, level, spell, remaining[i], total[i]));
             }
         }
 

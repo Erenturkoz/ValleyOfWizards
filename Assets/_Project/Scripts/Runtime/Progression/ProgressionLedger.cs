@@ -11,7 +11,8 @@ namespace BuyucuArena.Progression
             public double Xp;
             public int Level = 1;
             public bool Eliminated;
-            public PickBook Picks;
+            public SkillTreeState Tree;
+            public readonly BuyucuArena.Spells.SkillCooldownState Cooldowns = new();
         }
 
         private readonly ProgressionRules _rules;
@@ -29,7 +30,7 @@ namespace BuyucuArena.Progression
         public void Join(int id)
         {
             if (_entries.ContainsKey(id)) return;
-            _entries.Add(id, new Entry { Picks = new PickBook(3, _rules.PickCount) });
+            _entries.Add(id, new Entry());
             Recalculate();
             Changed?.Invoke();
         }
@@ -53,7 +54,25 @@ namespace BuyucuArena.Progression
         public int LevelOf(int id) => _entries.TryGetValue(id, out var entry) ? entry.Level : 1;
         public int XpOf(int id) => _entries.TryGetValue(id, out var entry) ? (int)entry.Xp : 0;
         public int PowerLevelOf(int id) => _rules.PowerLevel(LevelOf(id), HighestLevel);
-        public PickBook PicksOf(int id) => _entries.TryGetValue(id, out var entry) ? entry.Picks : null;
+        public SkillTreeState TreeOf(int id) => _entries.TryGetValue(id, out var entry) ? entry.Tree : default;
+        public BuyucuArena.Spells.SkillCooldownState CooldownsOf(int id) =>
+            _entries.TryGetValue(id, out var entry) ? entry.Cooldowns : null;
+        public void SetTree(int id, SkillTreeState tree)
+        {
+            if (!_entries.TryGetValue(id, out var entry)) return;
+            entry.Tree = tree;
+            Changed?.Invoke();
+        }
+        public void Reset()
+        {
+            foreach (var entry in _entries.Values)
+            {
+                entry.Xp = 0; entry.Level = 1; entry.Tree = default;
+                entry.Eliminated = false; entry.Cooldowns.Reset();
+            }
+            Recalculate();
+            Changed?.Invoke();
+        }
 
         public void AddXp(int id, float baseXp)
         {

@@ -15,7 +15,6 @@ MonoBehaviour:
   DisplayName: "Sa\xE7ma Ate\u015F"
   Description: "Ate\u015F Topu 10\xB0 yay\u0131lmayla \xFC\xE7 mermi atar, mermi
     ba\u015F\u0131na hasar\u0131 ve menzili azal\u0131r."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 0.45
   CooldownMultiplier: 1

@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 0
   tags: 0
   leavesZone: {fileID: 11400000, guid: df4779c71d487a341825267696d056d8, type: 2}
+  BaseModifier: {fileID: 0}
   Id: 2
   DisplayName: Patlama
   Kind: 1
@@ -29,3 +30,4 @@ MonoBehaviour:
   ProjectileVisual: {fileID: 0}
   ImpactVisual: {fileID: 654802644065497497, guid: cbfa06371e80b254aa05d1e4b639859b, type: 3}
   TelegraphVisual: {fileID: 4449570640384555539, guid: 1403d30592efe34469001f2c546e2240, type: 3}
+  Icon: {fileID: 21300000, guid: ca622ab57b884da4ab51c19be7e10bbc, type: 3}

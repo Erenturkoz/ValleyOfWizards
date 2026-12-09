@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "K\u0131\u015F \u015Eim\u015Fe\u011Fi"
   Description: "Q slotuna Y\u0131ld\u0131r\u0131m eklenir."
-  TargetSlot: 2
   GrantSpellId: 6
   DamageMultiplier: 1
   CooldownMultiplier: 1

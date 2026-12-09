@@ -1,5 +1,6 @@
 using BuyucuArena.Elements;
 using BuyucuArena.Progression;
+using BuyucuArena.Spells;
 using BuyucuArena.UI;
 using UnityEditor;
 using UnityEngine;
@@ -7,12 +8,14 @@ using UnityEngine.UIElements;
 
 namespace BuyucuArena.Editor
 {
-    /// <summary>Adds the match HUD, kill feed, name tags, crosshair and ESC menu to the open scene.</summary>
+    /// <summary>Adds the match HUD, Tab skill tree, kill feed, name tags, crosshair and ESC menu to the open scene.</summary>
     public static class HudSetup
     {
         public const string HudUxmlPath = UiAssetBuilder.UiFolder + "/Hud.uxml";
         public const string PauseUxmlPath = UiAssetBuilder.UiFolder + "/PauseMenu.uxml";
+        public const string SkillTreeUxmlPath = UiAssetBuilder.UiFolder + "/SkillTree.uxml";
         public const int HudSortingOrder = 5;
+        public const int SkillTreeSortingOrder = 8;
         public const int PauseSortingOrder = 50;
 
         private const string ProgressionPath = "Assets/_Project/Progression/ProgressionSettings.asset";
@@ -31,6 +34,7 @@ namespace BuyucuArena.Editor
             RemoveOld("DevHud");
             RemoveOld("Hud");
             RemoveOld("PauseMenu");
+            RemoveOld("SkillTree");
 
             var hudGo = new GameObject("Hud");
             AddDocument(hudGo, panelSettings, HudUxmlPath, HudSortingOrder);
@@ -47,6 +51,15 @@ namespace BuyucuArena.Editor
             var labelsSo = new SerializedObject(labels);
             labelsSo.FindProperty("catalog").objectReferenceValue = catalog;
             labelsSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var spells = AssetDatabase.LoadAssetAtPath<SpellCatalog>(SpellAssetBuilder.CatalogPath)
+                ?? throw new System.InvalidOperationException($"Missing {SpellAssetBuilder.CatalogPath}.");
+            var treeGo = new GameObject("SkillTree");
+            AddDocument(treeGo, panelSettings, SkillTreeUxmlPath, SkillTreeSortingOrder);
+            var treeScreen = treeGo.AddComponent<SkillTreeScreen>();
+            var treeSo = new SerializedObject(treeScreen);
+            treeSo.FindProperty("catalog").objectReferenceValue = spells;
+            treeSo.ApplyModifiedPropertiesWithoutUndo();
 
             var pauseGo = new GameObject("PauseMenu");
             AddDocument(pauseGo, panelSettings, PauseUxmlPath, PauseSortingOrder);

@@ -15,7 +15,6 @@ MonoBehaviour:
   DisplayName: "Islak M\u0131zrak"
   Description: "Buz M\u0131zra\u011F\u0131 Su elementine ge\xE7er, \xDC\u015F\xFCm\xFC\u015F
     yerine Islak uygular."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

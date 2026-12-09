@@ -1,260 +1,278 @@
 {
-    "name":  "PlayerControls",
-    "maps":  [
-                 {
-                     "name":  "Player",
-                     "id":  "aee395e6-46aa-49b4-90ca-1571e472e344",
-                     "actions":  [
-                                     {
-                                         "name":  "Move",
-                                         "type":  "Value",
-                                         "id":  "9489afdc-8f58-446d-8212-858a055f22f7",
-                                         "expectedControlType":  "Vector2",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  true
-                                     },
-                                     {
-                                         "name":  "Look",
-                                         "type":  "Value",
-                                         "id":  "7deebae2-eb0a-47ac-89fc-b35b8f253c32",
-                                         "expectedControlType":  "Vector2",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
-                                         "name":  "Jump",
-                                         "type":  "Button",
-                                         "id":  "d8c62b11-297d-4ae0-bc43-ae34c8892851",
-                                         "expectedControlType":  "Button",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
-                                         "name":  "Dodge",
-                                         "type":  "Button",
-                                         "id":  "42985942-f640-4406-8cd8-d8017084e353",
-                                         "expectedControlType":  "Button",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
-                                         "name":  "Cast0",
-                                         "type":  "Button",
-                                         "id":  "9f5bec31-777f-4a69-8b6c-51a0f54d65d3",
-                                         "expectedControlType":  "Button",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
-                                         "name":  "Cast1",
-                                         "type":  "Button",
-                                         "id":  "820388be-572d-4881-b668-73b96d0f5111",
-                                         "expectedControlType":  "Button",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
-                                         "name":  "Cast2",
-                                         "type":  "Button",
-                                         "id":  "690557f0-1b4b-40f0-a193-a44a3aa0a6a2",
-                                         "expectedControlType":  "Button",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
-                                         "name": "Cast3",
-                                         "type": "Button",
-                                         "id": "73ac7a8e-fcac-41bf-9aff-58fd5fab6752",
-                                         "expectedControlType": "Button",
-                                         "processors": "",
-                                         "interactions": "",
-                                         "initialStateCheck": false
-                                     },
-                                     {
-                                         "name": "PickLeft",
-                                         "type": "Button",
-                                         "id": "2721e7bb-4c39-4cd2-9024-7436c5188ddf",
-                                         "expectedControlType": "Button",
-                                         "processors": "",
-                                         "interactions": "",
-                                         "initialStateCheck": false
-                                     },
-                                     {
-                                         "name": "PickRight",
-                                         "type": "Button",
-                                         "id": "e7202b3e-0014-4271-b06c-80567ab0cd91",
-                                         "expectedControlType": "Button",
-                                         "processors": "",
-                                         "interactions": "",
-                                         "initialStateCheck": false
-                                     }
-                                 ],
-                     "bindings":  [
-                                      {
-                                          "name":  "WASD",
-                                          "id":  "b2520d58-2e3f-4d69-bfb0-052419ad3ee7",
-                                          "path":  "2DVector",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Move",
-                                          "isComposite":  true,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "up",
-                                          "id":  "09626d79-6dd6-4b56-b08d-e7bb2df18823",
-                                          "path":  "\u003cKeyboard\u003e/w",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Move",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  true
-                                      },
-                                      {
-                                          "name":  "down",
-                                          "id":  "57ffec9f-a469-417c-9d36-2f90b3e2b0c3",
-                                          "path":  "\u003cKeyboard\u003e/s",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Move",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  true
-                                      },
-                                      {
-                                          "name":  "left",
-                                          "id":  "689de41f-74ca-47b1-b72f-b6bea808d6d5",
-                                          "path":  "\u003cKeyboard\u003e/a",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Move",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  true
-                                      },
-                                      {
-                                          "name":  "right",
-                                          "id":  "5b38ebe7-9bb0-4d7f-bed6-f8d4b163e1cd",
-                                          "path":  "\u003cKeyboard\u003e/d",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Move",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  true
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "484c3cdc-5d9f-4ddb-add3-886421fda8f0",
-                                          "path":  "\u003cMouse\u003e/delta",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Look",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "e44c7c3c-5365-4ba7-9131-7e617b9cfee4",
-                                          "path":  "\u003cKeyboard\u003e/space",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Jump",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "5026d68f-ce5d-4390-b95b-ec00f4b51e0b",
-                                          "path":  "\u003cKeyboard\u003e/leftShift",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Dodge",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "2e8b041b-fd9a-4999-b503-9dbba2993e95",
-                                          "path":  "\u003cMouse\u003e/leftButton",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Cast0",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "ad711024-6ade-40f9-ab36-3aef53ac9f92",
-                                          "path":  "\u003cMouse\u003e/rightButton",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Cast1",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "0584089b-eaf8-422b-b1f0-282b5bc92557",
-                                          "path":  "\u003cKeyboard\u003e/q",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "Cast2",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name": "",
-                                          "id": "ba7a46db-88b3-4b9e-bbf8-fe89aabca21b",
-                                          "path": "<Keyboard>/r",
-                                          "interactions": "",
-                                          "processors": "",
-                                          "groups": "",
-                                          "action": "Cast3",
-                                          "isComposite": false,
-                                          "isPartOfComposite": false
-                                      },
-                                      {
-                                          "name": "",
-                                          "id": "079da0fb-d41e-4c7c-ac1a-e9de0dd91085",
-                                          "path": "<Keyboard>/z",
-                                          "interactions": "",
-                                          "processors": "",
-                                          "groups": "",
-                                          "action": "PickLeft",
-                                          "isComposite": false,
-                                          "isPartOfComposite": false
-                                      },
-                                      {
-                                          "name": "",
-                                          "id": "391be0e6-8332-40c1-8127-38330f0ccd3a",
-                                          "path": "<Keyboard>/x",
-                                          "interactions": "",
-                                          "processors": "",
-                                          "groups": "",
-                                          "action": "PickRight",
-                                          "isComposite": false,
-                                          "isPartOfComposite": false
-                                      }
-                                  ]
-                 }
-             ],
-    "controlSchemes":  [
-
-                       ]
+    "name": "PlayerControls",
+    "maps": [
+        {
+            "name": "Player",
+            "id": "aee395e6-46aa-49b4-90ca-1571e472e344",
+            "actions": [
+                {
+                    "name": "Move",
+                    "type": "Value",
+                    "id": "9489afdc-8f58-446d-8212-858a055f22f7",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Look",
+                    "type": "Value",
+                    "id": "7deebae2-eb0a-47ac-89fc-b35b8f253c32",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Jump",
+                    "type": "Button",
+                    "id": "d8c62b11-297d-4ae0-bc43-ae34c8892851",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Dodge",
+                    "type": "Button",
+                    "id": "42985942-f640-4406-8cd8-d8017084e353",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Cast0",
+                    "type": "Button",
+                    "id": "9f5bec31-777f-4a69-8b6c-51a0f54d65d3",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Cast1",
+                    "type": "Button",
+                    "id": "820388be-572d-4881-b668-73b96d0f5111",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Cast2",
+                    "type": "Button",
+                    "id": "690557f0-1b4b-40f0-a193-a44a3aa0a6a2",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "CastR",
+                    "type": "Button",
+                    "id": "73ac7a8e-fcac-41bf-9aff-58fd5fab6752",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "CastE",
+                    "type": "Button",
+                    "id": "08148d34-afa3-421b-8bc9-10c4fd1f67b2",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "CastF",
+                    "type": "Button",
+                    "id": "b3db42a4-7cce-4165-b3f0-1fd0c1093b33",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ToggleTree",
+                    "type": "Button",
+                    "id": "e810d9bc-cf9f-4734-ad79-d92742a578dd",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "WASD",
+                    "id": "b2520d58-2e3f-4d69-bfb0-052419ad3ee7",
+                    "path": "2DVector",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "up",
+                    "id": "09626d79-6dd6-4b56-b08d-e7bb2df18823",
+                    "path": "<Keyboard>/w",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "down",
+                    "id": "57ffec9f-a469-417c-9d36-2f90b3e2b0c3",
+                    "path": "<Keyboard>/s",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "left",
+                    "id": "689de41f-74ca-47b1-b72f-b6bea808d6d5",
+                    "path": "<Keyboard>/a",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "right",
+                    "id": "5b38ebe7-9bb0-4d7f-bed6-f8d4b163e1cd",
+                    "path": "<Keyboard>/d",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "",
+                    "id": "484c3cdc-5d9f-4ddb-add3-886421fda8f0",
+                    "path": "<Mouse>/delta",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Look",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e44c7c3c-5365-4ba7-9131-7e617b9cfee4",
+                    "path": "<Keyboard>/space",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Jump",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "5026d68f-ce5d-4390-b95b-ec00f4b51e0b",
+                    "path": "<Keyboard>/leftShift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Dodge",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "2e8b041b-fd9a-4999-b503-9dbba2993e95",
+                    "path": "<Mouse>/leftButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Cast0",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ad711024-6ade-40f9-ab36-3aef53ac9f92",
+                    "path": "<Mouse>/rightButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Cast1",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0584089b-eaf8-422b-b1f0-282b5bc92557",
+                    "path": "<Keyboard>/q",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Cast2",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ba7a46db-88b3-4b9e-bbf8-fe89aabca21b",
+                    "path": "<Keyboard>/r",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "CastR",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e8597f60-187b-4f98-b186-c069e7f3433c",
+                    "path": "<Keyboard>/e",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "CastE",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "28d043c2-ff2b-450c-803d-8eadaa8a8a09",
+                    "path": "<Keyboard>/f",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "CastF",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "bc8c3dfc-e09a-4966-91be-42f4ca0150b0",
+                    "path": "<Keyboard>/tab",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ToggleTree",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
 }

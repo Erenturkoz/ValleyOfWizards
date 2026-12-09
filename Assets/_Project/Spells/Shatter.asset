@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 0
   tags: 1
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 4
   DisplayName: "Par\xE7ala"
   Kind: 0
@@ -29,3 +30,4 @@ MonoBehaviour:
   ProjectileVisual: {fileID: 3341143915380398773, guid: 18c4994e75a6232479940989d525f748, type: 3}
   ImpactVisual: {fileID: 5703569068404126443, guid: 1d4eeb071af4050408f69b615e7d704d, type: 3}
   TelegraphVisual: {fileID: 0}
+  Icon: {fileID: 21300000, guid: 125915fd60bd9dd4abe466dee66eaee4, type: 3}

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: Blizzard
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 2
+  appliesStatus: 4
+  tags: 0
+  leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
+  Id: 13
+  DisplayName: "Kar F\u0131rt\u0131nas\u0131"
+  Kind: 1
+  Damage: 10
+  CooldownSeconds: 6
+  Range: 25
+  Speed: 0
+  Radius: 5
+  DelaySeconds: 0.8
+  KnockbackStrength: 0
+  ProjectileVisual: {fileID: 0}
+  ImpactVisual: {fileID: 7385316652742029407, guid: cf95321c6d31e20418296a3f9079dcca, type: 3}
+  TelegraphVisual: {fileID: 1417046735050637699, guid: e4bbe9502eca5284eac0d57a2038b956, type: 3}
+  Icon: {fileID: 21300000, guid: d81971ff7505db34c82276ee8761956c, type: 3}

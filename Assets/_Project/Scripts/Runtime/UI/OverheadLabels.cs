@@ -1,6 +1,7 @@
 using BuyucuArena.Elements;
 using BuyucuArena.Match;
 using BuyucuArena.Player;
+using BuyucuArena.Progression;
 using UnityEngine;
 
 namespace BuyucuArena.UI
@@ -16,7 +17,7 @@ namespace BuyucuArena.UI
         private const float BarW = 90f;
         private const float BarH = 10f;
         private const float RowH = 20f;
-        private const int MaxLevel = 10;
+        private const int MaxLevel = ProgressionRules.MaxLevel;
         private const float VisibilityInterval = 0.1f;
 
         private static readonly StatusKind[] StatusBits =
@@ -93,6 +94,9 @@ namespace BuyucuArena.UI
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint)
+                return;
+            // IMGUI draws over UI Toolkit, so hide the labels while the full-screen skill tree is open.
+            if (PlayerInputReader.TreeOpen)
                 return;
             if (Time.unscaledTime >= _nextRefresh)
             {

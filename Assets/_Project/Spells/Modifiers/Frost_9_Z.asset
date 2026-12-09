@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Q Ustal\u0131\u011F\u0131"
   Description: "Q b\xFCy\xFCs\xFCn\xFCn bekleme s\xFCresi k\u0131sal\u0131r."
-  TargetSlot: 2
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 0.8

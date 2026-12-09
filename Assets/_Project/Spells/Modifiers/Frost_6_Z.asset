@@ -15,7 +15,6 @@ MonoBehaviour:
   DisplayName: "\xC7ift M\u0131zrak"
   Description: "Buz M\u0131zra\u011F\u0131 6\xB0 yay\u0131lmayla iki mermi atar,
     mermi ba\u015F\u0131na hasar\u0131 azal\u0131r."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 0.55
   CooldownMultiplier: 1

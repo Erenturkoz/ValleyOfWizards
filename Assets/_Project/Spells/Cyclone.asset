@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 2
   tags: 0
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 10
   DisplayName: "Kas\u0131rga"
   Kind: 1
@@ -29,3 +30,4 @@ MonoBehaviour:
   ProjectileVisual: {fileID: 0}
   ImpactVisual: {fileID: 8740792807984237929, guid: edc2344a10dcf9842aee3140cd77fa9a, type: 3}
   TelegraphVisual: {fileID: 8841993485103623628, guid: 1b6e19f8573332e4b9d6e3f62e9c52a0, type: 3}
+  Icon: {fileID: 21300000, guid: 9f75059620f86534f98907f46336cd16, type: 3}

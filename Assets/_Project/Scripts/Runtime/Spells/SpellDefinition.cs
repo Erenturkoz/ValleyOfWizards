@@ -22,6 +22,9 @@ namespace BuyucuArena.Spells
         public SpellTags Tags => tags;
         public ZoneDefinition LeavesZone => leavesZone;
 
+        /// <summary>Applied before selected upgrades, including innate multi-shot.</summary>
+        public SpellModifier BaseModifier;
+
         public byte Id;
         public string DisplayName;
         public SpellKind Kind;
@@ -35,5 +38,8 @@ namespace BuyucuArena.Spells
         public GameObject ProjectileVisual;
         public GameObject ImpactVisual;
         public GameObject TelegraphVisual;
+
+        /// <summary>HUD / skill tree icon (UI/Icons/Spells/&lt;asset name&gt;.png), assigned by SpellAssetBuilder.</summary>
+        public Sprite Icon;
     }
 }

@@ -12,29 +12,49 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: def694257554fb14cbc01d6d71cd9cba, type: 3}
   m_Name: ProgressionSettings
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Progression.ProgressionSettings
-  XpToReach: 000000002800000064000000c80000004a010000ea010000a8020000840300007e040000aa050000
+  XpToReach: 000000001400000028000000460000006400000096000000c8000000090100004a0100009a010000ea01000049020000a80200001603000084030000010400007e04000014050000aa050000b80b0000
   DamageMultipliers:
   - 0.5
+  - 0.55
   - 0.6
+  - 0.8
   - 1
+  - 1.02
   - 1.04
+  - 1.06
   - 1.08
+  - 1.1
   - 1.12
+  - 1.14
   - 1.16
+  - 1.19
   - 1.22
+  - 1.24
   - 1.26
+  - 1.28
   - 1.3
-  MaxHealth: 9600000096000000960000009b000000a0000000a5000000aa000000b4000000b9000000be000000
+  - 1.3
+  MaxHealth: 9600000096000000960000009600000096000000990000009b0000009e000000a0000000a3000000a5000000a8000000aa000000af000000b4000000b7000000b9000000bc000000be000000be000000
   CooldownMultipliers:
   - 1
   - 1
   - 1
   - 1
   - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 0.985
   - 0.97
+  - 0.96
   - 0.95
+  - 0.875
   - 0.8
+  - 0.79
   - 0.78
+  - 0.765
+  - 0.75
   - 0.75
   ProjectileSpeedMultipliers:
   - 1
@@ -44,11 +64,20 @@ MonoBehaviour:
   - 1
   - 1
   - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1.075
   - 1.15
   - 1.15
+  - 1.15
+  - 1.175
   - 1.2
-  PickLevels: 020000000400000005000000060000000700000009000000
-  UltimateLevel: 10
+  - 1.2
+  UltimateLevel: 15
   PerDamage: 1
   Kill: 60
   Assist: 30
@@ -57,4 +86,4 @@ MonoBehaviour:
   CatchUpPerLevel: 0.25
   CatchUpMax: 2
   BountyPerLevel: 30
-  PowerFloorGap: 2
+  PowerFloorGap: 3

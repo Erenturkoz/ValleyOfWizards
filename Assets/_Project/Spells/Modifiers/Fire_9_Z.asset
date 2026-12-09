@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: Saf Alev
   Description: "Ate\u015F Topu daha \xE7ok hasar verir, Yan\u0131yor durumu uygulamaz."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1.15
   CooldownMultiplier: 1

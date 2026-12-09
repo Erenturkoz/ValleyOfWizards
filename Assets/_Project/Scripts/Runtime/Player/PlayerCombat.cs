@@ -51,6 +51,39 @@ namespace BuyucuArena.Player
             Stocks.Value = stocks;
         }
 
+        private Transform _lifeVisualRoot;
+        private Collider[] _lifeColliders;
+        public override void OnStartNetwork()
+        {
+            base.OnStartNetwork();
+            _lifeVisualRoot = NetworkObject.GetGraphicalObject();
+            if (_lifeVisualRoot == null) _lifeVisualRoot = transform.Find("Graphics");
+            _lifeColliders = GetComponentsInChildren<Collider>();
+            Health.OnChange += OnLifeHealthChanged;
+        }
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            SetLifeVisible(Health.Value > 0);
+        }
+        public override void OnStopNetwork()
+        {
+            Health.OnChange -= OnLifeHealthChanged;
+            base.OnStopNetwork();
+        }
+        private void OnLifeHealthChanged(int previous, int next, bool asServer)
+        {
+            SetLifeVisible(next > 0);
+        }
+        private void SetLifeVisible(bool visible)
+        {
+            if (IsTrainingDummy) return;
+            // The object remains only as a progression endpoint until respawn/lobby cleanup.
+            // Includes inactive FX, lights and effects enabled later by level/status callbacks.
+            if (_lifeVisualRoot != null) _lifeVisualRoot.gameObject.SetActive(visible);
+            foreach (var collider in _lifeColliders) if (collider != null) collider.enabled = visible;
+        }
+
         public override void OnStartServer()
         {
             base.OnStartServer();

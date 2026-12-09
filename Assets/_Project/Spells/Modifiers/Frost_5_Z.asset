@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Bulut \xC7a\u011F\u0131r"
   Description: "Q slotuna Ya\u011Fmur Bulutu eklenir."
-  TargetSlot: 2
   GrantSpellId: 5
   DamageMultiplier: 1
   CooldownMultiplier: 1

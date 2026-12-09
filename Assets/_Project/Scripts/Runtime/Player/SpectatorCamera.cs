@@ -69,7 +69,7 @@ namespace BuyucuArena.Player
 
         private void LateUpdate()
         {
-            bool blocked = PlayerInputReader.AnyLocalBlock;
+            bool blocked = PlayerInputReader.AnyLocalBlock || PlayerInputReader.TreeOpen;
             bool clickAllowed = !blocked && !_blockedLastFrame;
             _blockedLastFrame = blocked;
 
@@ -84,7 +84,7 @@ namespace BuyucuArena.Player
             bool playing = director.Phase.Value == MatchPhase.Playing;
             LocalPlayerState(director, out bool hasLocal, out bool hasLive);
             bool spectatingMatch = playing && director.LocalIsSpectator && !hasLive;
-            bool wantOverview = !playing && !hasLocal;
+            bool wantOverview = !playing && !hasLive;
 
             if (!spectatingMatch && !wantOverview)
             {

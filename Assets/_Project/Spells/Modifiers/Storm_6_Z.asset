@@ -15,7 +15,6 @@ MonoBehaviour:
   DisplayName: "\xC7atall\u0131 \u015Eim\u015Fek"
   Description: "Y\u0131ld\u0131r\u0131m 12\xB0 yay\u0131lmayla \xFC\xE7 mermi atar,
     mermi ba\u015F\u0131na hasar\u0131 ve menzili azal\u0131r."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 0.45
   CooldownMultiplier: 1

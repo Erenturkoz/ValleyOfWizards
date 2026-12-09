@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Geni\u015F Bulut"
   Description: "Ya\u011Fmur Bulutu geni\u015Fler, daha ge\xE7 ger\xE7ekle\u015Fir."
-  TargetSlot: 1
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

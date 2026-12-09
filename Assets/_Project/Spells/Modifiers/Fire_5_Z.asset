@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "R\xFCzg\xE2r Ustas\u0131"
   Description: "Q slotuna R\xFCzg\xE2r Darbesi eklenir."
-  TargetSlot: 2
   GrantSpellId: 7
   DamageMultiplier: 1
   CooldownMultiplier: 1

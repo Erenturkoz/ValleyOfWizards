@@ -66,6 +66,11 @@ namespace BuyucuArena.UI
             }
             if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
 
+            if (PlayerInputReader.TreeOpen)
+            {
+                PlayerInputReader.TreeOpen = false;
+                return;
+            }
             if (_settingsPanel != null && _settingsPanel.IsOpen) _settingsPanel.Hide();
             else if (IsOpen) Close();
             else if (playing && !PlayerInputReader.AnyLocalBlock) Open(director);

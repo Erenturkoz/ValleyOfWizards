@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Uzun \u015Eim\u015Fek"
   Description: "Y\u0131ld\u0131r\u0131m daha h\u0131zl\u0131 ve daha uza\u011Fa gider."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

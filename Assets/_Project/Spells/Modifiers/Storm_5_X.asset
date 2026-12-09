@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Geni\u015F R\xFCzg\xE2r"
   Description: "R\xFCzg\xE2r Darbesi geni\u015Fler, daha az savurur."
-  TargetSlot: 2
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

@@ -8,7 +8,6 @@ namespace BuyucuArena.Spells
     {
         public string DisplayName;
         [TextArea] public string Description;
-        [Range(0, 2)] public int TargetSlot;
         public byte GrantSpellId;
         public float DamageMultiplier = 1f;
         public float CooldownMultiplier = 1f;

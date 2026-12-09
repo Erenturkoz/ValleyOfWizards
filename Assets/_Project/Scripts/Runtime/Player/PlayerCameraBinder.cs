@@ -26,6 +26,9 @@ namespace BuyucuArena.Player
         private static void ResetStatics() => _wantedDistance = CameraZoomRules.DefaultDistance;
 
         private PlayerInputReader _input;
+        private PlayerCombat _combat;
+        private bool CanCapture => (_combat == null || _combat.Health.Value > 0) &&
+            !PlayerInputReader.AnyLocalBlock && !PlayerInputReader.TreeOpen;
         private CinemachineCamera _vcam;
         private CinemachineThirdPersonFollow _follow;
         private float _distance;
@@ -35,7 +38,11 @@ namespace BuyucuArena.Player
         private float _sensitivity = 1f;
         private float _ySign = 1f;
 
-        private void Awake() => _input = GetComponent<PlayerInputReader>();
+        private void Awake()
+        {
+            _input = GetComponent<PlayerInputReader>();
+            _combat = GetComponent<PlayerCombat>();
+        }
 
         public override void OnStartClient()
         {
@@ -59,7 +66,7 @@ namespace BuyucuArena.Player
             _active = true;
             ReadSettings();
             GameSettings.Changed += ReadSettings;
-            SetCursorCaptured(!PlayerInputReader.AnyLocalBlock);
+            SetCursorCaptured(CanCapture);
         }
 
         public override void OnStopClient()
@@ -85,7 +92,7 @@ namespace BuyucuArena.Player
             if (!_active)
                 return;
 
-            bool wantCaptured = !PlayerInputReader.AnyLocalBlock;
+            bool wantCaptured = CanCapture;
             if (wantCaptured != (Cursor.lockState == CursorLockMode.Locked))
                 SetCursorCaptured(wantCaptured);
 

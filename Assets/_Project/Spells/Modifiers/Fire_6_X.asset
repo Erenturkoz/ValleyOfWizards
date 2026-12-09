@@ -15,7 +15,6 @@ MonoBehaviour:
   DisplayName: Uzun Menzil
   Description: "Ate\u015F Topu daha uza\u011Fa ve h\u0131zl\u0131 gider, bekleme
     s\xFCresi uzar."
-  TargetSlot: 0
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1.15

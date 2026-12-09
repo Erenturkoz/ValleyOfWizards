@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Sert R\xFCzg\xE2r"
   Description: "R\xFCzg\xE2r Darbesi daha g\xFC\xE7l\xFC savurur, alan\u0131 daral\u0131r."
-  TargetSlot: 2
   GrantSpellId: 0
   DamageMultiplier: 1
   CooldownMultiplier: 1

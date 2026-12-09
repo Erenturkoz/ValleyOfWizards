@@ -16,6 +16,7 @@ MonoBehaviour:
   appliesStatus: 0
   tags: 0
   leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
   Id: 6
   DisplayName: "Y\u0131ld\u0131r\u0131m"
   Kind: 0
@@ -29,3 +30,4 @@ MonoBehaviour:
   ProjectileVisual: {fileID: 4625783860930916311, guid: 6e43f7403855ca046b3fdd889ec6cd15, type: 3}
   ImpactVisual: {fileID: 873287492989561208, guid: 5b705f2758396de4fb66ec568bfe339c, type: 3}
   TelegraphVisual: {fileID: 0}
+  Icon: {fileID: 21300000, guid: cca1f05db1c40bb498cfcf358938e8d7, type: 3}

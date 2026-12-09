@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "A\u011F\u0131r Darbe"
   Description: "Par\xE7ala daha \xE7ok hasar verir, bekleme s\xFCresi uzar."
-  TargetSlot: 1
   GrantSpellId: 0
   DamageMultiplier: 1.25
   CooldownMultiplier: 1.25

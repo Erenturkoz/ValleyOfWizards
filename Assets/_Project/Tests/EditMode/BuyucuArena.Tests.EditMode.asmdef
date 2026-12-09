@@ -4,6 +4,7 @@
     "references": [
         "BuyucuArena.Runtime",
         "BuyucuArena.Editor",
+        "Unity.InputSystem",
         "FishNet.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

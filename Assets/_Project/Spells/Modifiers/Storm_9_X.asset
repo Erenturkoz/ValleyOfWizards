@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
   DisplayName: "Kesici R\xFCzg\xE2r"
   Description: "R\xFCzg\xE2r Darbesi iki kat hasar verir, daha az savurur."
-  TargetSlot: 2
   GrantSpellId: 0
   DamageMultiplier: 2
   CooldownMultiplier: 1
