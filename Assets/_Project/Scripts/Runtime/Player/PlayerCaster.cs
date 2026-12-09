@@ -10,6 +10,7 @@ using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using FishNet.Utility.Template;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace BuyucuArena.Player
 {
@@ -68,6 +69,15 @@ namespace BuyucuArena.Player
         private readonly HashSet<NetworkConnection> _cooldownRecipients = new();
         private readonly SpellDefinition[] _spells = new SpellDefinition[FixedSlotCount];
         private readonly ResolvedSpell[] _resolved = new ResolvedSpell[FixedSlotCount];
+        private static PlayerCaster _localAimCaster;
+        private readonly GroundAimHold[] _aimHolds =
+            { new(), new(), new(), new(), new(), new() };
+        private readonly SpellDefinition[] _heldSpells = new SpellDefinition[FixedSlotCount];
+        private readonly uint[] _heldInputVersions = new uint[FixedSlotCount];
+        private readonly bool[] _groundCastQueued = new bool[FixedSlotCount];
+        private readonly bool[] _groundPressQueued = new bool[FixedSlotCount];
+        private readonly Vector3[] _releaseAim = new Vector3[FixedSlotCount];
+        private int _escapeConsumedFrame = -1;
         private readonly SkillCooldownState _predictedCooldowns = new();
         private SkillTreeState _predictedTree;
         private byte _predictedKit;
@@ -90,6 +100,8 @@ namespace BuyucuArena.Player
         }
 
         private void Awake() => SetTickCallbacks(TickCallback.Tick | TickCallback.PostTick);
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetGroundAimOwner() => _localAimCaster = null;
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
@@ -107,6 +119,8 @@ namespace BuyucuArena.Player
                 return;
             }
             _configured = true;
+            _input.CastPressed += OnCastPressed;
+            _input.CastReleased += OnCastReleased;
             _rules = progressionSettings.BuildRules();
             _progression.TreeChanged += ResolveVisuals;
             _progression.Level.OnChange += OnProgressionChanged;
@@ -124,10 +138,18 @@ namespace BuyucuArena.Player
         public override void OnStartClient()
         {
             base.OnStartClient();
+            if (IsOwner) _localAimCaster = this;
             ResolveVisuals(); // Full initial SyncVar snapshot, also for spectators and late joiners.
         }
         public override void OnStopNetwork()
         {
+            if (_localAimCaster == this) _localAimCaster = null;
+            CancelGroundAim();
+            if (_input != null)
+            {
+                _input.CastPressed -= OnCastPressed;
+                _input.CastReleased -= OnCastReleased;
+            }
             if (_progression != null)
             {
                 _progression.TreeChanged -= ResolveVisuals;
@@ -141,6 +163,99 @@ namespace BuyucuArena.Player
             base.OnStopNetwork();
         }
         private void OnProgressionChanged(byte previous, byte next, bool asServer) => ResolveVisuals();
+
+        private bool CanAimGround(int slot)
+        {
+            var director = MatchDirector.Instance;
+            return _configured && IsOwner && isActiveAndEnabled && _input.isActiveAndEnabled &&
+                !PlayerInputReader.TreeOpen && !PlayerInputReader.AnyLocalBlock &&
+                Cursor.lockState == CursorLockMode.Locked && _combat.Health.Value > 0 &&
+                (_status == null || !_status.IsControlLocked) && director != null &&
+                director.Phase.Value == MatchPhase.Playing && IsSlotUnlocked(slot) &&
+                SpellIn(slot) != null && SpellIn(slot).Kind == SpellKind.GroundArea &&
+                CooldownRemaining(slot) <= 0f;
+        }
+
+        private void OnCastPressed(int slot)
+        {
+            if (!IsOwner) return;
+            // Preserve how this press was routed even if the slot changes before the next tick.
+            _groundPressQueued[slot] = SpellIn(slot)?.Kind == SpellKind.GroundArea;
+            if (!CanAimGround(slot)) return;
+            _heldSpells[slot] = SpellIn(slot);
+            _heldInputVersions[slot] = _input.CastVersion;
+            _aimHolds[slot].Press(true, Time.unscaledTimeAsDouble);
+        }
+
+        private void OnCastReleased(int slot)
+        {
+            if (!IsOwner) return;
+            ValidateGroundAim();
+            if (!_aimHolds[slot].Release()) return;
+            // Capture at the input edge, not at the next FishNet tick.
+            _releaseAim[slot] = _aim.AimPoint;
+            _groundCastQueued[slot] = true;
+        }
+
+        private void Update()
+        {
+            if (IsOwner) ValidateGroundAim();
+        }
+
+        private void OnDisable() => CancelGroundAim();
+
+        private void ValidateGroundAim()
+        {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                TryCancelLocalGroundAim();
+            for (int slot = 0; slot < FixedSlotCount; slot++)
+            {
+                if (!_aimHolds[slot].IsHolding && !_groundCastQueued[slot]) continue;
+                if (CanAimGround(slot) && _heldSpells[slot] == SpellIn(slot) &&
+                    _heldInputVersions[slot] == _input.CastVersion) continue;
+                _aimHolds[slot].Cancel();
+                _groundCastQueued[slot] = false;
+            }
+        }
+
+        private void CancelGroundAim()
+        {
+            for (int slot = 0; slot < FixedSlotCount; slot++)
+            {
+                _aimHolds[slot].Cancel();
+                _groundCastQueued[slot] = false;
+            }
+        }
+
+        /// <summary>Called before PauseMenu handles Escape; independent of Update ordering.</summary>
+        public static bool TryCancelLocalGroundAim()
+        {
+            var caster = _localAimCaster;
+            if (caster == null || !caster.IsOwner) return false;
+            if (caster._escapeConsumedFrame == Time.frameCount) return true;
+            for (int slot = 0; slot < FixedSlotCount; slot++)
+            {
+                if (!caster._aimHolds[slot].IsHolding && !caster._groundCastQueued[slot]) continue;
+                caster.CancelGroundAim();
+                caster._escapeConsumedFrame = Time.frameCount;
+                return true;
+            }
+            return false;
+        }
+
+        public bool TryGetGroundAimPreview(int slot, out SpellDefinition definition, out ResolvedSpell spell, out Vector3 point)
+        {
+            definition = null;
+            spell = default;
+            point = default;
+            if (!IsOwner || slot < 0 || slot >= FixedSlotCount) return false;
+            ValidateGroundAim();
+            if (!_aimHolds[slot].PreviewVisible(Time.unscaledTimeAsDouble)) return false;
+            definition = SpellIn(slot);
+            spell = _resolved[slot];
+            point = AimMath.ClampToRange(CastOrigin, _aim.AimPoint, spell.Range);
+            return true;
+        }
         private void ResolveVisuals()
         {
             if (!_configured) return;
@@ -182,13 +297,32 @@ namespace BuyucuArena.Player
             var data = new CastData();
             if (IsOwner && _input != null)
             {
+                ValidateGroundAim();
                 bool canAct = !PlayerInputReader.TreeOpen && !PlayerInputReader.AnyLocalBlock &&
                     Cursor.lockState == CursorLockMode.Locked && _combat.Health.Value > 0;
                 for (int slot = 0; slot < FixedSlotCount; slot++)
-                    if (_input.ConsumeCastPressed(slot) && canAct) data.Mask |= (byte)(1 << slot);
+                {
+                    bool pressed = _input.ConsumeCastPressed(slot);
+                    _input.ConsumeCastReleased(slot);
+                    if (pressed && canAct && !_groundPressQueued[slot] && SpellIn(slot)?.Kind != SpellKind.GroundArea)
+                        data.Mask |= (byte)(1 << slot);
+                    _groundPressQueued[slot] = false;
+                }
+                Vector3 castAim = _aim.AimPoint;
+                // CastData has one aim point. Retain each release target when several slots release
+                // between ticks, and send them individually without changing the network payload.
+                if (data.Mask == 0 && canAct)
+                    for (int slot = 0; slot < FixedSlotCount; slot++)
+                    {
+                        if (!_groundCastQueued[slot]) continue;
+                        _groundCastQueued[slot] = false;
+                        data.Mask = (byte)(1 << slot);
+                        castAim = _releaseAim[slot];
+                        break;
+                    }
                 if (data.Mask != 0)
                 {
-                    data = CastData.Create(data.Mask, Kit.Value, _progression.TreeState, _aim.AimPoint, _sequence);
+                    data = CastData.Create(data.Mask, Kit.Value, _progression.TreeState, castAim, _sequence);
                     _sequence += FixedSlotCount;
                 }
             }

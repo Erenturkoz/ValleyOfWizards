@@ -623,6 +623,7 @@ GameObject:
   - component: {fileID: 8990619265746708725}
   - component: {fileID: 5875255442392215676}
   - component: {fileID: 2027271071973542205}
+  - component: {fileID: 7048763304363419056}
   - component: {fileID: 1374737005445216009}
   - component: {fileID: 6218081934300409031}
   - component: {fileID: 1528221705698714433}
@@ -894,6 +895,18 @@ MonoBehaviour:
   _tickCallbacks: 6
   catalog: {fileID: 11400000, guid: 17ec479a9dd34b1408769b4d72e2af4b, type: 2}
   progressionSettings: {fileID: 11400000, guid: 33a63774797b44b438cef71d380f5963, type: 2}
+--- !u!114 &7048763304363419056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3321227032216181459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0488040a6da32145878a71b8d564444, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Player.GroundAimPreview
 --- !u!114 &1374737005445216009
 MonoBehaviour:
   m_ObjectHideFlags: 0

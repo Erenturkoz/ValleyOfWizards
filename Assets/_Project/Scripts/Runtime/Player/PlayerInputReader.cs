@@ -81,6 +81,12 @@ namespace BuyucuArena.Player
         private InputAction _toggleTree;
         private bool _toggleTreeQueued;
         private readonly bool[] _castQueued = new bool[6];
+        private readonly bool[] _castHeld = new bool[6];
+        private readonly bool[] _castReleased = new bool[6];
+        private uint _castVersion;
+        public event Action<int> CastPressed;
+        public event Action<int> CastReleased;
+        public uint CastVersion { get { CanReadPress(); return _castVersion; } }
 
         public Vector2 Move => AnyLocalBlock ? Vector2.zero : _move.ReadValue<Vector2>();
         public Vector2 Look => AnyLocalBlock || TreeOpen ? Vector2.zero : _look.ReadValue<Vector2>();
@@ -128,12 +134,19 @@ namespace BuyucuArena.Player
             _castR.performed += QueueCastR;
             _castE.performed += QueueCastE;
             _castF.performed += QueueCastF;
+            _cast0.canceled += ReleaseCast0;
+            _cast1.canceled += ReleaseCast1;
+            _cast2.canceled += ReleaseCast2;
+            _castR.canceled += ReleaseCastR;
+            _castE.canceled += ReleaseCastE;
+            _castF.canceled += ReleaseCastF;
             _toggleTree.performed += QueueToggleTree;
             _map.Enable();
         }
 
         private void OnDisable()
         {
+            ClearQueuedPresses(); // Disabling actions sends canceled; those are not player releases.
             _map.Disable();
             _dodge.performed -= QueueDodge;
             _jump.performed -= QueueJump;
@@ -143,16 +156,30 @@ namespace BuyucuArena.Player
             _castR.performed -= QueueCastR;
             _castE.performed -= QueueCastE;
             _castF.performed -= QueueCastF;
+            _cast0.canceled -= ReleaseCast0;
+            _cast1.canceled -= ReleaseCast1;
+            _cast2.canceled -= ReleaseCast2;
+            _castR.canceled -= ReleaseCastR;
+            _castE.canceled -= ReleaseCastE;
+            _castF.canceled -= ReleaseCastF;
             _toggleTree.performed -= QueueToggleTree;
             ClearQueuedPresses();
         }
 
         private void ClearQueuedPresses()
         {
-            Array.Clear(_castQueued, 0, _castQueued.Length);
+            ClearCastInput();
             _dodgeQueued = false;
             _jumpQueued = false;
             _toggleTreeQueued = false;
+        }
+
+        private void ClearCastInput()
+        {
+            Array.Clear(_castQueued, 0, _castQueued.Length);
+            Array.Clear(_castHeld, 0, _castHeld.Length);
+            Array.Clear(_castReleased, 0, _castReleased.Length);
+            _castVersion++;
         }
 
         private bool CanReadPress()
@@ -164,7 +191,7 @@ namespace BuyucuArena.Player
             }
             if (_observedTreeVersion != _treeVersion)
             {
-                Array.Clear(_castQueued, 0, _castQueued.Length);
+                ClearCastInput();
                 _observedTreeVersion = _treeVersion;
             }
             return !AnyLocalBlock;
@@ -197,6 +224,17 @@ namespace BuyucuArena.Player
             return pressed;
         }
 
+        public bool IsCastHeld(int slot) => CanReadPress() && !TreeOpen &&
+            slot >= 0 && slot < _castHeld.Length && _castHeld[slot];
+
+        public bool ConsumeCastReleased(int slot)
+        {
+            if (!CanReadPress() || TreeOpen || slot < 0 || slot >= _castReleased.Length) return false;
+            bool released = _castReleased[slot];
+            _castReleased[slot] = false;
+            return released;
+        }
+
         /// <summary>Returns one Tab press; the tree UI owns toggling TreeOpen.</summary>
         public bool ConsumeToggleTreePressed()
         {
@@ -210,12 +248,34 @@ namespace BuyucuArena.Player
             if (!CanReadPress()) return;
             _toggleTreeQueued = true;
         }
-        private void QueueCastE(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[3] = true; }
-        private void QueueCastF(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[4] = true; }
-        private void QueueCastR(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[5] = true; }
-        private void QueueCast0(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[0] = true; }
-        private void QueueCast1(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[1] = true; }
-        private void QueueCast2(InputAction.CallbackContext _) { if (CanReadPress() && !TreeOpen) _castQueued[2] = true; }
+        private void QueueCast(int slot)
+        {
+            if (!CanReadPress() || TreeOpen) return;
+            _castQueued[slot] = true;
+            _castHeld[slot] = true;
+            CastPressed?.Invoke(slot);
+        }
+
+        private void ReleaseCast(int slot)
+        {
+            if (!CanReadPress() || TreeOpen || !_castHeld[slot]) return;
+            _castHeld[slot] = false;
+            _castReleased[slot] = true;
+            CastReleased?.Invoke(slot);
+        }
+
+        private void QueueCastE(InputAction.CallbackContext _) => QueueCast(3);
+        private void QueueCastF(InputAction.CallbackContext _) => QueueCast(4);
+        private void QueueCastR(InputAction.CallbackContext _) => QueueCast(5);
+        private void QueueCast0(InputAction.CallbackContext _) => QueueCast(0);
+        private void QueueCast1(InputAction.CallbackContext _) => QueueCast(1);
+        private void QueueCast2(InputAction.CallbackContext _) => QueueCast(2);
+        private void ReleaseCastE(InputAction.CallbackContext _) => ReleaseCast(3);
+        private void ReleaseCastF(InputAction.CallbackContext _) => ReleaseCast(4);
+        private void ReleaseCastR(InputAction.CallbackContext _) => ReleaseCast(5);
+        private void ReleaseCast0(InputAction.CallbackContext _) => ReleaseCast(0);
+        private void ReleaseCast1(InputAction.CallbackContext _) => ReleaseCast(1);
+        private void ReleaseCast2(InputAction.CallbackContext _) => ReleaseCast(2);
 
         private void QueueJump(InputAction.CallbackContext _) { if (CanReadPress()) _jumpQueued = true; }
 

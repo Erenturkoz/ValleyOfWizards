@@ -150,6 +150,73 @@ namespace BuyucuArena.Tests
                     .Invoke(_reader, new object[] { null });
         }
 
+        [TestCase("0", 0)]
+        [TestCase("1", 1)]
+        [TestCase("2", 2)]
+        [TestCase("E", 3)]
+        [TestCase("F", 4)]
+        [TestCase("R", 5)]
+        public void CastEdges_PreservePressQueue_ExposeHeldAndOneRelease(string suffix, int slot)
+        {
+            int presses = 0;
+            int releases = 0;
+            _reader.CastPressed += actual => { Assert.That(actual, Is.EqualTo(slot)); presses++; };
+            _reader.CastReleased += actual => { Assert.That(actual, Is.EqualTo(slot)); releases++; };
+            InvokeCast("QueueCast" + suffix);
+            Assert.That(_reader.IsCastHeld(slot), Is.True);
+            Assert.That(_reader.ConsumeCastReleased(slot), Is.False);
+            InvokeCast("ReleaseCast" + suffix);
+            Assert.That(_reader.IsCastHeld(slot), Is.False);
+            // A tap between ticks retains both edges independently.
+            Assert.That(_reader.ConsumeCastPressed(slot), Is.True);
+            Assert.That(_reader.ConsumeCastPressed(slot), Is.False);
+            Assert.That(_reader.ConsumeCastReleased(slot), Is.True);
+            Assert.That(_reader.ConsumeCastReleased(slot), Is.False);
+            InvokeCast("ReleaseCast" + suffix);
+            Assert.That(releases, Is.EqualTo(1));
+            Assert.That(presses, Is.EqualTo(1));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void UiOpenedAndClosedDuringHold_InvalidatesHoldAndSuppressesRelease(bool tree)
+        {
+            InvokeCast("QueueCast0");
+            uint version = _reader.CastVersion;
+            int releases = 0;
+            _reader.CastReleased += _ => releases++;
+            if (tree)
+            {
+                PlayerInputReader.TreeOpen = true;
+                PlayerInputReader.TreeOpen = false;
+            }
+            else
+            {
+                PlayerInputReader.SetBlocked(_menu, true);
+                PlayerInputReader.SetBlocked(_menu, false);
+            }
+            InvokeCast("ReleaseCast0");
+            Assert.That(_reader.CastVersion, Is.Not.EqualTo(version));
+            Assert.That(_reader.IsCastHeld(0), Is.False);
+            Assert.That(_reader.ConsumeCastPressed(0), Is.False);
+            Assert.That(_reader.ConsumeCastReleased(0), Is.False);
+            Assert.That(releases, Is.Zero);
+        }
+
+        [Test]
+        public void UiOpenedAfterRelease_DiscardsBufferedRelease()
+        {
+            InvokeCast("QueueCast0");
+            InvokeCast("ReleaseCast0");
+            PlayerInputReader.SetBlocked(_menu, true);
+            PlayerInputReader.SetBlocked(_menu, false);
+            Assert.That(_reader.ConsumeCastReleased(0), Is.False);
+        }
+
+        private void InvokeCast(string callback) =>
+            typeof(PlayerInputReader).GetMethod(callback, BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(_reader, new object[] { null });
+
         private void AssertNoPress()
         {
             Assert.That(_reader.ConsumeJumpPressed(), Is.False);

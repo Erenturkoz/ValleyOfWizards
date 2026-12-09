@@ -75,6 +75,7 @@ namespace BuyucuArena.Editor
             root.AddComponent<PlayerAim>();
             root.AddComponent<SpellLoadout>();
             var caster = root.AddComponent<PlayerCaster>();
+            root.AddComponent<GroundAimPreview>();
             var appearance = root.AddComponent<PlayerAppearance>();
             var animationDriver = root.AddComponent<PlayerAnimationDriver>();
             SetField(caster, "catalog", p => p.objectReferenceValue = AssetDatabase.LoadAssetAtPath<SpellCatalog>("Assets/_Project/Spells/SpellCatalog.asset"));
