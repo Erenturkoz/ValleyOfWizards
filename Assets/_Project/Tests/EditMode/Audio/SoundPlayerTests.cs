@@ -51,9 +51,40 @@ namespace BuyucuArena.Tests.Audio
         public void PoolFull_DropsWholeLayeredRequest()
         {
             _bank.entries[0].maxVoices = 100;
-            for (int i = 0; i < 12; i++) Assert.That(_player.TryPlay(SoundEvent.CastFire), Is.True);
+            for (int i = 0; i < 10; i++) Assert.That(_player.TryPlay(SoundEvent.CastFire), Is.True);
             Assert.That(_player.TryPlay(SoundEvent.CastFire), Is.False);
-            Assert.That(_player.ActiveVoices(SoundEvent.CastFire), Is.EqualTo(12));
+            Assert.That(_player.ActiveVoices(SoundEvent.CastFire), Is.EqualTo(10));
+        }
+
+        [TestCase(SoundEvent.Victory, false)]
+        [TestCase(SoundEvent.MatchStart, false)]
+        [TestCase(SoundEvent.CountdownBeep, false)]
+        [TestCase(SoundEvent.SkillTake, false)]
+        [TestCase(SoundEvent.SkillRelease, false)]
+        [TestCase(SoundEvent.SkillLocked, false)]
+        [TestCase(SoundEvent.UiClick, true)]
+        public void CombatSaturated_PriorityCueStillPlays(SoundEvent cue, bool ui)
+        {
+            _bank.entries[0].maxVoices = 100;
+            _bank.entries = new[] { _bank.entries[0], new SoundEntry
+            {
+                soundEvent = cue, ui = ui,
+                layers = new[]
+                {
+                    new SoundLayer { clips = new[] { _clip } },
+                    new SoundLayer { clips = new[] { _clip } },
+                    new SoundLayer { clips = new[] { _clip } },
+                    new SoundLayer { clips = new[] { _clip } }
+                }
+            } };
+            for (int i = 0; i < 10; i++) Assert.That(_player.TryPlay(SoundEvent.CastFire), Is.True);
+            Assert.That(_player.TryPlay(SoundEvent.CastFire), Is.False);
+            Assert.That(_player.TryPlay(cue), Is.True);
+            Assert.That(_player.ActiveVoices(cue), Is.EqualTo(1));
+            Assert.That(_player.ActiveVoices(SoundEvent.CastFire), Is.EqualTo(10));
+            Assert.That(_player.TryPlay(SoundEvent.CastFire), Is.False);
+            foreach (var source in _go.GetComponentsInChildren<AudioSource>())
+                Assert.That(source.dopplerLevel, Is.Zero);
         }
 
         [Test]

@@ -24,6 +24,7 @@ namespace BuyucuArena.Audio
         }
 
         private Slot[] _slots;
+        private const int ReservedSources = 4;
         private int _nextVoice;
         private readonly HashSet<SoundEvent> _warned = new();
 
@@ -70,6 +71,7 @@ namespace BuyucuArena.Audio
                 child.transform.SetParent(transform, false);
                 var source = child.AddComponent<AudioSource>();
                 source.playOnAwake = false;
+                source.dopplerLevel = 0f;
                 source.rolloffMode = AudioRolloffMode.Linear;
                 source.minDistance = 2f;
                 source.maxDistance = 45f;
@@ -101,9 +103,14 @@ namespace BuyucuArena.Audio
                 return Missing(e);
             EnsurePool();
             if (ActiveVoices(e) >= Mathf.Max(1, entry.maxVoices)) return false;
+            bool priority = entry.ui || e == SoundEvent.MatchStart || e == SoundEvent.Victory ||
+                e == SoundEvent.CountdownBeep || e == SoundEvent.SkillTake ||
+                e == SoundEvent.SkillRelease || e == SoundEvent.SkillLocked;
+            // The last four sources are never available to combat, including layered requests.
+            int capacity = priority ? _slots.Length : Mathf.Max(0, _slots.Length - ReservedSources);
             int free = 0;
             double now = AudioSettings.dspTime;
-            foreach (var slot in _slots) if (slot.Until <= now) free++;
+            for (int i = 0; i < capacity; i++) if (_slots[i].Until <= now) free++;
             if (free < entry.layers.Length) return false;
             // Validate the entire event before starting any layer.
             foreach (var layer in entry.layers)

@@ -12,25 +12,37 @@ namespace BuyucuArena.Audio
         private readonly Dictionary<Button, ButtonSoundBinding> _buttons = new();
         private readonly List<Button> _removed = new();
         private UIDocument[] _documents = Array.Empty<UIDocument>();
+        private Action<Button> _registerButton;
+        private float _nextPoll;
         private void OnEnable() => SkillTreeScreen.SoundFeedback += OnSkillFeedback;
-        private void Start() => _documents = FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        private void Start()
+        {
+            _registerButton = RegisterButton;
+            var documents = FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var supported = new List<UIDocument>(documents.Length);
+            foreach (var document in documents)
+                if (document.GetComponent<MainMenuScreen>() != null || document.GetComponent<LobbyScreen>() != null ||
+                    document.GetComponent<PauseMenu>() != null || document.GetComponent<ResultsScreen>() != null ||
+                    document.GetComponent<SkillTreeScreen>() != null) supported.Add(document);
+            _documents = supported.ToArray();
+        }
         private void LateUpdate()
         {
+            if (Time.unscaledTime < _nextPoll) return;
+            _nextPoll = Time.unscaledTime + 0.3f;
             foreach (var document in _documents)
             {
                 if (document == null || !document.isActiveAndEnabled) continue;
-                if (document.GetComponent<MainMenuScreen>() == null && document.GetComponent<LobbyScreen>() == null &&
-                    document.GetComponent<PauseMenu>() == null && document.GetComponent<ResultsScreen>() == null &&
-                    document.GetComponent<SkillTreeScreen>() == null) continue;
-                document.rootVisualElement?.Query<Button>().ForEach(button =>
-                {
-                    if (!_buttons.ContainsKey(button)) _buttons.Add(button, Register(button, IsBack(button.name)));
-                });
+                document.rootVisualElement?.Query<Button>().ForEach(_registerButton);
             }
             _removed.Clear();
             foreach (var pair in _buttons)
                 if (pair.Key.panel == null) { pair.Value.Dispose(); _removed.Add(pair.Key); }
             foreach (var button in _removed) _buttons.Remove(button);
+        }
+        private void RegisterButton(Button button)
+        {
+            if (!_buttons.ContainsKey(button)) _buttons.Add(button, Register(button, IsBack(button.name)));
         }
         private static bool IsBack(string name) => name == "settings-close" || name == "pause-resume" ||
             name == "pause-leave" || name == "lobby-leave" || name == "tree-close" || name == "menu-quit";

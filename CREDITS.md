@@ -23,4 +23,4 @@ Third-party software and assets used in this project, with their licenses.
 | Kenney Impact Sounds 1.0 (Kenney Vleugels, kenney.nl) | Impact, hurt, glass and bell sound effects (`Assets/ThirdParty/Audio/Kenney/ImpactSounds`) | CC0 |
 | Kenney Interface Sounds 1.0 (Kenney Vleugels, kenney.nl) | UI and skill-tree sound effects (`Assets/ThirdParty/Audio/Kenney/InterfaceSounds`) | CC0 |
 | Kenney Sci-fi Sounds 1.0 (Kenney Vleugels, kenney.nl) | Spell cast and explosion sound layers (`Assets/ThirdParty/Audio/Kenney/SciFiSounds`) | CC0 |
-| The Old Tower Inn (OpenGameArt) | Main menu music (`Assets/ThirdParty/Audio/Music`) | CC0 |
+| The Old Tower Inn — RandomMind ([OpenGameArt](https://opengameart.org)) | Main menu music (`Assets/ThirdParty/Audio/Music`) | CC0 |

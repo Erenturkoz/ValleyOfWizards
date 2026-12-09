@@ -30,6 +30,7 @@ namespace BuyucuArena.Audio
                 go.transform.SetParent(transform, false);
                 _sources[i] = go.AddComponent<AudioSource>();
                 _sources[i].playOnAwake = false;
+                _sources[i].dopplerLevel = 0f;
                 _sources[i].loop = true;
                 _sources[i].volume = 0f;
                 _sources[i].outputAudioMixerGroup = musicGroup;

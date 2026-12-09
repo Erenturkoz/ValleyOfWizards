@@ -19,7 +19,7 @@ namespace BuyucuArena.Tests.Audio
             AudioAssetBuilder.Build();
             Assert.That(AssetDatabase.AssetPathToGUID(AudioAssetBuilder.MixerPath), Is.EqualTo(mixerGuid));
             var bank = AssetDatabase.LoadAssetAtPath<SoundBank>(AudioAssetBuilder.BankPath);
-            Assert.That(bank.entries.Length, Is.EqualTo(30));
+            Assert.That(bank.entries.Length, Is.EqualTo(Enum.GetValues(typeof(SoundEvent)).Length));
             foreach (SoundEvent e in Enum.GetValues(typeof(SoundEvent)))
             {
                 Assert.That(bank.TryGet(e, out var entry), Is.True, e.ToString());
@@ -37,6 +37,16 @@ namespace BuyucuArena.Tests.Audio
             Assert.That(fire.layers[1].volumeDb, Is.EqualTo(-8f));
             bank.TryGet(SoundEvent.PlayerDeath, out var death);
             Assert.That(death.layers[2].delay, Is.EqualTo(0.15f));
+            bank.TryGet(SoundEvent.LevelUp, out var localLevel);
+            bank.TryGet(SoundEvent.LevelUpRemote, out var remoteLevel);
+            Assert.That(localLevel.ui, Is.True);
+            Assert.That(localLevel.spatialBlend, Is.Zero);
+            Assert.That(remoteLevel.ui, Is.False);
+            Assert.That(remoteLevel.spatialBlend, Is.EqualTo(1f));
+            Assert.That(remoteLevel.volumeDb, Is.LessThan(localLevel.volumeDb));
+            Assert.That(remoteLevel.layers.Length, Is.EqualTo(localLevel.layers.Length));
+            for (int i = 0; i < localLevel.layers.Length; i++)
+                CollectionAssert.AreEqual(localLevel.layers[i].clips, remoteLevel.layers[i].clips);
         }
 
         [TestCase("Assets/_Project/Audio/Generated/fire_cast.wav", AudioClipLoadType.DecompressOnLoad, true)]

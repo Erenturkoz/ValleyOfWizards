@@ -129,6 +129,12 @@ namespace BuyucuArena.Player
         public event System.Action LocalDodgeStarted;
         public event System.Action LocalLanded;
 
+        // Cosmetic live-tick history only; never used by movement or restored by reconcile.
+        private float _landingAirSeconds;
+        private bool _landingGroundSeen;
+        private bool _landingHasPosition;
+        private Vector3 _landingPosition;
+
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
@@ -140,6 +146,9 @@ namespace BuyucuArena.Player
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
+            _landingAirSeconds = 0f;
+            _landingGroundSeen = false;
+            _landingHasPosition = false;
             _knockbackVelocity = Vector3.zero;
             _pendingKnockback = Vector3.zero;
             _lockTicksRemaining = 0;
@@ -365,9 +374,10 @@ namespace BuyucuArena.Player
 
             Vector3 velocity = horizontal;
             velocity.y = _verticalVelocity;
+            Vector3 positionBeforeMove = transform.position;
             CollisionFlags collisions = _controller.Move(velocity * delta);
             _grounded = _controller.isGrounded;
-            if (liveOwnerTick && _grounded && !grounded) LocalLanded?.Invoke();
+            if (liveOwnerTick && ShouldPlayLanding(_grounded, delta, positionBeforeMove)) LocalLanded?.Invoke();
             if ((collisions & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
                 _verticalVelocity = 0f;
             if (_grounded)
@@ -391,6 +401,27 @@ namespace BuyucuArena.Player
                 _slowTicksRemaining--;
             if (_slowTicksRemaining == 0)
                 _slowMultiplier = 1f;
+        }
+
+        private bool ShouldPlayLanding(bool grounded, float delta, Vector3 positionBeforeMove)
+        {
+            // A discontinuity between live ticks is a teleport/large correction, not airtime.
+            if (_landingHasPosition && (positionBeforeMove - _landingPosition).sqrMagnitude > 25f)
+            {
+                _landingAirSeconds = 0f;
+                _landingGroundSeen = false;
+            }
+            _landingPosition = transform.position;
+            _landingHasPosition = true;
+            if (!grounded)
+            {
+                _landingAirSeconds += delta;
+                return false;
+            }
+            bool play = _landingGroundSeen && _landingAirSeconds >= 0.15f;
+            _landingGroundSeen = true;
+            _landingAirSeconds = 0f;
+            return play;
         }
 
         /// <summary>

@@ -35,6 +35,7 @@ namespace BuyucuArena.Tests.Audio
                     Assert.That(source.loop, Is.True);
                     Assert.That(source.pitch, Is.EqualTo(1f));
                     Assert.That(source.spatialBlend, Is.Zero);
+                    Assert.That(source.dopplerLevel, Is.Zero);
                 }
                 music.Stop(1f);
                 Tick(music, 0.5f);

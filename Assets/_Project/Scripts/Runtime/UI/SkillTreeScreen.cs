@@ -156,21 +156,33 @@ namespace BuyucuArena.UI
             _loadout = null;
             _model = null;
             _hovered = null;
+            _soundPreview = TreePreview.None;
         }
 
         private void MarkDirty()
         {
             _dirty = true;
             if (_progression == null) return;
-            var next = _progression.TreeState;
+            var director = MatchDirector.Instance;
+            UpdateSoundState(_progression.TreeState, director != null && director.Phase.Value == MatchPhase.Playing);
+        }
+
+        private void UpdateSoundState(SkillTreeState next, bool playing)
+        {
+            if (!playing) _soundPreview = TreePreview.None;
             if (next.Taken == _soundState.Taken && next.OptionBits == _soundState.OptionBits) return;
-            bool taken = (next.Taken & ~_soundState.Taken) != 0 ||
-                ((next.OptionBits ^ _soundState.OptionBits) & next.Taken & _soundState.Taken) != 0;
-            SoundFeedback?.Invoke(taken ? SoundEvent.SkillTake : SoundEvent.SkillRelease);
-            if (_soundPreview.Valid && _soundPreview.ChangedSlots != 0)
-                SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+            // Only an acknowledged local request can produce feedback. Resets and unrelated syncs are silent.
+            ulong nodeBit = 1UL << _soundPreview.Node;
+            bool matches = _soundPreview.Valid && (next.Taken == (_soundPreview.Release
+                ? _soundState.Taken & ~_soundPreview.Released
+                : (_soundState.Taken & ~_soundPreview.Released) | nodeBit)) &&
+                (_soundPreview.Release || ((next.OptionBits & nodeBit) != 0) == (_soundPreview.Option != 0));
+            var preview = _soundPreview;
             _soundState = next;
             _soundPreview = TreePreview.None;
+            if (!matches) return;
+            SoundFeedback?.Invoke(preview.Release ? SoundEvent.SkillRelease : SoundEvent.SkillTake);
+            if (preview.ChangedSlots != 0) SoundFeedback?.Invoke(SoundEvent.SkillLocked);
         }
 
         private void Refresh(bool dead)

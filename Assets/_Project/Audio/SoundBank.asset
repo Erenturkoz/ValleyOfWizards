@@ -321,6 +321,22 @@ MonoBehaviour:
     spatialBlend: 0
     maxVoices: 3
     ui: 1
+  - soundEvent: 30
+    layers:
+    - clips:
+      - {fileID: 8300000, guid: 1a9cf304e6d71a04cb0eb6a301df910f, type: 3}
+      - {fileID: 8300000, guid: 587011d4946dccc4aab62472af621fb1, type: 3}
+      volumeDb: 0
+      delay: 0
+    - clips:
+      - {fileID: 8300000, guid: 5562902348ac73f4f8a7006760833f6a, type: 3}
+      volumeDb: -6
+      delay: 0
+    volumeDb: -14
+    pitchRange: {x: 0.94, y: 1.06}
+    spatialBlend: 1
+    maxVoices: 3
+    ui: 0
   - soundEvent: 20
     layers:
     - clips:

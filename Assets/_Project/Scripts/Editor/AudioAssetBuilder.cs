@@ -48,6 +48,7 @@ namespace BuyucuArena.Editor
                 Entry(SoundEvent.Land, -14, false, Layer("P/footstep_concrete_001|P/footstep_concrete_002|R/footstep03")),
                 Entry(SoundEvent.Dodge, -10, false, Layer("R/cloth1|R/knifeSlice|R/clothBelt")),
                 Entry(SoundEvent.LevelUp, -8, true, Layer("I/confirmation_002|I/confirmation_004"), Layer("I/maximize_005", -6)),
+                Entry(SoundEvent.LevelUpRemote, -14, false, Layer("I/confirmation_002|I/confirmation_004"), Layer("I/maximize_005", -6)),
                 Entry(SoundEvent.SkillTake, -10, true, Layer("I/confirmation_001"), Layer("I/pluck_001", -6)),
                 Entry(SoundEvent.SkillRelease, -10, true, Layer("I/minimize_004"), Layer("I/drop_002", -6)),
                 Entry(SoundEvent.SkillLocked, -12, true, Layer("I/error_003|I/error_001|I/error_005")),

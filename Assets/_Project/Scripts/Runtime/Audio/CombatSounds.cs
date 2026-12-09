@@ -39,6 +39,7 @@ namespace BuyucuArena.Audio
         private void OnHit(HitInfo hit, DamageResult result)
         {
             if (result == DamageResult.Ignored) return;
+            if (hit.IsPeriodic && result != DamageResult.Killed) return;
             SoundPlayer.Play(result == DamageResult.Killed ? SoundEvent.PlayerDeath : SoundEvent.PlayerHurt,
                 transform.position, _combat.IsOwner);
         }
@@ -46,7 +47,9 @@ namespace BuyucuArena.Audio
         {
             // Client callback only: hosts also receive the server callback. Initial spawn is silent.
             if (next <= previous) return;
-            SoundPlayer.Play(SoundEvent.LevelUp, _progression.IsOwner ? (Vector3?)null : transform.position);
+            bool owner = _progression.IsOwner;
+            SoundPlayer.Play(owner ? SoundEvent.LevelUp : SoundEvent.LevelUpRemote,
+                owner ? (Vector3?)null : transform.position);
         }
         private void OnJump(JumpKind kind) => SoundPlayer.Play(SoundEvent.Jump, transform.position, true);
         private void OnDodge() => SoundPlayer.Play(SoundEvent.Dodge, transform.position, true);
