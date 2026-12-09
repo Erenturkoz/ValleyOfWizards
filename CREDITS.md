@@ -19,3 +19,8 @@ Third-party software and assets used in this project, with their licenses.
 | Cinzel Decorative (Natanael Gama) | Game title font (`Assets/ThirdParty/Fonts`) | SIL Open Font License 1.1 |
 | Alegreya Sans (Juan Pablo del Peral, Huerta Tipográfica) | UI text font (`Assets/ThirdParty/Fonts`) | SIL Open Font License 1.1 |
 | Inter SemiBold (The Inter Project Authors, rsms/inter; copied from the Unity 6 editor's bundled fonts) | Numeric readouts with lining digits (`Assets/ThirdParty/Fonts`) | SIL Open Font License 1.1 |
+| Kenney RPG Audio (Kenney Vleugels, kenney.nl) | Cloth, footstep, latch and coin sound effects (`Assets/ThirdParty/Audio/Kenney/RPGAudio`) | CC0 |
+| Kenney Impact Sounds 1.0 (Kenney Vleugels, kenney.nl) | Impact, hurt, glass and bell sound effects (`Assets/ThirdParty/Audio/Kenney/ImpactSounds`) | CC0 |
+| Kenney Interface Sounds 1.0 (Kenney Vleugels, kenney.nl) | UI and skill-tree sound effects (`Assets/ThirdParty/Audio/Kenney/InterfaceSounds`) | CC0 |
+| Kenney Sci-fi Sounds 1.0 (Kenney Vleugels, kenney.nl) | Spell cast and explosion sound layers (`Assets/ThirdParty/Audio/Kenney/SciFiSounds`) | CC0 |
+| The Old Tower Inn (OpenGameArt) | Main menu music (`Assets/ThirdParty/Audio/Music`) | CC0 |
