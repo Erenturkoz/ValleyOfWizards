@@ -26,7 +26,9 @@ namespace BuyucuArena.Editor
             }
             var clone = Object.Instantiate(source);
             clone.name = source.name;
-            clone.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            // Keep the authored root rotation: several pack effects (ground hits, explosions) emit
+            // along local +Z and only point up because of it.
+            clone.transform.SetPositionAndRotation(Vector3.zero, source.transform.rotation);
             clone.transform.localScale = Vector3.one;
             Sanitize(clone);
             return clone;
@@ -193,7 +195,8 @@ namespace BuyucuArena.Editor
                     for (int i = 0; i < count; i++)
                     {
                         Vector3 position = world ? buffer[i].position : system.transform.TransformPoint(buffer[i].position);
-                        Vector3 local = root.transform.InverseTransformPoint(position);
+                        // Measure in the upright world frame: a clone keeps its authored root rotation.
+                        Vector3 local = position - root.transform.position;
                         float half = buffer[i].GetCurrentSize(system) * 0.5f;
                         distances.Add(Mathf.Sqrt(local.x * local.x + local.z * local.z) + half);
                         height = Mathf.Max(height, local.y + half);
