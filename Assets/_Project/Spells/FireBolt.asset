@@ -30,6 +30,9 @@ MonoBehaviour:
   ProjectileVisual: {fileID: 4315913341380361733, guid: e22dd85d01ab705439641fcc45d79a60, type: 3}
   ImpactVisual: {fileID: 4450048827208838655, guid: f3ccb642c39e9e742b1714e9a12338a5, type: 3}
   TelegraphVisual: {fileID: 0}
-  CastVisual: {fileID: 3932609670875136497, guid: 9d0ba7f07ad9ba34ba323bab214efac9, type: 3}
+  CastVisual: {fileID: 5689747892703357371, guid: 115110d8269138e4ca88b3bc47bdf4b8, type: 3}
+  CastGroundVisual: {fileID: 0}
+  LinkVisual: {fileID: 0}
+  FallVisual: {fileID: 0}
   AreaDecorVisual: {fileID: 0}
   Icon: {fileID: 21300000, guid: a029e231ec03ffe49878334294869d1a, type: 3}

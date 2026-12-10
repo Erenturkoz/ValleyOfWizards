@@ -37,6 +37,9 @@ namespace BuyucuArena.Tests.Feedback
             {
                 string n = spell.name;
                 yield return ($"{n}.Cast", spell.CastVisual);
+                yield return ($"{n}.CastGround", spell.CastGroundVisual);
+                yield return ($"{n}.Link", spell.LinkVisual);
+                yield return ($"{n}.Fall", spell.FallVisual);
                 yield return ($"{n}.Projectile", spell.ProjectileVisual);
                 yield return ($"{n}.Impact", spell.ImpactVisual);
                 yield return ($"{n}.Telegraph", spell.TelegraphVisual);
@@ -54,20 +57,87 @@ namespace BuyucuArena.Tests.Feedback
         private static IEnumerable<(string label, GameObject prefab)> Present() =>
             AllVisuals().Where(v => v.prefab != null);
 
+        private static readonly string[] LightSpells = { "FireBolt", "Spark", "IceLance", "IceShards", "Lightning" };
+
         [Test]
         public void EverySpellHasItsVisuals()
         {
             foreach (var spell in LoadSpells().Spells)
             {
                 Assert.IsNotNull(spell.ImpactVisual, $"{spell.name} has no impact visual");
+                Assert.IsNotNull(spell.CastVisual, $"{spell.name} has no caster cast visual");
                 if (spell.Kind == SpellKind.Projectile)
                 {
-                    Assert.IsNotNull(spell.CastVisual, $"{spell.name} has no cast visual");
                     Assert.IsNotNull(spell.ProjectileVisual, $"{spell.name} has no projectile visual");
                 }
                 else
                 {
                     Assert.IsNotNull(spell.TelegraphVisual, $"{spell.name} has no area telegraph");
+                    Assert.IsNotNull(spell.LinkVisual, $"{spell.name} has no caster-to-target link");
+                    Assert.IsNotNull(spell.LinkVisual.GetComponent<CastLink>(), $"{spell.name} link has no CastLink");
+                }
+                if (!LightSpells.Contains(spell.name))
+                    Assert.IsNotNull(spell.CastGroundVisual, $"{spell.name} has no feet glow (medium and ultimate spells)");
+            }
+            foreach (var name in new[] { "Meteor", "GlacialAge" })
+            {
+                var spell = LoadSpells().Spells.First(x => x.name == name);
+                Assert.IsNotNull(spell.FallVisual, $"{name} has no falling body");
+                Assert.IsNotNull(spell.FallVisual.GetComponent<FallingBody>(), $"{name} fall has no FallingBody");
+            }
+        }
+
+        [Test]
+        public void CastVisualsAreShortEnoughToStayReadable()
+        {
+            foreach (var spell in LoadSpells().Spells)
+            {
+                var pooled = spell.CastVisual.GetComponent<PooledEffect>();
+                Assert.IsNotNull(pooled, $"{spell.name} cast visual is not pooled");
+                Assert.LessOrEqual(pooled.Lifetime, 1.0f, $"{spell.name} cast visual lingers too long");
+            }
+        }
+
+        [Test]
+        public void ProjectilesHaveACoreAndATrail()
+        {
+            foreach (var spell in LoadSpells().Spells.Where(x => x.Kind == SpellKind.Projectile))
+            {
+                Assert.IsNotNull(spell.ProjectileVisual.GetComponentInChildren<TrailRenderer>(true), $"{spell.name} has no trail");
+                Assert.GreaterOrEqual(spell.ProjectileVisual.GetComponentsInChildren<ParticleSystem>(true).Length, 2,
+                    $"{spell.name} needs a core and a glow");
+            }
+        }
+
+        [Test]
+        public void NoLayerFellBackToTheFallbackMaterial()
+        {
+            var fallback = AssetDatabase.LoadAssetAtPath<Material>(VfxPrefabTools.FallbackMaterialPath);
+            foreach (var (label, prefab) in Present())
+                foreach (var renderer in prefab.GetComponentsInChildren<Renderer>(true))
+                    foreach (var material in renderer.sharedMaterials)
+                        Assert.AreNotSame(fallback, material, $"{label}: {renderer.name} lost its pack material and uses the fallback");
+        }
+
+        [Test]
+        public void EveryRendererHasATextureUnlessItsShaderIsProcedural()
+        {
+            foreach (var (label, prefab) in Present())
+            {
+                foreach (var renderer in prefab.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (renderer is TrailRenderer || renderer is LineRenderer) continue; // vertex-coloured ribbons
+                    foreach (var material in renderer.sharedMaterials)
+                    {
+                        if (material == null) continue;
+                        if (material.shader.name.Contains("Procedural")) continue;
+                        // Cartoon FX ships a deliberately invisible material for systems that only draw trails.
+                        if (material.name.EndsWith("hidden") && renderer.GetComponent<ParticleSystem>().trails.enabled) continue;
+                        Texture main = null;
+                        if (material.HasProperty("_BaseMap")) main = material.GetTexture("_BaseMap");
+                        if (main == null && material.HasProperty("_MainTex")) main = material.GetTexture("_MainTex");
+                        Assert.IsNotNull(main, $"{label}: {renderer.name} ({material.name}, {material.shader.name}) draws without a texture");
+                    }
                 }
             }
         }

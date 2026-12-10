@@ -38,8 +38,14 @@ namespace BuyucuArena.Spells
         public GameObject ProjectileVisual;
         public GameObject ImpactVisual;
         public GameObject TelegraphVisual;
-        /// <summary>Played at the caster when the cast starts (projectile spells only); omnidirectional.</summary>
+        /// <summary>Short element-coloured burst at the caster's staff when any cast starts (every spell).</summary>
         public GameObject CastVisual;
+        /// <summary>Glow or rune at the caster's feet for medium and ultimate spells.</summary>
+        public GameObject CastGroundVisual;
+        /// <summary>Ground spells: streak that flies from the caster's hand to the target at cast time.</summary>
+        public GameObject LinkVisual;
+        /// <summary>Ground spells: body that falls onto the target and lands exactly at detonation (meteor, comet).</summary>
+        public GameObject FallVisual;
         /// <summary>
         /// Optional decoration shown with the delayed-area warning, authored at radius 1 m and
         /// scaled uniformly by the spell radius. Removed when the area detonates.

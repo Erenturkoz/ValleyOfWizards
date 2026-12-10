@@ -94,8 +94,16 @@ namespace BuyucuArena.Editor
                     continue;
                 }
                 bool bad = false;
-                foreach (var material in renderer.sharedMaterials)
-                    if (!VfxPackImporter.IsUrpCompatible(material)) bad = true;
+                var used = renderer.sharedMaterials;
+                var particle = renderer as ParticleSystemRenderer;
+                // A particle renderer has a second slot for trails; pack prefabs leave it null when
+                // trails are off. That empty slot is not a broken material.
+                bool trails = particle != null && particle.GetComponent<ParticleSystem>().trails.enabled;
+                for (int slot = 0; slot < used.Length; slot++)
+                {
+                    if (used[slot] == null && particle != null && slot >= 1 && !trails) continue;
+                    if (!VfxPackImporter.IsUrpCompatible(used[slot])) bad = true;
+                }
                 if (!bad) continue;
                 if (renderer.gameObject == root)
                 {
@@ -233,13 +241,15 @@ namespace BuyucuArena.Editor
         public static void ShiftHue(GameObject root, float targetHue)
         {
             float current = DominantHue(root);
-            if (current < 0f) return;
+            if (current < 0f) current = targetHue; // all white/grey: only the tint pass below applies
             float delta = targetHue - current;
             MapColors(root, c =>
             {
                 Color.RGBToHSV(c, out float h, out float s, out float v);
-                if (s < 0.12f) return c;
-                var shifted = Color.HSVToRGB(Mathf.Repeat(h + delta, 1f), s, v, true);
+                if (v < 0.05f) return c;
+                // Saturated colours rotate with the effect; whites and greys take the element colour.
+                float newHue = s < 0.3f ? targetHue : Mathf.Repeat(h + delta, 1f);
+                var shifted = Color.HSVToRGB(newHue, Mathf.Max(s, 0.7f), v, true);
                 shifted.a = c.a;
                 return shifted;
             });

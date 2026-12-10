@@ -4,14 +4,17 @@ using System.Text;
 using BuyucuArena.Spells;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace BuyucuArena.Editor
 {
     /// <summary>
     /// Conductor tool: renders every spell/status/zone/reaction/level effect at a few simulated times
     /// to Logs/vfx-snapshots (single shots + contact sheets + sheets.txt) so effects can be judged
-    /// without opening the editor. Run in batch mode WITHOUT -nographics. Plain camera: no post-processing
-    /// (the Editor assembly does not reference URP), so bloom is not shown.
+    /// without opening the editor. Run in batch mode WITHOUT -nographics. The arena has no bloom volume
+    /// (the default profile has bloom intensity 0), so sheets are plain by default; create the file
+    /// Logs/vfx-bloom.txt to render them with a bloom volume as a "what if" preview.
     /// </summary>
     public static class VfxSnapshot
     {
@@ -19,7 +22,7 @@ namespace BuyucuArena.Editor
         const int Width = 960, Height = 540, CellW = 480, CellH = 270;
         static readonly float[] Times = { 0.1f, 0.35f, 0.8f };
 
-        enum Place { Cast, Projectile, Impact, Decor, Telegraph, Origin, Zone }
+        enum Place { Cast, CastGround, Projectile, Link, Fall, Impact, Decor, Telegraph, Origin, Zone }
 
         struct Item
         {
@@ -27,6 +30,7 @@ namespace BuyucuArena.Editor
             public GameObject Prefab;
             public Place Where;
             public float Radius;
+            public float Speed;
         }
 
         static readonly StringBuilder Order = new();
@@ -47,8 +51,11 @@ namespace BuyucuArena.Editor
                 float r = spell.Radius > 0f ? spell.Radius : 1f;
                 var items = new List<Item>();
                 Add(items, n, "Cast", spell.CastVisual, Place.Cast, r);
-                Add(items, n, "Projectile", spell.ProjectileVisual, Place.Projectile, r);
-                Add(items, n, "Impact", spell.ImpactVisual, Place.Impact, r);
+                Add(items, n, "CastGround", spell.CastGroundVisual, Place.CastGround, 1f);
+                Add(items, n, "Link", spell.LinkVisual, Place.Link, r);
+                Add(items, n, "Fall", spell.FallVisual, Place.Fall, 1f);
+                Add(items, n, "Projectile", spell.ProjectileVisual, Place.Projectile, r, spell.Speed);
+                Add(items, n, "Impact", spell.ImpactVisual, Place.Impact, r, spell.Speed);
                 Add(items, n, "Decor", spell.AreaDecorVisual, Place.Decor, r);
                 Add(items, n, "Telegraph", spell.TelegraphVisual, Place.Telegraph, r);
                 Sheet("sheet_" + n, items);
@@ -65,9 +72,56 @@ namespace BuyucuArena.Editor
             Debug.Log("[VfxSnapshot] done -> " + Path.GetFullPath(OutFolder));
         }
 
-        static void Add(List<Item> list, string spell, string kind, GameObject prefab, Place where, float radius)
+
+        /// <summary>
+        /// Diagnostic: reads prefab names (under Assets/_Project/VFX/Prefabs) from Logs/vfx-layers.txt and
+        /// renders every particle renderer alone at 0.35 s, logging its material, texture and keywords.
+        /// </summary>
+        public static void CaptureLayers()
         {
-            if (prefab != null) list.Add(new Item { Label = spell + "_" + kind, Prefab = prefab, Where = where, Radius = radius });
+            string listPath = "Logs/vfx-layers.txt";
+            if (!File.Exists(listPath)) { Debug.LogError("[VfxSnapshot] Missing " + listPath); return; }
+            string folder = OutFolder + "/layers";
+            Directory.CreateDirectory(folder);
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+                UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
+            var stage = BuildStage();
+            foreach (var line in File.ReadAllLines(listPath))
+            {
+                string name = line.Trim();
+                if (name.Length == 0) continue;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FeedbackAssetBuilder.VfxPrefabsFolder + "/" + name + ".prefab");
+                if (prefab == null) { Debug.LogWarning("[VfxSnapshot] no prefab " + name); continue; }
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                var item = new Item { Label = name, Prefab = prefab, Where = Place.Impact, Radius = 1f };
+                var renderers = go.GetComponentsInChildren<ParticleSystemRenderer>(true);
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    foreach (var other in renderers) other.enabled = other == renderers[i];
+                    Simulate(go, 0.35f);
+                    var ps = renderers[i].GetComponent<ParticleSystem>();
+                    var m = renderers[i].sharedMaterial;
+                    string tex = "-";
+                    if (m != null && m.HasProperty("_MainTex") && m.GetTexture("_MainTex") != null) tex = m.GetTexture("_MainTex").name;
+                    else if (m != null && m.HasProperty("_BaseMap") && m.GetTexture("_BaseMap") != null) tex = m.GetTexture("_BaseMap").name;
+                    Debug.Log($"[VfxLayer] {name} #{i} '{renderers[i].name}' mat={(m != null ? m.name : "null")} shader={(m != null ? m.shader.name : "-")} tex={tex} " +
+                        $"mode={renderers[i].renderMode} count={ps.particleCount} tsa={ps.textureSheetAnimation.enabled} " +
+                        $"delay={ps.main.startDelay.constantMax} dur={ps.main.duration} loop={ps.main.loop} rate={ps.emission.rateOverTime.constantMax} dist={ps.emission.rateOverDistance.constantMax} bursts={ps.emission.burstCount} life={ps.main.startLifetime.constantMax} max={ps.main.maxParticles} speed={ps.main.simulationSpeed} sub={ps.subEmitters.enabled} " +
+                        $"src={(m != null && m.HasProperty("_SrcBlend") ? m.GetFloat("_SrcBlend") : -1)} dst={(m != null && m.HasProperty("_DstBlend") ? m.GetFloat("_DstBlend") : -1)} " +
+                        $"kw={(m != null ? string.Join(",", m.shaderKeywords) : "-")}");
+                    var img = Render(item);
+                    File.WriteAllBytes(Path.Combine(folder, $"{name}_{i}_{renderers[i].name}.png"), img.EncodeToPNG());
+                    Object.DestroyImmediate(img);
+                }
+                Object.DestroyImmediate(go);
+            }
+            Object.DestroyImmediate(stage);
+        }
+
+
+        static void Add(List<Item> list, string spell, string kind, GameObject prefab, Place where, float radius, float Speed = 0f)
+        {
+            if (prefab != null) list.Add(new Item { Label = spell + "_" + kind, Prefab = prefab, Where = where, Radius = radius, Speed = Speed });
         }
 
         static void Group(string sheetName, string prefix, Place where)
@@ -132,7 +186,7 @@ namespace BuyucuArena.Editor
                     Object.DestroyImmediate(tex);
                     Object.DestroyImmediate(cell);
                 }
-                if (!anyAlive && !warned) Debug.LogWarning($"[VfxSnapshot] WARN {item.Label}: no live particles at any sampled time");
+                if (!anyAlive && !warned && item.Where != Place.Telegraph) Debug.LogWarning($"[VfxSnapshot] WARN {item.Label}: no live particles at any sampled time");
                 Object.DestroyImmediate(go);
             }
             sheet.Apply();
@@ -148,7 +202,15 @@ namespace BuyucuArena.Editor
             {
                 case Place.Cast:
                 case Place.Projectile:
+                case Place.Link:
                     pos.y = 1.3f; break;
+                case Place.CastGround:
+                    pos.y = 0.03f; break;
+                case Place.Impact:
+                    if (item.Speed > 0f) pos.y = 1.1f;
+                    break;
+                case Place.Fall:
+                    pos.y = 2.4f; break;
                 case Place.Decor:
                     scale = Vector3.one * item.Radius; break;
                 case Place.Telegraph:
@@ -156,8 +218,27 @@ namespace BuyucuArena.Editor
                 case Place.Zone:
                     scale = new Vector3(item.Radius, scale.y, item.Radius); break;
             }
-            go.transform.SetPositionAndRotation(pos, Quaternion.identity);
+            var rotation = Quaternion.identity;
+            if (item.Where == Place.Fall) rotation = Quaternion.LookRotation(new Vector3(0.45f, -1f, 0.6f));
+            else if (item.Where == Place.Projectile || item.Where == Place.Link) rotation = Quaternion.LookRotation(new Vector3(0.7f, 0f, 0.7f));
+            go.transform.SetPositionAndRotation(pos, rotation);
             go.transform.localScale = scale;
+            FeedTrails(go, item);
+        }
+
+        /// <summary>Edit mode never moves anything, so lay each trail out behind its head as if it had been flying.</summary>
+        static void FeedTrails(GameObject go, Item item)
+        {
+            float speed = item.Where == Place.Fall ? 14f : item.Where == Place.Link ? 20f : Mathf.Max(item.Speed, 12f);
+            foreach (var trail in go.GetComponentsInChildren<TrailRenderer>(true))
+            {
+                trail.Clear();
+                float length = Mathf.Min(speed * trail.time, 9f);
+                var points = new Vector3[16];
+                for (int i = 0; i < points.Length; i++)
+                    points[i] = trail.transform.position - trail.transform.forward * length * (1f - i / (points.Length - 1f));
+                trail.AddPositions(points);
+            }
         }
 
         static void Simulate(GameObject go, float time)
@@ -206,13 +287,31 @@ namespace BuyucuArena.Editor
             var camGo = new GameObject("VfxCam");
             var cam = camGo.AddComponent<Camera>();
             Vector3 target = new Vector3(0f, item.Where == Place.Cast || item.Where == Place.Projectile ? 1.2f : 0.9f, 0f);
-            cam.transform.position = target + new Vector3(2.6f, 2.4f, -2.9f);
+            // Big area effects need a wider view; a 7 m radius at 4 m would fill the frame.
+            bool area = item.Where == Place.Impact || item.Where == Place.Decor || item.Where == Place.Telegraph || item.Where == Place.Zone;
+            float zoom = area ? Mathf.Clamp(item.Radius / 2.2f, 1f, 3.2f) : 1f;
+            cam.transform.position = target + new Vector3(2.6f, 2.4f, -2.9f) * zoom;
             cam.transform.LookAt(target);
             cam.fieldOfView = 40f;
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 200f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.05f, 0.06f, 0.09f);
+            GameObject bloomVolume = null;
+            if (File.Exists("Logs/vfx-bloom.txt"))
+            {
+                cam.allowHDR = true;
+                cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+                bloomVolume = new GameObject("BloomVolume");
+                var volume = bloomVolume.AddComponent<Volume>();
+                volume.isGlobal = true;
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                var bloom = profile.Add<Bloom>();
+                bloom.threshold.Override(0.9f);
+                bloom.intensity.Override(0.8f);
+                bloom.scatter.Override(0.6f);
+                volume.sharedProfile = profile;
+            }
             var rt = new RenderTexture(Width, Height, 24);
             cam.targetTexture = rt;
             cam.Render();
@@ -223,6 +322,7 @@ namespace BuyucuArena.Editor
             RenderTexture.active = null;
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
+            if (bloomVolume != null) Object.DestroyImmediate(bloomVolume);
             Object.DestroyImmediate(camGo);
             return tex;
         }

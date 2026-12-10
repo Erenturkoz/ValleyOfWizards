@@ -75,18 +75,12 @@ namespace BuyucuArena.Editor
             EnsureFolder(VfxFolder, "Materials");
             int converted = VfxPackImporter.ConvertAll();
             EnsureVfxFallbackMaterial();
+            _rGlow = null;
+            PrepareReadabilityMaterials();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
             var catalog = AssetDatabase.LoadAssetAtPath<ElementCatalog>(SpellAssetBuilder.ElementCatalogPath);
-
-            // ---- shared cast effects
-            var castFire = SaveVfx(Fx("Cast_Fire", Playback.OneShot, 0f, H("Sparks/Sparks explode red").Fit(0.5f),
-                C("Fire/CFXR3 Hit Fire B (Air)").Fit(0.45f)), pooled: true);
-            var castFrost = SaveVfx(Fx("Cast_Frost", Playback.OneShot, 0f, H("Sparks/Sparks explode blue").Fit(0.5f),
-                C("Ice/CFXR3 Hit Ice B (Air)").Fit(0.45f)), pooled: true);
-            var castStorm = SaveVfx(Fx("Cast_Storm", Playback.OneShot, 0f, H("Sparks/Sparks explode yellow").Fit(0.5f),
-                C("Electric/CFXR3 Hit Electric C (Air)").Fit(0.4f)), pooled: true);
 
             // ---- shared ground decorations (radius 1 m, scaled by the spell radius)
             var runeFire = SaveVfx(Fx("Decor_RuneFire", Playback.Loop, 0f,
@@ -98,107 +92,98 @@ namespace BuyucuArena.Editor
 
             // ---- fire
             var fireBolt = LoadSpell(SpellAssetBuilder.FireBoltPath);
-            SetSpell(fireBolt, castFire,
-                SaveVfx(Fx("FireBolt_Projectile", Playback.Loop, 0f,
-                    C("Fire/CFXR4 Sun").Fit(0.45f).Cap(120), H("Sparks/Sparks red").Fit(0.6f).Cap(60))),
-                SaveVfx(Fx("FireBolt_Impact", Playback.OneShot, 0f,
-                    C("Fire/CFXR3 Hit Fire B (Air)").Fit(1.1f), H("Sparks/Sparks explode red").Fit(1f))), null);
+            SetSpell(fireBolt, null,
+                null,
+                SaveVfx(WithBurst(Fx("FireBolt_Impact", Playback.OneShot, 0f,
+                    C("Fire/CFXR3 Hit Fire B (Air)").Fit(1.1f), H("Sparks/Sparks explode red").Fit(1f)), PaletteFire, 1.7f, 26, 0f)), null);
 
             var spark = LoadSpell(SpellsFolder + "/Spark.asset");
-            SetSpell(spark, castFire,
-                SaveVfx(Fx("Spark_Projectile", Playback.Loop, 0f,
-                    C("Fire/CFXR4 Sun").Fit(0.28f).Cap(80), H("Sparks/Sparks red").Fit(0.4f).Cap(40))),
-                SaveVfx(Fx("Spark_Impact", Playback.OneShot, 0f,
-                    C("Fire/CFXR3 Hit Fire B (Air)").Fit(0.6f), H("Sparks/Sparks explode red").Fit(0.6f))), null);
+            SetSpell(spark, null,
+                null,
+                SaveVfx(WithBurst(Fx("Spark_Impact", Playback.OneShot, 0f,
+                    C("Fire/CFXR3 Hit Fire B (Air)").Fit(0.6f), H("Sparks/Sparks explode red").Fit(0.6f)), PaletteFire, 1.0f, 14, 0f)), null);
 
             var blast = LoadSpell(SpellAssetBuilder.BlastPath);
             float blastR = Radius(blast, 3f);
             SetSpell(blast, null, null,
-                SaveVfx(Fx("Blast_Impact", Playback.OneShot, 0f,
+                SaveVfx(WithBurst(Fx("Blast_Impact", Playback.OneShot, 0f,
                     C("Explosions/CFXR3 Fire Explosion B").Fit(blastR), C("Impacts/CFXR2 Ground Hit").Fit(blastR).Tint(HueFire),
-                    H("Sparks/Sparks explode red").Fit(blastR * 0.6f))), null);
+                    H("Sparks/Sparks explode red").Fit(blastR * 0.6f)), PaletteFire, blastR * 0.55f, 30, 0.4f)), null);
 
             var lava = LoadSpell(SpellsFolder + "/LavaPool.asset");
             float lavaR = Radius(lava, 4f);
             SetSpell(lava, null, null,
-                SaveVfx(Fx("LavaPool_Impact", Playback.OneShot, 0f,
-                    C("Explosions/CFXR3 Fire Explosion B").Fit(lavaR * 0.9f), C("Impacts/CFXR2 Ground Hit").Fit(lavaR).Tint(HueFire))),
+                SaveVfx(WithBurst(Fx("LavaPool_Impact", Playback.OneShot, 0f,
+                    C("Explosions/CFXR3 Fire Explosion B").Fit(lavaR * 0.9f), C("Impacts/CFXR2 Ground Hit").Fit(lavaR).Tint(HueFire)), PaletteFire, lavaR * 0.5f, 30, 0.4f)),
                 null);
 
             var meteor = LoadSpell(SpellsFolder + "/Meteor.asset");
             float meteorR = Radius(meteor, 6f);
             SetSpell(meteor, null, null,
-                SaveVfx(Fx("Meteor_Impact", Playback.OneShot, 0f,
+                SaveVfx(WithBurst(Fx("Meteor_Impact", Playback.OneShot, 0f,
                     C("Explosions/CFXR2 WW Explosion").Fit(meteorR), C("Explosions/CFXR Explosion 1").Fit(meteorR * 0.6f),
-                    H("Hits and explosions/Stones hit").Fit(meteorR * 0.5f), C("Impacts/CFXR2 Ground Hit").Fit(meteorR).Tint(HueFire))),
+                    H("Hits and explosions/Stones hit").Fit(meteorR * 0.5f), C("Impacts/CFXR2 Ground Hit").Fit(meteorR).Tint(HueFire)), PaletteFire, meteorR * 0.6f, 40, 0.6f)),
                 runeFire);
 
             // ---- frost
             var iceLance = LoadSpell(IceLancePath);
-            SetSpell(iceLance, castFrost,
-                SaveVfx(Fx("IceLance_Projectile", Playback.Loop, 0f,
-                    C("Magic Misc/CFXR4 Bouncing Glows Bubble (Blue Purple)").Fit(0.35f).Tint(HueFrost).Cap(60),
-                    H("Sparks/Sparks blue").Fit(0.5f).Cap(60))),
-                SaveVfx(Fx("IceLance_Impact", Playback.OneShot, 0f,
-                    C("Ice/CFXR3 Hit Ice B (Air)").Fit(1f), H("Hits and explosions/Snow hit").Fit(1f))), null);
+            SetSpell(iceLance, null,
+                null,
+                SaveVfx(WithBurst(Fx("IceLance_Impact", Playback.OneShot, 0f,
+                    C("Ice/CFXR3 Hit Ice B (Air)").Fit(1f), H("Hits and explosions/Snow hit").Fit(1f)), PaletteFrost, 1.5f, 24, 0f)), null);
 
             var shatter = LoadSpell(ShatterPath);
-            SetSpell(shatter, castFrost,
-                SaveVfx(Fx("Shatter_Projectile", Playback.Loop, 0f,
-                    C("Magic Misc/CFXR4 Bouncing Glows Bubble (Blue Purple)").Fit(0.55f).Tint(HueFrost).Cap(60),
-                    H("Sparks/Sparks blue").Fit(0.7f).Cap(60), H("Hits and explosions/Snow hit").Fit(0.5f).Cap(60))),
-                SaveVfx(Fx("Shatter_Impact", Playback.OneShot, 0f,
+            SetSpell(shatter, null,
+                null,
+                SaveVfx(WithBurst(Fx("Shatter_Impact", Playback.OneShot, 0f,
                     C("Ice/CFXR3 Hit Ice B (Air)").Fit(1.6f), H("Hits and explosions/Snow hit").Fit(1.6f),
-                    C("Impacts/CFXR2 Ground Hit").Fit(1.8f).Tint(HueFrost))), null);
+                    C("Impacts/CFXR2 Ground Hit").Fit(1.8f).Tint(HueFrost)), PaletteFrost, 2.3f, 34, 0f)), null);
 
             var iceShards = LoadSpell(SpellsFolder + "/IceShards.asset");
-            SetSpell(iceShards, castFrost,
-                SaveVfx(Fx("IceShards_Projectile", Playback.Loop, 0f,
-                    C("Magic Misc/CFXR4 Bouncing Glows Bubble (Blue Purple)").Fit(0.4f).Tint(HueFrost).Cap(60),
-                    H("Sparks/Sparks blue").Fit(0.5f).Cap(60))),
-                SaveVfx(Fx("IceShards_Impact", Playback.OneShot, 0f,
-                    C("Ice/CFXR3 Hit Ice B (Air)").Fit(0.9f), H("Hits and explosions/Snow hit").Fit(0.9f))), null);
+            SetSpell(iceShards, null,
+                null,
+                SaveVfx(WithBurst(Fx("IceShards_Impact", Playback.OneShot, 0f,
+                    C("Ice/CFXR3 Hit Ice B (Air)").Fit(0.9f), H("Hits and explosions/Snow hit").Fit(0.9f)), PaletteFrost, 1.2f, 18, 0f)), null);
 
             var blizzard = LoadSpell(SpellsFolder + "/Blizzard.asset");
             float blizzardR = Radius(blizzard, 5f);
             SetSpell(blizzard, null, null,
-                SaveVfx(Fx("Blizzard_Impact", Playback.Loop, 3.2f,
+                SaveVfx(WithStorm(Fx("Blizzard_Impact", Playback.Loop, 3.2f,
                     H("AoE effects/Snow AOE").Fit(blizzardR * 0.9f).Cap(120),
-                    C("Ice/CFXR3 Hit Ice B (Air)").Fit(blizzardR * 0.5f).Once()), timed: true), null);
+                    C("Ice/CFXR3 Hit Ice B (Air)").Fit(blizzardR * 0.5f).Once()), StormKind.Snow, PaletteFrost, blizzardR), timed: true), null);
 
             var glacial = LoadSpell(SpellsFolder + "/GlacialAge.asset");
             float glacialR = Radius(glacial, 7f);
             SetSpell(glacial, null, null,
-                SaveVfx(Fx("GlacialAge_Impact", Playback.OneShot, 0f,
+                SaveVfx(WithBurst(Fx("GlacialAge_Impact", Playback.OneShot, 0f,
                     C("Ice/CFXR3 Hit Ice B (Air)").Fit(glacialR * 0.8f), H("Hits and explosions/Snow hit").Fit(glacialR * 0.7f),
                     C("Impacts/CFXR2 Ground Hit").Fit(glacialR).Tint(HueFrost),
-                    H("Environment/Crystal effect blue").Fit(glacialR * 0.3f).Once())),
+                    H("Environment/Crystal effect blue").Fit(glacialR * 0.3f).Once()), PaletteFrost, glacialR * 0.5f, 40, 0.6f)),
                 runeFrost);
 
             // ---- storm
             var lightning = LoadSpell(LightningPath);
-            SetSpell(lightning, castStorm,
-                SaveVfx(Fx("Lightning_Projectile", Playback.Loop, 0f,
-                    C("Electric/CFXR Electrified 3").Fit(0.4f).Cap(60), H("Sparks/Sparks yellow").Fit(0.5f).Cap(60))),
-                SaveVfx(Fx("Lightning_Impact", Playback.OneShot, 0f,
-                    C("Electric/CFXR3 Hit Electric C (Air)").Fit(1.2f), H("Hits and explosions/Electro hit").Fit(1f))), null);
+            SetSpell(lightning, null,
+                null,
+                SaveVfx(WithBurst(Fx("Lightning_Impact", Playback.OneShot, 0f,
+                    C("Electric/CFXR3 Hit Electric C (Air)").Fit(1.2f), H("Hits and explosions/Electro hit").Fit(1f)), PaletteStorm, 1.7f, 26, 0f)), null);
 
             var staticRain = LoadSpell(SpellsFolder + "/StaticRain.asset");
             float staticR = Radius(staticRain, 4f);
             SetSpell(staticRain, null, null,
-                SaveVfx(Fx("StaticRain_Impact", Playback.Loop, 3.2f,
+                SaveVfx(WithStorm(Fx("StaticRain_Impact", Playback.Loop, 3.2f,
                     C("Electric/CFXR2 Sparks Rain").Discs(staticR, down: true).At(3.5f).Cap(120),
-                    C("Electric/CFXR3 Hit Electric C (Air)").Fit(staticR * 0.6f).Once()), timed: true), null);
+                    C("Electric/CFXR3 Hit Electric C (Air)").Fit(staticR * 0.6f).Once()), StormKind.Lightning, PaletteStorm, staticR), timed: true), null);
 
             // ---- water
             var rain = LoadSpell(RainCloudPath);
             float rainR = Radius(rain, 4f);
             SetSpell(rain, null, null,
-                SaveVfx(Fx("RainCloud_Impact", Playback.Loop, 3.4f,
+                SaveVfx(WithStorm(Fx("RainCloud_Impact", Playback.Loop, 3.4f,
                     H("Smoke effects/Smoke hemisphere loop").Fit(rainR * 0.8f).At(4.2f).Dark(new Color(0.45f, 0.5f, 0.62f, 1f)).Cap(60),
                     C("Nature/CFXR4 Rain Falling").Discs(rainR, down: true).At(4f).Cap(150),
                     C("Nature/CFXR4 Rain Splashes").Discs(rainR, down: false).At(0.05f).Cap(150),
-                    C("Liquids/CFXR Water Splash (Smaller)").Fit(rainR * 0.5f).Once()), timed: true), null);
+                    C("Liquids/CFXR Water Splash (Smaller)").Fit(rainR * 0.5f).Once()), StormKind.Rain, PaletteWater, rainR), timed: true), null);
 
             // ---- wind
             var wind = LoadSpell(WindBlastPath);
@@ -211,36 +196,30 @@ namespace BuyucuArena.Editor
             var tornado = LoadSpell(SpellsFolder + "/Tornado.asset");
             float tornadoR = Radius(tornado, 4f);
             SetSpell(tornado, null, null,
-                SaveVfx(Fx("Tornado_Impact", Playback.Loop, 3.4f,
+                SaveVfx(WithStorm(Fx("Tornado_Impact", Playback.Loop, 3.4f,
                     H("Smoke effects/Smoke vortex").Fit(tornadoR * 0.8f).Dark(new Color(0.8f, 1f, 0.9f, 1f)).Cap(80),
                     C("Nature/CFXR4 Wind Trails").Fit(tornadoR).Cap(40),
-                    C("Impacts/CFXR2 Ground Hit").Fit(tornadoR).Tint(HueWind).Once()), timed: true), runeWind);
+                    C("Impacts/CFXR2 Ground Hit").Fit(tornadoR).Tint(HueWind).Once()), StormKind.Funnel, PaletteWind, tornadoR), timed: true), runeWind);
 
             var cyclone = LoadSpell(SpellsFolder + "/Cyclone.asset");
             float cycloneR = Radius(cyclone, 6f);
             SetSpell(cyclone, null, null,
-                SaveVfx(Fx("Cyclone_Impact", Playback.Loop, 2.4f,
+                SaveVfx(WithStorm(Fx("Cyclone_Impact", Playback.Loop, 2.4f,
                     H("Smoke effects/Smoke vortex").Fit(cycloneR * 0.9f).Dark(new Color(0.8f, 1f, 0.9f, 1f)).Cap(80),
                     C("Nature/CFXR4 Wind Trails").Fit(cycloneR).Cap(40),
                     H("Smoke effects/Dust ground").Fit(cycloneR * 0.8f).Cap(60),
-                    C("Impacts/CFXR2 Ground Hit").Fit(cycloneR).Tint(HueWind).Once()), timed: true), runeWind);
+                    C("Impacts/CFXR2 Ground Hit").Fit(cycloneR).Tint(HueWind).Once()), StormKind.Funnel, PaletteWind, cycloneR), timed: true), runeWind);
 
             // ---- statuses (player space, feet at 0)
             if (catalog != null)
             {
-                PackStatus(catalog, StatusKind.Burning, SaveVfx(Fx("Status_Burning", Playback.Loop, 0f,
-                    C("Fire/CFXR Fire").Fit(0.5f).Cap(40), H("Sparks/Sparks red").Fit(0.6f).At(1f).Cap(30)), pooled: true));
-                PackStatus(catalog, StatusKind.Wet, SaveVfx(Fx("Status_Wet", Playback.Loop, 0f,
-                    C("Nature/CFXR4 Rain Falling").Discs(0.45f, down: true).At(2.4f).Tint(HueWater).Cap(40)), pooled: true));
-                PackStatus(catalog, StatusKind.Chilled, SaveVfx(Fx("Status_Chilled", Playback.Loop, 0f,
-                    H("Smoke effects/Smoke ground").Fit(0.7f).Dark(new Color(0.7f, 0.9f, 1f, 1f)).Cap(30),
-                    H("Sparks/Sparks blue").Fit(0.5f).At(1f).Cap(24)), pooled: true));
-                PackStatus(catalog, StatusKind.Frozen, SaveVfx(Fx("Status_Frozen", Playback.Loop, 0f,
-                    H("Magic shields/Magic shield blue").Fit(0.85f).At(1f).Tint(HueFrost).Cap(40),
+                PackStatus(catalog, StatusKind.Burning, SaveVfx(BuildBurningAura(), pooled: true));
+                PackStatus(catalog, StatusKind.Wet, SaveVfx(BuildWetAura(), pooled: true));
+                PackStatus(catalog, StatusKind.Chilled, SaveVfx(BuildChilledAura(), pooled: true));
+                PackStatus(catalog, StatusKind.Frozen, SaveVfx(WithFrostShell(Fx("Status_Frozen", Playback.Loop, 0f,
                     H("Environment/Crystal effect blue").Fit(0.6f).Cap(40),
-                    C("Ice/CFXR3 Hit Ice B (Air)").Fit(0.8f).At(1f).Once()), pooled: true));
-                PackStatus(catalog, StatusKind.Stunned, SaveVfx(Fx("Status_Stunned", Playback.Loop, 0f,
-                    H("Character auras/Star aura").Fit(0.45f).At(2.3f).Tint(HueStorm).Cap(30)), pooled: true));
+                    C("Ice/CFXR3 Hit Ice B (Air)").Fit(0.8f).At(1f).Once())), pooled: true));
+                PackStatus(catalog, StatusKind.Stunned, SaveVfx(BuildStunnedAura(), pooled: true));
 
                 // ---- zones (radius 1 m, resized by the zone radius)
                 PackZone(catalog, 1, SaveVfx(BuildPackZone("Zone_BurningGround", EmberDiscMaterialPath,
@@ -263,7 +242,7 @@ namespace BuyucuArena.Editor
                     C("Electric/CFXR3 Hit Electric C (Air)").Fit(1.6f).At(1f), H("Hits and explosions/Electro hit").Fit(1.4f).At(1f),
                     H("Sparks/Sparks explode yellow").Fit(1.2f).At(1f)), pooled: true));
                 PackReaction(catalog, 5, SaveVfx(Fx("Reaction_Steam", Playback.OneShot, 0f,
-                    C("Explosions/CFXR Explosion Smoke 2 Solo (HDR)").Fit(3f).At(0.6f), H("Smoke effects/Smoke puff").Fit(2.5f).At(0.8f),
+                    H("Smoke effects/Smoke puff").Fit(3f).At(0.6f).Dark(new Color(2.2f, 2.4f, 2.6f, 1f)), H("Smoke effects/Smoke puff").Fit(2.5f).At(0.8f),
                     C("Liquids/CFXR Water Splash (Smaller)").Fit(2f), C("Impacts/CFXR2 Ground Hit").Fit(3f).Tint(HueWater)), pooled: true));
                 PackReaction(catalog, 6, SaveVfx(Fx("Reaction_Firestorm", Playback.OneShot, 0f,
                     C("Explosions/CFXR3 Fire Explosion B").Fit(3f), C("Explosions/CFXR Explosion 1").Fit(2.5f),
@@ -282,6 +261,8 @@ namespace BuyucuArena.Editor
             SaveVfx(Fx("LevelAuraMax", Playback.Loop, 0f,
                 C("Magic Misc/CFXR3 Magic Aura A (Runic)").Fit(1f).Tint(HueGold).Cap(60),
                 C("Misc/CFXR2 Shiny Item (Loop)").Fit(1f).At(1f).Tint(HueGold).Cap(40)), pooled: true);
+
+            ApplyReadability();
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[FeedbackAssetBuilder] Pack VFX built under {VfxPrefabsFolder} ({converted} material(s) converted).");
@@ -352,32 +333,37 @@ namespace BuyucuArena.Editor
             var built = new BuiltFx { Root = root, Mode = mode, PlayOverride = playSeconds };
             int index = 0;
             foreach (var layer in layers)
-            {
-                var clone = VfxPrefabTools.Clone(layer.Source);
-                if (clone == null) continue;
-                clone.name = $"L{index++}_{clone.name}";
-                bool loop = mode == Playback.Loop && !layer.OnceOnly;
-                VfxPrefabTools.SetLoop(clone, loop);
-                VfxPrefabTools.UseHierarchyScaling(clone);
-                if (layer.Hue >= 0f) VfxPrefabTools.ShiftHue(clone, layer.Hue);
-                if (layer.Multiply.HasValue) VfxPrefabTools.Multiply(clone, layer.Multiply.Value);
-                float measured = VfxPrefabTools.MeasureRadius(clone, out _);
-                float scale = 1f;
-                if (layer.Disc > 0f)
-                    VfxPrefabTools.ToDiscEmitters(clone, layer.Disc, layer.Down, measured);
-                else if (layer.FitRadius > 0f && measured > 0.01f)
-                    scale = Mathf.Clamp(layer.FitRadius / measured, 0.1f, 8f);
-                else
-                    scale = layer.Scale;
-                if (!Mathf.Approximately(layer.Density, 1f)) VfxPrefabTools.ScaleEmission(clone, layer.Density);
-                VfxPrefabTools.CapParticles(clone, layer.MaxParticles, layer.MaxParticles * 3);
-                clone.transform.SetParent(root.transform, false);
-                clone.transform.localPosition = new Vector3(0f, layer.Y, 0f);
-                clone.transform.localScale = Vector3.one * scale;
-                if (layer.Radial)
-                    built.Radial.AddRange(clone.GetComponentsInChildren<ParticleSystem>(true));
-            }
+                if (AddLayer(built, layer, index)) index++;
             return built;
+        }
+
+        /// <summary>Clones one pack prefab into <paramref name="built"/>, fitted and recoloured as the layer says.</summary>
+        private static bool AddLayer(BuiltFx built, Layer layer, int index)
+        {
+            var clone = VfxPrefabTools.Clone(layer.Source);
+            if (clone == null) return false;
+            clone.name = $"L{index}_{clone.name}";
+            bool loop = built.Mode == Playback.Loop && !layer.OnceOnly;
+            VfxPrefabTools.SetLoop(clone, loop);
+            VfxPrefabTools.UseHierarchyScaling(clone);
+            if (layer.Hue >= 0f) VfxPrefabTools.ShiftHue(clone, layer.Hue);
+            if (layer.Multiply.HasValue) VfxPrefabTools.Multiply(clone, layer.Multiply.Value);
+            float measured = VfxPrefabTools.MeasureRadius(clone, out _);
+            float scale = 1f;
+            if (layer.Disc > 0f)
+                VfxPrefabTools.ToDiscEmitters(clone, layer.Disc, layer.Down, measured);
+            else if (layer.FitRadius > 0f && measured > 0.01f)
+                scale = Mathf.Clamp(layer.FitRadius / measured, 0.1f, 8f);
+            else
+                scale = layer.Scale;
+            if (!Mathf.Approximately(layer.Density, 1f)) VfxPrefabTools.ScaleEmission(clone, layer.Density);
+            VfxPrefabTools.CapParticles(clone, layer.MaxParticles, layer.MaxParticles * 3);
+            clone.transform.SetParent(built.Root.transform, false);
+            clone.transform.localPosition = new Vector3(0f, layer.Y, 0f);
+            clone.transform.localScale = Vector3.one * scale;
+            if (layer.Radial)
+                built.Radial.AddRange(clone.GetComponentsInChildren<ParticleSystem>(true));
+            return true;
         }
 
         private static BuiltFx BuildPackZone(string name, string discMaterialPath, params Layer[] layers)

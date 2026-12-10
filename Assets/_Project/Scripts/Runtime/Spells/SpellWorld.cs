@@ -74,6 +74,7 @@ namespace BuyucuArena.Spells
             public Vector3 Point;
             public GameObject Visual;
             public GameObject Decor;
+            public GameObject Fall;
             public bool Predicted;
             public float Expires;
         }
@@ -161,7 +162,8 @@ namespace BuyucuArena.Spells
                 spell.Kind == SpellKind.GroundArea ? GroundPoint(aimPoint) : aimPoint);
             if (spell.Kind == SpellKind.GroundArea)
             {
-                AddAreaVisual(definition, GroundPoint(aimPoint), spell.Radius, true, spell.DelaySeconds + 2f);
+                AddAreaVisual(definition, GroundPoint(aimPoint), spell.Radius, true, spell.DelaySeconds + 2f,
+                    spell.DelaySeconds, spell.DelaySeconds);
                 return;
             }
             if (!AimMath.TryGetDirection(origin, aimPoint, out var forward)) return;
@@ -385,7 +387,8 @@ namespace BuyucuArena.Spells
                 break;
             }
             float remaining = Mathf.Max(0, unchecked((int)(detonateTick - TimeManager.Tick))) * (float)TimeManager.TickDelta;
-            AddAreaVisual(spell, point, radius, false, Mathf.Min(remaining, delaySeconds) + 2f);
+            AddAreaVisual(spell, point, radius, false, Mathf.Min(remaining, delaySeconds) + 2f,
+                Mathf.Min(remaining, delaySeconds), delaySeconds);
         }
 
         [ObserversRpc]
@@ -425,24 +428,36 @@ namespace BuyucuArena.Spells
             return visual;
         }
 
-        private void AddAreaVisual(SpellDefinition spell, Vector3 point, float radius, bool predicted, float lifetime)
+        private void AddAreaVisual(SpellDefinition spell, Vector3 point, float radius, bool predicted, float lifetime,
+            float remainingSeconds, float delaySeconds)
         {
             var go = spell.TelegraphVisual != null ? Instantiate(spell.TelegraphVisual) : Placeholder(true);
             go.transform.position = point + Vector3.up * 0.015f;
             go.transform.localScale = new Vector3(radius, go.transform.localScale.y, radius);
+            if (delaySeconds > 0f) go.AddComponent<TelegraphPulse>().Begin(remainingSeconds, delaySeconds);
             GameObject decor = null;
             if (spell.AreaDecorVisual != null)
             {
                 decor = Instantiate(spell.AreaDecorVisual, point + Vector3.up * 0.02f, Quaternion.identity);
                 decor.transform.localScale = Vector3.one * radius;
             }
-            _areaVisuals.Add(new AreaVisual { SpellId = spell.Id, Point = point, Visual = go, Decor = decor, Predicted = predicted, Expires = Time.time + lifetime });
+            // The owner's predicted warning is replaced by the server's a moment later; only the
+            // authoritative one drops the body, joined at the right height by the remaining time.
+            GameObject fall = null;
+            if (spell.FallVisual != null && !predicted && delaySeconds > 0.1f)
+            {
+                fall = Instantiate(spell.FallVisual, point, Quaternion.identity);
+                var body = fall.GetComponent<FallingBody>();
+                if (body != null) body.Begin(point, remainingSeconds, delaySeconds);
+            }
+            _areaVisuals.Add(new AreaVisual { SpellId = spell.Id, Point = point, Visual = go, Decor = decor, Fall = fall, Predicted = predicted, Expires = Time.time + lifetime });
         }
 
         private static void DestroyAreaVisual(AreaVisual area)
         {
             if (area.Visual != null) Destroy(area.Visual);
             if (area.Decor != null) Destroy(area.Decor);
+            if (area.Fall != null) Destroy(area.Fall);
         }
 
         private void PlayImpact(SpellDefinition spell, Vector3 point, float radius)
