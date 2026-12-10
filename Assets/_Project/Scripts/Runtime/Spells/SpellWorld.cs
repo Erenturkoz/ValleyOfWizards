@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BuyucuArena.Combat;
 using BuyucuArena.Common;
 using BuyucuArena.Elements;
+using BuyucuArena.Feedback;
 using BuyucuArena.Match;
 using BuyucuArena.Player;
 using FishNet.Object;
@@ -72,6 +73,7 @@ namespace BuyucuArena.Spells
             public byte SpellId;
             public Vector3 Point;
             public GameObject Visual;
+            public GameObject Decor;
             public bool Predicted;
             public float Expires;
         }
@@ -130,7 +132,7 @@ namespace BuyucuArena.Spells
             foreach (var entry in _predicted.Values)
                 if (entry.Visual != null) Destroy(entry.Visual.gameObject);
             foreach (var area in _areaVisuals)
-                if (area.Visual != null) Destroy(area.Visual);
+                DestroyAreaVisual(area);
             foreach (var impact in _impacts)
                 if (impact != null) Destroy(impact);
             _visuals.Clear();
@@ -378,7 +380,7 @@ namespace BuyucuArena.Spells
             {
                 var area = _areaVisuals[i];
                 if (!area.Predicted || area.SpellId != spellId || (area.Point - point).sqrMagnitude > 1f) continue;
-                if (area.Visual != null) Destroy(area.Visual);
+                DestroyAreaVisual(area);
                 _areaVisuals.RemoveAt(i);
                 break;
             }
@@ -393,7 +395,7 @@ namespace BuyucuArena.Spells
             {
                 var area = _areaVisuals[i];
                 if (area.SpellId != spellId || (area.Point - point).sqrMagnitude > 0.01f) continue;
-                if (area.Visual != null) Destroy(area.Visual);
+                DestroyAreaVisual(area);
                 _areaVisuals.RemoveAt(i);
                 break;
             }
@@ -428,7 +430,19 @@ namespace BuyucuArena.Spells
             var go = spell.TelegraphVisual != null ? Instantiate(spell.TelegraphVisual) : Placeholder(true);
             go.transform.position = point + Vector3.up * 0.015f;
             go.transform.localScale = new Vector3(radius, go.transform.localScale.y, radius);
-            _areaVisuals.Add(new AreaVisual { SpellId = spell.Id, Point = point, Visual = go, Predicted = predicted, Expires = Time.time + lifetime });
+            GameObject decor = null;
+            if (spell.AreaDecorVisual != null)
+            {
+                decor = Instantiate(spell.AreaDecorVisual, point + Vector3.up * 0.02f, Quaternion.identity);
+                decor.transform.localScale = Vector3.one * radius;
+            }
+            _areaVisuals.Add(new AreaVisual { SpellId = spell.Id, Point = point, Visual = go, Decor = decor, Predicted = predicted, Expires = Time.time + lifetime });
+        }
+
+        private static void DestroyAreaVisual(AreaVisual area)
+        {
+            if (area.Visual != null) Destroy(area.Visual);
+            if (area.Decor != null) Destroy(area.Decor);
         }
 
         private void PlayImpact(SpellDefinition spell, Vector3 point, float radius)
@@ -442,7 +456,12 @@ namespace BuyucuArena.Spells
             // These spells currently have no persistent server zone. Their cosmetic bed follows
             // the area visual, without introducing damage ticks or new network messages.
             if (lingering) LingeringVisualStarted?.Invoke(spell, point, go);
-            Destroy(go, lingering ? 4f : 2f);
+            // Pack effects carry their own length (TimedEffect stops and removes them); the
+            // placeholder rules apply to everything else.
+            var timed = go.GetComponent<TimedEffect>();
+            float seconds = lingering ? 4f : 2f;
+            if (timed != null) seconds = timed.TotalSeconds + 0.5f;
+            Destroy(go, seconds);
         }
 
         private GameObject Placeholder(bool disc)
@@ -499,7 +518,7 @@ namespace BuyucuArena.Spells
             for (int i = _areaVisuals.Count - 1; i >= 0; i--)
             {
                 if (Time.time < _areaVisuals[i].Expires) continue;
-                if (_areaVisuals[i].Visual != null) Destroy(_areaVisuals[i].Visual);
+                DestroyAreaVisual(_areaVisuals[i]);
                 _areaVisuals.RemoveAt(i);
             }
             _impacts.RemoveAll(impact => impact == null);

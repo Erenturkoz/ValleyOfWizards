@@ -83,6 +83,7 @@ namespace BuyucuArena.Editor
             SetField(zones, "catalog", p => p.objectReferenceValue = catalog);
             var reactions = GetOrAdd<ReactionVisuals>(go);
             SetField(reactions, "catalog", p => p.objectReferenceValue = catalog);
+            GetOrAdd<CastVisuals>(go);
             EditorSceneManager.MarkSceneDirty(go.scene);
         }
 

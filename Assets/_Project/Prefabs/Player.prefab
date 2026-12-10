@@ -1135,10 +1135,10 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   progression: {fileID: 5893604781891152371}
   anchor: {fileID: 1520914646475791660}
-  levelUpEffect: {fileID: 8557150501315279269, guid: a562e3385eac0cb4b9e3a5a3a2bd7ce4, type: 3}
-  milestoneEffect: {fileID: 2231485697412263881, guid: 6b22eeb456216c44b88307476bd81b21, type: 3}
-  auraEffect: {fileID: 4254310802669244863, guid: d56eaffe2a6b87941a4422ae20b8bc26, type: 3}
-  auraMaxEffect: {fileID: 4135063946652118265, guid: ee693d22844f129419ed66477bbcb27b, type: 3}
+  levelUpEffect: {fileID: 4997356651779196500, guid: c276ac45547657143a7ee576aea9e3e4, type: 3}
+  milestoneEffect: {fileID: 6693579438280816913, guid: a3f811210ccd8e7458f232547cfd886d, type: 3}
+  auraEffect: {fileID: 7983090468007810244, guid: 13e46da2d8bad814fb2c79fc63efdbf4, type: 3}
+  auraMaxEffect: {fileID: 3318575669960981673, guid: b701e17439b4987489609b422e2a4425, type: 3}
   milestoneLevels: 03070c0f
   auraLevel: 10
   auraMaxLevel: 15

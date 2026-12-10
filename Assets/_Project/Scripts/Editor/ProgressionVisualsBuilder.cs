@@ -88,7 +88,11 @@ namespace BuyucuArena.Editor
 
         private static GameObject LoadEffect(string path)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            // The pack-based variant (same file name under Assets/_Project/VFX/Prefabs) wins when it exists.
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                VfxPrefabsFolder + "/" + System.IO.Path.GetFileName(path));
+            if (prefab == null)
+                prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab == null)
                 Debug.LogWarning($"[FeedbackAssetBuilder] Missing {path}; run Build Feedback Assets first.");
             return prefab;

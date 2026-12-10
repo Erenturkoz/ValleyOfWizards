@@ -38,6 +38,13 @@ namespace BuyucuArena.Spells
         public GameObject ProjectileVisual;
         public GameObject ImpactVisual;
         public GameObject TelegraphVisual;
+        /// <summary>Played at the caster when the cast starts (projectile spells only); omnidirectional.</summary>
+        public GameObject CastVisual;
+        /// <summary>
+        /// Optional decoration shown with the delayed-area warning, authored at radius 1 m and
+        /// scaled uniformly by the spell radius. Removed when the area detonates.
+        /// </summary>
+        public GameObject AreaDecorVisual;
 
         /// <summary>HUD / skill tree icon (UI/Icons/Spells/&lt;asset name&gt;.png), assigned by SpellAssetBuilder.</summary>
         public Sprite Icon;

@@ -28,6 +28,8 @@ MonoBehaviour:
   DelaySeconds: 0.6
   KnockbackStrength: 9
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 654802644065497497, guid: cbfa06371e80b254aa05d1e4b639859b, type: 3}
+  ImpactVisual: {fileID: 3891120146941244871, guid: a9bbef6bb51afc14b828a7d58fc703f7, type: 3}
   TelegraphVisual: {fileID: 4449570640384555539, guid: 1403d30592efe34469001f2c546e2240, type: 3}
+  CastVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
   Icon: {fileID: 21300000, guid: ca622ab57b884da4ab51c19be7e10bbc, type: 3}
