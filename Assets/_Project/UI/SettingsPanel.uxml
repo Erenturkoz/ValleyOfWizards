@@ -18,6 +18,7 @@
             <ui:Slider name="settings-volume-master" label="Ana ses" low-value="0" high-value="1" value="0.8" class="settings__field" />
             <ui:Slider name="settings-volume-music" label="Müzik" low-value="0" high-value="1" value="0.6" class="settings__field" />
             <ui:Slider name="settings-volume-sfx" label="Efekt" low-value="0" high-value="1" value="0.8" class="settings__field" />
+            <ui:Label text="Büyü sesleri: Magic Spell SFX — Leonardo Calvo (The Sound Rack), CC BY 4.0" style="font-size: 10px; white-space: normal; margin-top: 8px;" />
             <ui:Button name="settings-close" text="Kapat" class="button button--primary settings__close" />
         </ui:VisualElement>
     </ui:VisualElement>

@@ -163,16 +163,66 @@ namespace BuyucuArena.Tests.Audio
             Assert.That(beeps.TryBeep(5d), Is.True);
         }
 
-        [TestCase(ElementKind.Fire, SoundEvent.CastFire, SoundEvent.ExplosionBig)]
-        [TestCase(ElementKind.Frost, SoundEvent.CastFrost, SoundEvent.IceShatter)]
-        [TestCase(ElementKind.Lightning, SoundEvent.CastLightning, SoundEvent.ElectricZap)]
-        [TestCase(ElementKind.Wind, SoundEvent.CastWind, SoundEvent.ImpactSmall)]
-        [TestCase(ElementKind.Water, SoundEvent.CastWater, SoundEvent.ImpactSmall)]
-        [TestCase(ElementKind.None, SoundEvent.CastGeneric, SoundEvent.ImpactSmall)]
-        public void Elements_SelectCastAndImpact(ElementKind element, SoundEvent cast, SoundEvent impact)
+        [TestCase(11, true)]
+        [TestCase(14, true)]
+        [TestCase(11, false)]
+        [TestCase(14, false)]
+        public void MultiProjectileCast_PredictionPelletsAndConfirmationPlayOnce(int spellId, bool predictedLocal)
         {
-            Assert.That(SpellSounds.CastFor(element), Is.EqualTo(cast));
-            Assert.That(SpellSounds.ImpactFor(element), Is.EqualTo(impact));
+            var go = new GameObject("Spell audio test");
+            var spell = ScriptableObject.CreateInstance<BuyucuArena.Spells.SpellDefinition>();
+            var bank = ScriptableObject.CreateInstance<SoundBank>();
+            var clip = AudioClip.Create("Cast", 44100, 1, 44100, false);
+            try
+            {
+                spell.Id = (byte)spellId;
+                var cast = new SoundEntry { layers = new[] { new SoundLayer { clips = new[] { clip } } } };
+                bank.spells = new[] { new SpellSoundEntry { spellId = spell.Id, cast = cast } };
+                var player = go.AddComponent<SoundPlayer>();
+                player.bank = bank;
+                // EditMode does not automatically run Awake on this MonoBehaviour.
+                typeof(SoundPlayer).GetMethod("Awake", PrivateInstance).Invoke(player, null);
+                Assert.That(SoundPlayer.Instance, Is.SameAs(player));
+                var sounds = go.AddComponent<SpellSounds>();
+                var onCast = typeof(SpellSounds).GetMethod("OnCast", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                for (int notification = 0; notification < 5; notification++)
+                    onCast.Invoke(sounds, new object[] { spell, Vector3.zero, 7, (byte?)42, predictedLocal && notification == 0, Vector3.one });
+                Assert.That(player.ActiveVoices(cast), Is.EqualTo(1), $"Spell {spellId}: predicted volley, pellets, confirmation");
+                Assert.That(go.GetComponentsInChildren<AudioSource>()[0].spatialBlend,
+                    Is.EqualTo(predictedLocal ? 0.3f : 1f));
+                onCast.Invoke(sounds, new object[] { spell, Vector3.zero, 7, (byte?)43, predictedLocal, Vector3.one });
+                Assert.That(player.ActiveVoices(cast), Is.EqualTo(2));
+            }
+            finally
+            {
+                // Pair explicit initialization with explicit teardown in EditMode.
+                var player = go.GetComponent<SoundPlayer>();
+                if (player != null) typeof(SoundPlayer).GetMethod("OnDestroy", PrivateInstance).Invoke(player, null);
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(spell);
+                Object.DestroyImmediate(bank);
+                Object.DestroyImmediate(clip);
+            }
         }
+        [Test]
+        public void MultiProjectileImpacts_ThrottlePerSpellAtEightyMilliseconds()
+        {
+            var history = new ImpactSoundHistory();
+            Assert.That(history.TryAccept(11, 0d), Is.True);
+            Assert.That(history.TryAccept(11, 0.079d), Is.False);
+            Assert.That(history.TryAccept(14, 0.079d), Is.True);
+            Assert.That(history.TryAccept(11, 0.081d), Is.True);
+            history.Clear();
+            Assert.That(history.TryAccept(11, 0.081d), Is.True);
+        }
+
+        [TestCase(1, SoundEvent.IceShatter)]
+        [TestCase(2, SoundEvent.Melt)]
+        [TestCase(3, SoundEvent.Freeze)]
+        [TestCase(4, SoundEvent.Shock)]
+        [TestCase(5, SoundEvent.Steam)]
+        [TestCase(6, SoundEvent.FlameStorm)]
+        public void Reactions_SelectDedicatedSounds(int id, SoundEvent sound) =>
+            Assert.That(SpellSounds.ReactionFor((byte)id), Is.EqualTo(sound));
     }
 }

@@ -24,8 +24,10 @@ namespace BuyucuArena.Spells
         /// </summary>
         public static event Action<int> CastVisualStarted;
         // Same client-only dispatch and owner suppression as CastVisualStarted, with audio metadata.
-        public static event Action<SpellDefinition, Vector3, int, byte?, bool> CastVisualDetailed;
+        public static event Action<SpellDefinition, Vector3, int, byte?, bool, Vector3> CastVisualDetailed;
         public static event Action<SpellDefinition, Vector3> ImpactVisualStarted;
+        public static event Action<SpellDefinition, Vector3, GameObject> LingeringVisualStarted;
+        public static event Action VisualsCleared;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -33,6 +35,8 @@ namespace BuyucuArena.Spells
             CastVisualStarted = null;
             CastVisualDetailed = null;
             ImpactVisualStarted = null;
+            LingeringVisualStarted = null;
+            VisualsCleared = null;
         }
 
         private sealed class Projectile
@@ -120,6 +124,7 @@ namespace BuyucuArena.Spells
 
         private void ClearVisuals()
         {
+            VisualsCleared?.Invoke();
             foreach (var entry in _visuals.Values)
                 if (entry.Visual != null) Destroy(entry.Visual.gameObject);
             foreach (var entry in _predicted.Values)
@@ -150,7 +155,8 @@ namespace BuyucuArena.Spells
         {
             if (!IsClientStarted || catalog == null || !catalog.TryGet(spell.SpellId, out var definition)) return;
             CastVisualStarted?.Invoke(caster.Owner.ClientId);
-            CastVisualDetailed?.Invoke(definition, origin, caster.Owner.ClientId, castSequence, true);
+            CastVisualDetailed?.Invoke(definition, origin, caster.Owner.ClientId, castSequence, true,
+                spell.Kind == SpellKind.GroundArea ? GroundPoint(aimPoint) : aimPoint);
             if (spell.Kind == SpellKind.GroundArea)
             {
                 AddAreaVisual(definition, GroundPoint(aimPoint), spell.Radius, true, spell.DelaySeconds + 2f);
@@ -400,7 +406,7 @@ namespace BuyucuArena.Spells
             var local = ClientManager != null ? ClientManager.Connection : null;
             if (local != null && local.IsValid && local.ClientId == casterClientId) return;
             CastVisualStarted?.Invoke(casterClientId);
-            CastVisualDetailed?.Invoke(spell, point, casterClientId, sequence, false);
+            CastVisualDetailed?.Invoke(spell, point, casterClientId, sequence, false, point);
         }
 
         private ProjectileVisual CreateProjectile(SpellDefinition spell, Vector3 origin, Vector3 direction, float speed, float range, float radius, float ahead)
@@ -432,7 +438,11 @@ namespace BuyucuArena.Spells
             go.transform.position = point;
             if (spell.Radius > 0f) go.transform.localScale *= radius / spell.Radius;
             _impacts.Add(go);
-            Destroy(go, 2f);
+            bool lingering = spell.Id == 5 || spell.Id == 13 || spell.Id == 15 || spell.Id == 16;
+            // These spells currently have no persistent server zone. Their cosmetic bed follows
+            // the area visual, without introducing damage ticks or new network messages.
+            if (lingering) LingeringVisualStarted?.Invoke(spell, point, go);
+            Destroy(go, lingering ? 4f : 2f);
         }
 
         private GameObject Placeholder(bool disc)

@@ -37,13 +37,14 @@ The main session runs **Opus 5.5 as conductor**: it brainstorms with the develop
 | Mid-level Unity work: HUD, menus, editor builders, pure-C# rules + tests following existing patterns | `unity-implementer` agent (Sonnet) | `Agent` with `subagent_type: "unity-implementer"` |
 | Mid-level gameplay systems that follow existing patterns (spell data, damage, stocks, XP) | GPT Sol 6.1 | Codex `-m gpt-6.1-sol --sandbox workspace-write` (see `codex-cli` skill) |
 | Senior systems: netcode, prediction/reconcile, lag compensation, anti-cheat, dedicated server, matchmaking | GPT Astra | Codex `-m gpt-6-astra --sandbox workspace-write` |
-| Senior frontend: VFX/shaders, hit-feel (hit-stop, shake), animation state machines | Opus 5.5 | `Agent` with `model: "opus"` |
-| Visual design: UI layout, HUD look, art direction | Opus 5.5 + `ui-ux-pro-max` skill | `Agent` with `model: "opus"` |
+| Frontend feel: VFX/shaders, hit-feel (hit-stop, shake), animation state machines | Sonnet 5.5 | `Agent` with `subagent_type: "unity-implementer"` (Sonnet) |
+| Visual design: UI layout, HUD look, art direction | Sonnet 5.5 + `ui-ux-pro-max` skill | `Agent` with `model: "sonnet"`, told to load `ui-ux-pro-max` |
 | Concept art, icons, textures | GPT Astra (image generation) | Codex `-m gpt-6-astra` |
 | Hard-to-reverse architecture choice the conductor is unsure about | Opus subagent + Astra debate | `agent-orchestration` → Debate |
 | Simple data cleanup (CSV/JSON balancing tables, renames) | Haiku or Luna by remaining limit | `agent-orchestration` → Choosing Haiku or Luna |
 
 Rules:
+- Token budget (developer's call, 2026-12-10): Opus subagents are not used for effects, feel, animation or design work; those go to Sonnet. Opus stays the conductor and the code-reviewer.
 - One worker per set of files at a time; workers never push, merge or switch branches.
 - Every worker result is checked by the conductor (diff + `tools/run-tests.ps1`) and by `code-reviewer` before the task counts as done. Things only a human can see (feel, visuals, Steam with two PCs) go to the developer as a numbered play-test.
 - Unity can only be driven by one process at a time: never run batch Unity or tests while the developer has the editor open, and never let two workers run Unity in parallel.

@@ -32,9 +32,6 @@ namespace BuyucuArena.Tests.Audio
                 Assert.That(mixer.FindMatchingGroups(group).Count(g => g.name == group), Is.EqualTo(1));
             foreach (string parameter in new[] { "MasterVolume", "MusicVolume", "SfxVolume" })
                 Assert.That(mixer.GetFloat(parameter, out _), Is.True, parameter);
-            bank.TryGet(SoundEvent.CastFire, out var fire);
-            Assert.That(fire.layers.Length, Is.EqualTo(2));
-            Assert.That(fire.layers[1].volumeDb, Is.EqualTo(-8f));
             bank.TryGet(SoundEvent.PlayerDeath, out var death);
             Assert.That(death.layers[2].delay, Is.EqualTo(0.15f));
             bank.TryGet(SoundEvent.LevelUp, out var localLevel);
@@ -49,6 +46,70 @@ namespace BuyucuArena.Tests.Audio
                 CollectionAssert.AreEqual(localLevel.layers[i].clips, remoteLevel.layers[i].clips);
         }
 
+        [Test]
+        public void SpellLookup_EveryDefinitionHasItsOwnCastAndImpact()
+        {
+            var bank = ScriptableObject.CreateInstance<SoundBank>();
+            try
+            {
+                bank.spells = AudioAssetBuilder.BuildSpellEntries();
+                Assert.That(bank.spells.Length, Is.EqualTo(16));
+                Assert.That(bank.spells.Select(s => s.spellId).Distinct().Count(), Is.EqualTo(16));
+                foreach (byte id in Enumerable.Range(1, 16).Select(i => (byte)i))
+                {
+                    Assert.That(bank.TryGetSpell(id, out var sound), Is.True, $"Spell {id}");
+                    foreach (var cue in new[] { sound.cast, sound.impact })
+                    {
+                        Assert.That(cue.layers, Is.Not.Empty, $"Spell {id}");
+                        foreach (var layer in cue.layers)
+                        {
+                            Assert.That(layer.clips, Is.Not.Empty);
+                            Assert.That(layer.clips.All(c => c != null), Is.True);
+                            Assert.That(layer.clips.All(c => AssetDatabase.GetAssetPath(c).Contains("/MagicSpellSFX/")), Is.True);
+                        }
+                    }
+                    Assert.That(sound.cast.pitchRange, Is.EqualTo(new Vector2(0.95f, 1.05f)));
+                }
+                foreach (var guid in AssetDatabase.FindAssets("t:SpellDefinition", new[] { "Assets/_Project" }))
+                {
+                    var spell = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                    Assert.That(bank.TryGetSpell(spell.Id, out _), Is.True, spell.name);
+                }
+                Assert.That(bank.TryGetSpell(0, out _), Is.False);
+                Assert.That(bank.spells.Count(s => s.loop != null), Is.EqualTo(5));
+                foreach (var sound in bank.spells.Where(s => s.loop != null))
+                    foreach (var clip in sound.loop.layers.SelectMany(layer => layer.clips))
+                    {
+                        var importer = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(clip));
+                        Assert.That(importer.forceToMono, Is.True, clip.name);
+                        Assert.That(importer.defaultSampleSettings.loadType,
+                            Is.EqualTo(AudioImportPostprocessor.LoadTypeFor(clip.length, true)), clip.name);
+                    }
+                bank.TryGetSpell(8, out var meteor);
+                Assert.That(meteor.cast.layers.Length, Is.EqualTo(2));
+                Assert.That(meteor.cast.layers[1].volumeDb, Is.Zero);
+                foreach (byte id in new byte[] { 9, 13 })
+                {
+                    bank.TryGetSpell(id, out var swell);
+                    Assert.That(swell.impactAtCastMs, Is.Zero);
+                }
+                foreach (byte id in new byte[] { 11, 14 })
+                {
+                    bank.TryGetSpell(id, out var volley);
+                    Assert.That(volley.throttleImpacts, Is.True);
+                    Assert.That(volley.impact.maxVoices, Is.EqualTo(2));
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(bank); }
+        }
+
+        [TestCase(3f, false, AudioClipLoadType.DecompressOnLoad)]
+        [TestCase(3.01f, false, AudioClipLoadType.CompressedInMemory)]
+        [TestCase(6f, false, AudioClipLoadType.CompressedInMemory)]
+        [TestCase(6.01f, false, AudioClipLoadType.Streaming)]
+        [TestCase(1f, true, AudioClipLoadType.CompressedInMemory)]
+        public void ImportRules_RespectDurationAndLoops(float seconds, bool loop, AudioClipLoadType expected) =>
+            Assert.That(AudioImportPostprocessor.LoadTypeFor(seconds, loop), Is.EqualTo(expected));
         [TestCase("Assets/_Project/Audio/Generated/fire_cast.wav", AudioClipLoadType.DecompressOnLoad, true)]
         [TestCase("Assets/ThirdParty/Audio/Music/The_Old_Tower_Inn.mp3", AudioClipLoadType.Streaming, false)]
         public void Build_UsesAppropriateImportSettings(string path, AudioClipLoadType load, bool mono)

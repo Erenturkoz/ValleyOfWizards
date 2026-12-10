@@ -245,6 +245,11 @@ namespace BuyucuArena.UI
             close.AddToClassList("button--primary");
             close.AddToClassList("settings__close");
             box.Add(close);
+            var credits = new Label("Büyü sesleri: Magic Spell SFX — Leonardo Calvo (The Sound Rack), CC BY 4.0");
+            credits.style.fontSize = 10;
+            credits.style.whiteSpace = WhiteSpace.Normal;
+            credits.style.marginTop = 8;
+            box.Add(credits);
 
             return root;
         }

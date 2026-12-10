@@ -28,20 +28,13 @@ namespace BuyucuArena.Editor
             }
             bank.entries = new[]
             {
-                Entry(SoundEvent.CastFire, -6, false, Layer("G/fire_cast"), Layer("S/laserLarge_000", -8)),
-                Entry(SoundEvent.CastFrost, -6, false, Layer("G/frost_shimmer"), Layer("I/glass_004", -6)),
-                Entry(SoundEvent.CastLightning, -6, false, Layer("S/laserRetro_000"), Layer("G/lightning_crackle", -4)),
-                Entry(SoundEvent.CastWind, -6, false, Layer("G/wind_gust"), Layer("R/cloth1", -8)),
-                Entry(SoundEvent.CastWater, -6, false, Layer("G/water_splash"), Layer("S/slime_000", -8)),
-                Entry(SoundEvent.CastGeneric, -6, false, Layer("S/laserSmall_000|S/forceField_000")),
-                Entry(SoundEvent.ImpactSmall, -10, false, Layer("P/impactSoft_medium_000|P/impactSoft_medium_001|P/impactGeneric_light_000")),
-                Entry(SoundEvent.ExplosionBig, -8, false, Layer("S/explosionCrunch_004|S/explosionCrunch_003"), Layer("S/lowFrequency_explosion_000", -4), Layer("P/impactBell_heavy_000", -14)),
-                Entry(SoundEvent.IceShatter, -8, false, Layer("P/impactGlass_heavy_001|P/impactGlass_medium_000"), Layer("I/glass_004", -8)),
-                Entry(SoundEvent.ElectricZap, -8, false, Layer("S/laserRetro_002|S/laserSmall_004"), Layer("I/glitch_001", -8), Layer("G/lightning_crackle", -8)),
-                Entry(SoundEvent.Steam, -8, false, Layer("G/steam_hiss"), Layer("S/forceField_002", -10)),
-                Entry(SoundEvent.Freeze, -8, false, Layer("I/glass_003|P/impactGlass_light_001"), Layer("G/frost_shimmer", -4)),
-                Entry(SoundEvent.Shock, -8, false, Layer("S/laserRetro_004"), Layer("I/glitch_002", -6), Layer("G/lightning_crackle", -6)),
-                Entry(SoundEvent.FlameStorm, -8, false, Layer("G/fire_cast"), Layer("S/explosionCrunch_000", -8)),
+                Entry(SoundEvent.IceShatter, 0, false, Magic("I/cast_and_impact_02|I/cast_and_impact_01", -3), Magic("I/fast_impact_02", -4)),
+                Entry(SoundEvent.ElectricZap, 0, false, Magic("L/zap_blast_sparkle_dark_05|L/zap_blast_sparkle_dark_08", -4), Magic("L/impact_static_light_explode_02", -6)),
+                Entry(SoundEvent.Steam, 0, false, Magic("Wa/splash_whoosh_01", -4), Magic("F/fireball_burst_bright_02", -8)),
+                Entry(SoundEvent.Melt, 0, false, Magic("Wa/thick_splash_02", -6), Magic("Wa/drown_drop_02", -6, 100)),
+                Entry(SoundEvent.Freeze, 0, false, Magic("I/charge_impact_09|I/charge_impact_10", -5)),
+                Entry(SoundEvent.Shock, 0, false, Magic("L/zap_blast_sparkle_dark_05|L/zap_blast_sparkle_dark_08", -4), Magic("L/impact_static_light_explode_02", -6)),
+                Entry(SoundEvent.FlameStorm, 0, false, Magic("F/charge_explosion_wet_02", -3), Magic("F/long_hard_01", -8)),
                 Entry(SoundEvent.PlayerHurt, -8, false, Layer("P/impactPunch_medium_001|P/impactPunch_heavy_002|P/impactSoft_heavy_000")),
                 Entry(SoundEvent.PlayerDeath, -6, false, Layer("P/impactPunch_heavy_000"), Layer("S/explosionCrunch_000", -10), Layer("R/dropLeather", -4, 0.15f)),
                 Entry(SoundEvent.Jump, -14, false, Layer("R/cloth4|R/cloth2|R/handleSmallLeather")),
@@ -60,6 +53,10 @@ namespace BuyucuArena.Editor
                 Entry(SoundEvent.UiBack, -14, true, Layer("I/back_001|I/back_002")),
                 Entry(SoundEvent.MenuMusic, 0, false, new SoundLayer { clips = new[] { LoadClip("Assets/ThirdParty/Audio/Music/The_Old_Tower_Inn.mp3") } })
             };
+            bank.spells = BuildSpellEntries();
+            bank.TryGet(SoundEvent.FlameStorm, out var firestorm);
+            firestorm.tier = SoundTier.Ultimate;
+            firestorm.layers[1].maxSeconds = 4.5f;
             var music = bank.entries.Last();
             music.pitchRange = Vector2.one;
             music.spatialBlend = 0f;
@@ -76,10 +73,7 @@ namespace BuyucuArena.Editor
             if (old != null) Object.DestroyImmediate(old);
             var go = new GameObject("Audio");
             go.AddComponent<UiSounds>();
-            var spells = go.AddComponent<SpellSounds>();
-            string[] kitGuids = AssetDatabase.FindAssets("t:SpellKit", new[] { "Assets/_Project" });
-            spells.kits = kitGuids.Select(guid => AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellKit>(
-                AssetDatabase.GUIDToAssetPath(guid))).ToArray();
+            go.AddComponent<SpellSounds>();
             var mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath);
             var bank = AssetDatabase.LoadAssetAtPath<SoundBank>(BankPath);
             var sound = go.AddComponent<SoundPlayer>();
@@ -103,6 +97,64 @@ namespace BuyucuArena.Editor
             EditorUtility.SetDirty(music);
         }
 
+        // Keep this table synchronized with Audio/SPELL_SOUNDS.md. IDs are from SpellAssetBuilder.
+        public static SpellSoundEntry[] BuildSpellEntries() => new[]
+        {
+            Spell(1, SoundTier.Small, Cue(-8, "F/fireball_burst_bright_03|F/fireball_burst_bright_06"), Cue(-8, "F/fireball_burst_warm_09|F/fireball_burst_warm_07")),
+            Spell(2, SoundTier.Medium, Cue(-8, "F/fireball_burst_warm_03"), Cue(-3, "F/burst_impact_short_05|F/burst_impact_short_03")),
+            Spell(3, SoundTier.Small, Cue(-8, "I/cast_and_impact_06|I/cast_and_impact_05"), Cue(-9, "I/fast_impact_08|I/fast_impact_07")),
+            Spell(4, SoundTier.Medium, Cue(-5, "I/cast_and_impact_03|I/cast_and_impact_04"), Cue(-4, "I/cast_and_impact_11|I/cast_and_impact_12")),
+            Spell(5, SoundTier.Medium, Cue(-7, "Wa/splash_whoosh_04"), Cue(-6, "Wa/thick_splash_01"), Cue(-16, "Wa/flowing_loop_02")),
+            Spell(6, SoundTier.Small, Cue(-7, "L/zap_blast_sparkle_bright_03|L/zap_blast_sparkle_bright_06"), Cue(-9, "L/impact_static_light_explode_short_04|L/impact_static_light_explode_short_03")),
+            Spell(7, SoundTier.Medium, Cue(-6, "W/cast_air_short_whoosh_01|W/cast_air_short_rise_whoosh_02"), Cue(-5, "W/cast_air_impact_splash_01")),
+            Spell(8, SoundTier.Ultimate, Cue(-2, "F/fireball_burst_dark_01"), Cue(-2, "F/burst_impact_short_01"), castLayer: Magic("E/meteor_explosion_04", 0)),
+            Spell(9, SoundTier.Ultimate, Cue(-1, "I/cast_and_impact_10"), Cue(-5, "I/cast_special_power_01"), impactAtCastMs: 0),
+            Spell(10, SoundTier.Ultimate, Cue(-2, "W/cast_air_rise_loud_impact_01"), Cue(-3, "L/impact_thunder_loud_dark_02")),
+            Spell(11, SoundTier.Small, Cue(-10, "F/fireball_burst_bright_08|F/fireball_burst_bright_05"), Cue(-12, "F/fireball_burst_bright_07|F/fireball_burst_bright_09"), throttle: true),
+            Spell(12, SoundTier.Medium, Cue(-7, "F/burst_evolving_warm_04"), Cue(-5, "F/burst_impact_short_04"), Cue(-14, "F/long_soft_02")),
+            Spell(13, SoundTier.Medium, Cue(-9, "I/whoosh_belly_02|I/whoosh_belly_03"), Cue(-6, "I/charge_impact_08"), Cue(-12, "W/frost_air_long_02"), impactAtCastMs: 0),
+            Spell(14, SoundTier.Small, Cue(-9, "I/cast_and_impact_08|I/cast_and_impact_07"), Cue(-11, "I/fast_impact_06|I/fast_impact_05"), throttle: true),
+            Spell(15, SoundTier.Medium, Cue(-6, "W/cast_air_rise_thump_02"), Cue(-4, "W/cast_air_impact_splash_03"), Cue(-14, "W/cast_air_long_loop_01")),
+            Spell(16, SoundTier.Medium, Cue(-7, "L/zap_blast_sparkle_bright_08"), Cue(-6, "L/impact_thunder_static_warm_02"), Cue(-14, "L/loop_static_sparkle_bright_02"))
+        };
+
+        private static SpellSoundEntry Spell(byte id, SoundTier tier, SoundEntry cast, SoundEntry impact,
+            SoundEntry loop = null, bool throttle = false, float impactAtCastMs = -1, SoundLayer castLayer = null)
+        {
+            cast.tier = impact.tier = tier;
+            if (castLayer != null) cast.layers = cast.layers.Concat(new[] { castLayer }).ToArray();
+            if (throttle) impact.maxVoices = 2;
+            if (loop != null) { loop.tier = tier; loop.maxVoices = SoundTiming.MaxLoops; }
+            return new SpellSoundEntry { spellId = id, cast = cast, impact = impact, loop = loop,
+                throttleImpacts = throttle, impactAtCastMs = impactAtCastMs };
+        }
+
+        private static SoundEntry Cue(float db, string names) => new()
+        {
+            volumeDb = 0, layers = new[] { Magic(names, db) }, pitchRange = new Vector2(0.95f, 1.05f)
+        };
+
+        private static SoundLayer Magic(string names, float db, float delayMs = 0) => new()
+        {
+            clips = names.Split('|').Select(n => LoadClip(MagicPath(n))).ToArray(),
+            volumeDb = db, startDelayMs = delayMs
+        };
+
+        private static string MagicPath(string name)
+        {
+            var parts = name.Split('/');
+            string prefix = parts[0] switch
+            {
+                "F" => "Fire/fire_spell_", "I" => "Ice/Ice_Spell_",
+                "L" => "Lightning/lighting_spell_electric_", "W" => "Wind/wind_spell_",
+                "Wa" => "Water/water_spell_cast_", "E" => "Earth/earth_spell_cast_",
+                _ => throw new ArgumentException(name)
+            };
+            // Wind filenames include 'cast_' even where the shorthand table omits it.
+            string stem = parts[1];
+            if (parts[0] == "W" && stem == "frost_air_long_02") stem = "cast_" + stem;
+            return "Assets/ThirdParty/Audio/MagicSpellSFX/" + prefix + stem + ".ogg";
+        }
         private static SoundEntry Entry(SoundEvent e, float db, bool ui, params SoundLayer[] layers) => new()
         {
             soundEvent = e, volumeDb = db, ui = ui, spatialBlend = ui ? 0f : 1f,
@@ -198,11 +250,72 @@ namespace BuyucuArena.Editor
                 Configure((AudioImporter)assetImporter);
         }
 
+        public static AudioClipLoadType LoadTypeFor(float seconds, bool loop, bool music = false) =>
+            music || seconds > 6f ? AudioClipLoadType.Streaming :
+            loop || seconds > 3f ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+
+        // Read Ogg/Vorbis granule positions even during first import, when no AudioClip exists yet.
+        // This avoids recursive asset loading and makes the import rule independent of import order.
+        private static float OggDuration(string path)
+        {
+            byte[] data = System.IO.File.ReadAllBytes(path);
+            uint rate = 0;
+            long lastGranule = 0;
+            for (int offset = 0; offset + 27 <= data.Length;)
+            {
+                if (data[offset] != 'O' || data[offset + 1] != 'g' || data[offset + 2] != 'g' || data[offset + 3] != 'S') break;
+                int segments = data[offset + 26];
+                if (offset + 27 + segments > data.Length) break;
+                int body = offset + 27 + segments;
+                int size = 0;
+                for (int i = 0; i < segments; i++) size += data[offset + 27 + i];
+                if (body + size > data.Length) break;
+                if (rate == 0 && size >= 16 && data[body] == 1 && data[body + 1] == 'v' && data[body + 2] == 'o')
+                    rate = BitConverter.ToUInt32(data, body + 12);
+                long granule = BitConverter.ToInt64(data, offset + 6);
+                if (granule > lastGranule) lastGranule = granule;
+                offset = body + size;
+            }
+            return rate == 0 ? 0f : (float)((double)lastGranule / rate);
+        }
+
+        private static float WavDuration(string path)
+        {
+            using var stream = System.IO.File.OpenRead(path);
+            using var reader = new System.IO.BinaryReader(stream);
+            if (stream.Length < 12 || reader.ReadUInt32() != 0x46464952) return 0f;
+            reader.ReadUInt32();
+            if (reader.ReadUInt32() != 0x45564157) return 0f;
+            uint bytesPerSecond = 0, dataBytes = 0;
+            while (stream.Position + 8 <= stream.Length)
+            {
+                uint kind = reader.ReadUInt32(), size = reader.ReadUInt32();
+                long next = stream.Position + size + (size & 1);
+                if (next > stream.Length) break;
+                if (kind == 0x20746d66 && size >= 16)
+                {
+                    reader.ReadUInt16();
+                    reader.ReadUInt16();
+                    reader.ReadUInt32();
+                    bytesPerSecond = reader.ReadUInt32();
+                }
+                else if (kind == 0x61746164) dataBytes = size;
+                stream.Position = next;
+            }
+            return bytesPerSecond == 0 ? 0f : (float)dataBytes / bytesPerSecond;
+        }
+
         internal static bool Configure(AudioImporter importer)
         {
             bool music = importer.assetPath.StartsWith("Assets/ThirdParty/Audio/Music/", StringComparison.Ordinal);
             var settings = importer.defaultSampleSettings;
-            var loadType = music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
+            float seconds = importer.assetPath.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase)
+                ? OggDuration(importer.assetPath) : importer.assetPath.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)
+                    ? WavDuration(importer.assetPath) : 0f; // The remaining MP3 is streamed music.
+            bool loop = importer.assetPath.IndexOf("loop", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                importer.assetPath.EndsWith("fire_spell_long_soft_02.ogg", StringComparison.Ordinal) ||
+                importer.assetPath.EndsWith("wind_spell_cast_frost_air_long_02.ogg", StringComparison.Ordinal);
+            var loadType = LoadTypeFor(seconds, loop, music);
             if (settings.loadType == loadType && importer.forceToMono == !music) return false;
             settings.loadType = loadType;
             importer.defaultSampleSettings = settings;
