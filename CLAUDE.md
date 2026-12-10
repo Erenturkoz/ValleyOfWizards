@@ -42,9 +42,10 @@ The main session runs **Opus 5.5 as conductor**: it brainstorms with the develop
 | Concept art, icons, textures | GPT Astra (image generation) | Codex `-m gpt-6-astra` |
 | Hard-to-reverse architecture choice the conductor is unsure about | Opus subagent + Astra debate | `agent-orchestration` → Debate |
 | Simple data cleanup (CSV/JSON balancing tables, renames) | Haiku or Luna by remaining limit | `agent-orchestration` → Choosing Haiku or Luna |
+| Simplest jobs: web searches and page lookups, downloads, file moves/sorting, quick fact checks | Haiku 5.5 | `Agent` with `model: "haiku"` |
 
 Rules:
-- Token budget (developer's call, 2026-12-10): Opus subagents are not used for effects, feel, animation or design work; those go to Sonnet. Opus stays the conductor and the code-reviewer.
+- Token budget (developer's call, 2026-12-10): Opus subagents are not used for effects, feel, animation or design work; those go to Sonnet. Opus stays the conductor and the code-reviewer. The simplest jobs, web searches included, go to Haiku; Sonnet is for work that needs some judgment.
 - One worker per set of files at a time; workers never push, merge or switch branches.
 - Every worker result is checked by the conductor (diff + `tools/run-tests.ps1`) and by `code-reviewer` before the task counts as done. Things only a human can see (feel, visuals, Steam with two PCs) go to the developer as a numbered play-test.
 - Unity can only be driven by one process at a time: never run batch Unity or tests while the developer has the editor open, and never let two workers run Unity in parallel.
