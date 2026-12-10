@@ -24,3 +24,4 @@ Third-party software and assets used in this project, with their licenses.
 | Kenney Interface Sounds 1.0 (Kenney Vleugels, kenney.nl) | UI and skill-tree sound effects (`Assets/ThirdParty/Audio/Kenney/InterfaceSounds`) | CC0 |
 | Kenney Sci-fi Sounds 1.0 (Kenney Vleugels, kenney.nl) | Spell cast and explosion sound layers (`Assets/ThirdParty/Audio/Kenney/SciFiSounds`) | CC0 |
 | The Old Tower Inn — RandomMind ([OpenGameArt](https://opengameart.org)) | Main menu music (`Assets/ThirdParty/Audio/Music`) | CC0 |
+| Magic Spell SFX — Leonardo Calvo / The Sound Rack ([thesoundrack.itch.io](https://thesoundrack.itch.io/freemagicspellsfx)) | Per-spell cast, impact, loop and reaction sound effects (`Assets/ThirdParty/Audio/MagicSpellSFX`); used unmodified, layered and volume-adjusted at runtime | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — credit required (also shown in the game credits) |
