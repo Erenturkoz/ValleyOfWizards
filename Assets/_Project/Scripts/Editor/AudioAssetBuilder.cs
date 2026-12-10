@@ -316,10 +316,20 @@ namespace BuyucuArena.Editor
                 importer.assetPath.EndsWith("fire_spell_long_soft_02.ogg", StringComparison.Ordinal) ||
                 importer.assetPath.EndsWith("wind_spell_cast_frost_air_long_02.ogg", StringComparison.Ordinal);
             var loadType = LoadTypeFor(seconds, loop, music);
-            if (settings.loadType == loadType && importer.forceToMono == !music) return false;
+            // Unity's Normalize (on by default with Force To Mono) peak-normalises every clip, which would
+            // erase the loudness differences the spell tiers rely on (light small spells, heavy ultimates).
+            var serialized = new SerializedObject(importer);
+            var normalize = serialized.FindProperty("m_Normalize");
+            bool normalized = normalize != null && normalize.boolValue;
+            if (settings.loadType == loadType && importer.forceToMono == !music && !normalized) return false;
             settings.loadType = loadType;
             importer.defaultSampleSettings = settings;
             importer.forceToMono = !music;
+            if (normalized)
+            {
+                normalize.boolValue = false;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
             return true;
         }
     }
