@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>HUD A - Alt orta bar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css"><script src="shared.js"></script>
+<style>
+.a-top{position:absolute;left:50%;top:18px;transform:translateX(-50%);text-align:center}
+.a-top .fr{--c:14px;width:400px;height:92px}
+.a-top .in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.a-top .time{font:700 46px/1 var(--f-ui);letter-spacing:.06em;color:var(--gold-hi);text-shadow:0 0 12px rgba(212,165,72,.5)}
+.a-top .sub{white-space:nowrap;display:flex;gap:18px;font:600 20px var(--f-ui);color:var(--muted);letter-spacing:.05em}
+.a-top .sub b{color:var(--text)}
+.a-feed{position:absolute;right:28px;top:24px;width:520px;display:flex;flex-direction:column;align-items:flex-end}
+.a-dock{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:700px;display:flex;flex-direction:column;gap:14px}
+.a-row{display:flex;align-items:center;justify-content:space-between}
+.a-info{display:flex;align-items:baseline;gap:14px;font:700 26px var(--f-title);letter-spacing:.08em;color:var(--frost)}
+.a-info small{font:600 20px var(--f-ui);color:var(--muted);letter-spacing:.05em}
+.a-slots{display:flex;align-items:flex-end;justify-content:center;gap:24px;margin:4px 0 8px}
+.a-xp{display:flex;align-items:center;gap:0;margin-top:2px}
+.a-xp .bar{flex:1;margin-left:-12px;--h:16px}
+.a-hints{position:absolute;right:34px;bottom:30px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.a-edge{position:absolute;left:0;top:0;bottom:0;width:90px;background:linear-gradient(90deg,rgba(217,54,62,.0),transparent)}
+</style></head>
+<body><div id="viewport"><div class="stage c-frost">
+<script>document.write(arenaBg(`
+  <div class="nameplate c-fire" style="left:1105px;top:402px">Tolga_Alev<div class="bar"><i class="hp" style="--v:58%"></i></div></div>`))</script>
+
+<!-- top centre: match info -->
+<div class="a-top"><div class="fr dim"><div class="in glass">
+  <div class="time num">06:42</div>
+  <div class="sub"><span>Sıra <b class="num">2/8</b></span><span>Öldürme <b class="num">9</b></span><span><b class="num">5</b> kalan</span></div>
+</div></div></div>
+
+<!-- top right: kill feed -->
+<div class="a-feed"><script>document.write(killFeedHtml())</script></div>
+
+<!-- centre: crosshair, hit marker, damage numbers (kept small, centre stays clear) -->
+<div class="xhair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="c"></i></div>
+<div class="hitm c-frost" style="--cc:#fff"><i style="transform:rotate(45deg) translate(-14px,0)"></i><i style="transform:rotate(-45deg) translate(-14px,0)"></i><i style="transform:rotate(45deg) translate(14px,0)"></i><i style="transform:rotate(-45deg) translate(14px,0)"></i></div>
+<div class="dmg c-frost" style="left:1128px;top:340px">-34</div>
+<div class="dmg c-frost crit" style="left:1020px;top:290px"><small>KRİTİK</small>-71</div>
+
+<!-- bottom centre: status, health, spell bar, xp -->
+<div class="a-dock">
+  <div class="a-row">
+    <div style="display:flex;gap:10px">
+      <div class="status c-fire debuff" title="Yanıyor"><span data-ico="burn"></span><em>3s</em></div>
+      <div class="status c-frost"><span data-ico="shield"></span><em>5s</em></div>
+    </div>
+    <div class="sp-badge"><span class="k">K</span><span>2 yetenek puanı</span></div>
+  </div>
+  <div>
+    <div class="a-row" style="margin-bottom:6px">
+      <div class="a-info">BUZ <small>Defne</small></div>
+      <div class="hearts"><span class="on" data-ico="heart"></span><span class="on" data-ico="heart"></span><span class="off" data-ico="heart"></span></div>
+    </div>
+    <div class="bar" style="--h:30px"><i class="lag" style="--lag:78%"></i><i class="hp" style="--v:68%"></i><i class="sh" style="--sh:68%;width:30%;left:0"></i><div class="ticks"></div><div class="tx num">136 / 200 <span style="color:var(--shield);margin-left:12px">+ 40</span></div></div>
+  </div>
+  <div class="a-slots">
+    <script>document.write([
+      slotHtml({k:'Q',icon:'IceLance',state:'ready',cls:'c-frost'}),
+      slotHtml({k:'E',icon:'IceShards',state:'cd',p:62,t:'3.4',cls:'c-frost'}),
+      slotHtml({k:'F',icon:'Blizzard',cls:'c-frost'}),
+      slotHtml({k:'R',icon:'GlacialAge',cls:'c-frost',ult:1,size:104}),
+      slotHtml({k:'1',icon:'Shatter',cls:'c-frost'}),
+      slotHtml({k:'2',state:'locked',lv:10})
+    ].join(''))</script>
+  </div>
+  <div class="a-xp">
+    <div class="lvl" style="z-index:2"><b class="num">8</b></div>
+    <div class="bar"><i class="xp" style="--v:64%"></i><div class="tx num" style="font-size:12px">640 / 1000 XP</div></div>
+  </div>
+</div>
+
+<!-- bottom right: key hints -->
+<div class="a-hints">
+  <div class="hint"><span class="keycap">Tab</span>Skor tablosu (basılı tut)</div>
+  <div class="hint"><span class="keycap">K</span>Yetenek ağacı</div>
+  <div class="hint"><span class="keycap">Esc</span>Duraklat</div>
+</div>
+</div></div></body></html>

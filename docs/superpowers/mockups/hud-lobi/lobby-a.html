@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Lobi A - Sahne ortada, kartlar iki yanda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css"><script src="shared.js"></script>
+<style>
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 55%,#2b2140 0,#120e1a 60%,#08060c 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,233,184,.015) 0 2px,transparent 2px 120px)}
+.top{position:absolute;left:0;right:0;top:0;height:96px;display:flex;align-items:center;padding:0 44px;gap:34px;
+  background:linear-gradient(180deg,rgba(8,6,12,.9),transparent);border-bottom:1px solid rgba(212,165,72,.25)}
+.top h1{font:700 34px var(--f-title);letter-spacing:.14em;color:var(--gold-hi)}
+.top h1 small{display:block;font:600 18px var(--f-ui);color:var(--muted);letter-spacing:.2em}
+.chip{display:flex;align-items:center;gap:10px;height:46px;padding:0 20px;background:#17121f;border:1.5px solid var(--stone2);font:600 22px var(--f-ui);color:var(--muted);letter-spacing:.05em;
+  clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px)}
+.chip b{color:var(--gold-hi);font-size:26px}
+.code{margin-left:auto;display:flex;gap:14px;align-items:center}
+.code .cd{font:700 30px var(--f-ui);letter-spacing:.2em;color:var(--gold-hi);background:#0d0a13;border:1.5px dashed var(--gold-lo);padding:4px 18px}
+.col{position:absolute;top:128px;width:440px;display:flex;flex-direction:column;gap:14px}
+.card{position:relative;height:176px;--c:14px}
+.card .in{padding:18px 22px 18px 26px;display:grid;grid-template-columns:78px 1fr;column-gap:18px;align-items:center;background:linear-gradient(100deg,color-mix(in srgb,var(--cd) 45%,#1a1622) 0,var(--panel) 55%)}
+.card .num0{position:absolute;right:16px;top:8px;font:700 20px var(--f-ui);color:var(--dim);letter-spacing:.1em}
+.card .em{width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:42px;color:var(--cc);
+  background:radial-gradient(circle,color-mix(in srgb,var(--cc) 35%,#000),#0d0a13 72%);border:2px solid var(--cc);border-radius:50%;box-shadow:0 0 18px color-mix(in srgb,var(--cc) 55%,transparent)}
+.card .nm{font:700 34px var(--f-ui);color:var(--text);display:flex;align-items:center;gap:8px;letter-spacing:.02em}
+.card .nm .crown{color:var(--gold);font-size:24px;filter:drop-shadow(0 0 6px var(--gold))}
+.card .sub{font:600 22px var(--f-ui);color:var(--cc);letter-spacing:.1em;text-transform:uppercase}
+.card .sub span{color:var(--muted);margin-left:12px}
+.badge{display:inline-flex;align-items:center;gap:8px;margin-top:10px;height:34px;padding:0 14px;font:700 20px var(--f-ui);letter-spacing:.12em}
+.badge.ok{background:rgba(212,165,72,.18);color:var(--gold-hi);border:1.5px solid var(--gold)}
+.badge.wait{background:#201a2b;color:var(--muted);border:1.5px solid var(--stone2)}
+.badge.pick{background:#201a2b;color:var(--muted);border:1.5px dashed var(--stone2)}
+.badge.pick::after{content:"...";animation:blink 1.2s steps(3) infinite}
+@keyframes blink{50%{opacity:.3}}
+.card.me .fr{filter:drop-shadow(0 0 12px rgba(212,165,72,.55))}
+.card.me .tag{position:absolute;left:30px;top:-1px;font:700 15px var(--f-ui);letter-spacing:.2em;background:var(--gold-hi);color:#1b1305;padding:0 10px;z-index:2}
+.card.ready .fr{background:linear-gradient(155deg,var(--gold-hi),var(--gold) 40%,var(--gold-lo))}
+.card.empty .fr{background:repeating-linear-gradient(135deg,#3a3346 0 8px,transparent 8px 16px)}
+.card.empty .in{background:rgba(18,14,26,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.card.empty .pl{font:600 22px var(--f-ui);letter-spacing:.2em;color:var(--dim)}
+.card.empty .inv{display:flex;align-items:center;gap:10px;font:700 26px var(--f-ui);letter-spacing:.1em;color:var(--gold)}
+.card.empty .inv .ico{font-size:24px}
+/* centre */
+.mid{position:absolute;left:500px;top:108px;width:920px;height:830px}
+.cname{text-align:center}
+.cname h2{font:700 80px/1 var(--f-title);letter-spacing:.12em;color:var(--ch);text-shadow:0 0 40px var(--cc),0 4px 0 #000}
+.cname p{font:600 28px var(--f-ui);letter-spacing:.22em;color:var(--muted);margin-top:6px;text-transform:uppercase}
+.stand{position:absolute;left:50%;top:150px;width:640px;height:340px;transform:translateX(-50%)}
+.stand .circ{position:absolute;left:50%;bottom:-6px;width:640px;height:150px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--cc) 45%,transparent),transparent 65%);border:2px solid color-mix(in srgb,var(--cc) 70%,transparent);box-shadow:0 0 50px color-mix(in srgb,var(--cc) 40%,transparent)}
+.stand .circ::after{content:"";position:absolute;inset:22px 70px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--ch) 60%,transparent)}
+.stand svg{position:absolute;left:50%;bottom:30px;width:160px;height:336px;transform:translateX(-50%);fill:#0a0810;filter:drop-shadow(0 0 3px var(--ch)) drop-shadow(0 0 22px var(--cc))}
+.stand .ph{position:absolute;left:50%;top:110px;transform:translateX(-50%);font:600 16px var(--f-ui);letter-spacing:.2em;color:#fff3;white-space:nowrap}
+.spells{position:absolute;left:50%;top:520px;transform:translateX(-50%);display:flex;gap:26px}
+.picker{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:18px}
+.cc{position:relative;width:162px;height:176px;cursor:pointer}
+.cc .fr{width:100%;height:100%;--c:14px}
+.cc .in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(180deg,color-mix(in srgb,var(--cd) 55%,#1a1622),var(--panel))}
+.cc .e{font-size:54px;color:var(--cc);filter:drop-shadow(0 0 10px var(--cc))}
+.cc .n{font:700 26px var(--f-title);letter-spacing:.1em;color:var(--text)}
+.cc.sel{transform:translateY(-14px) scale(1.06);filter:drop-shadow(0 0 18px var(--cc))}
+.cc.sel .fr{background:linear-gradient(155deg,var(--ch),var(--cc) 40%,var(--gold))}
+.cc.soon .in{background:#120e19;filter:grayscale(.9)}
+.cc.soon .e,.cc.soon .n{opacity:.4}
+.cc.soon .fr{background:#3a3346}
+.cc .soon-t{position:absolute;left:0;right:0;bottom:18px;text-align:center;font:700 18px var(--f-ui);letter-spacing:.18em;color:var(--gold);z-index:2}
+.cc .lk{position:absolute;right:12px;top:12px;font-size:20px;color:var(--dim);z-index:2}
+/* bottom bar */
+.bottom{position:absolute;left:0;right:0;bottom:0;height:120px;display:flex;align-items:center;gap:26px;padding:0 44px;background:linear-gradient(0deg,rgba(8,6,12,.95),transparent);border-top:1px solid rgba(212,165,72,.2)}
+.bottom .grow{flex:1}
+.startwrap{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+/* countdown */
+#cdo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle,rgba(8,6,12,.55),rgba(5,3,8,.92));z-index:20}
+#cdo.on{display:flex}
+#cdo .n{font:700 360px/1 var(--f-title);color:var(--gold-hi);text-shadow:0 0 60px var(--gold),0 8px 0 #000}
+#cdo .t{font:700 36px var(--f-title);letter-spacing:.3em;color:var(--muted)}
+</style></head>
+<body><div id="viewport"><div class="stage c-frost">
+<div class="bg"></div>
+
+<div class="top">
+  <h1>LOBİ<small>BÜYÜCÜ ARENA</small></h1>
+  <div class="chip">Hak <b class="num">3</b></div>
+  <div class="chip">Süre <b class="num">8 dk</b></div>
+  <div class="chip">Harita <b>Arena</b></div>
+  <div class="code">
+    <span class="hint">Lobi kodu</span><span class="cd num">ARCN-7F3K</span>
+    <div class="btn small"><span data-ico="steam"></span><span>Steam daveti</span></div>
+  </div>
+</div>
+
+<div class="col" id="colL" style="left:44px"></div>
+<div class="col" id="colR" style="right:44px"></div>
+
+<div class="mid c-frost" id="mid">
+  <div class="cname"><h2 id="cn">BUZ</h2><p id="ct">Nişan al, yavaşlat, kır</p></div>
+  <div class="stand"><div class="circ"></div><svg viewBox="0 0 200 420"><use href="#wizard"/></svg><div class="ph">3D MODEL ALANI (yer tutucu)</div></div>
+  <div class="spells" id="sp"></div>
+  <div class="picker" id="pk"></div>
+</div>
+
+<div class="bottom">
+  <div class="btn danger"><span>Ayrıl</span></div>
+  <div class="grow"></div>
+  <div class="hint">5 / 6 oyuncu hazır &nbsp;|&nbsp; <span class="keycap" style="margin-left:8px">C</span> geri sayım önizlemesi</div>
+  <div class="btn ready-on"><span data-ico="check"></span><span>Hazırım</span></div>
+  <div class="startwrap">
+    <div class="reason"><span data-ico="lock"></span>Işıl hazır değil</div>
+    <div class="btn disabled"><span>Başlat</span></div>
+  </div>
+</div>
+
+<div id="cdo"><div class="t">MAÇ BAŞLIYOR</div><div class="n num">3</div></div>
+
+<script>
+const six=PLAYERS.slice(0,6).map(p=>Object.assign({},p));
+six[3].pick=1; // Işıl choosing
+function card(p,i){
+  if(!p) return `<div class="card empty"><div class="fr"><div class="in"><span class="pl">${i+1} &nbsp;BEKLENİYOR</span><span class="inv">${ico('plus')}Davet et</span></div></div></div>`;
+  const C=CLASSES[p.c];
+  const st=p.pick?`<span class="badge pick">SEÇİYOR</span>`:p.ready?`<span class="badge ok">${ico('check')}HAZIR</span>`:`<span class="badge wait">BEKLİYOR</span>`;
+  return `<div class="card c-${p.c} ${p.me?'me':''} ${p.ready&&!p.pick?'ready':''}">${p.me?'<span class="tag">SEN</span>':''}
+   <div class="fr el"><div class="in"><span class="num0">${i+1}</span>
+     <div class="em">${ico(C.ico)}</div>
+     <div><div class="nm">${p.host?`<span class="crown">${ico('crown')}</span>`:''}${p.n}</div>
+     <div class="sub">${C.name}<span class="num">Sv ${p.lv}</span></div>${st}</div></div></div></div>`;
+}
+const L=[0,1,2,3].map(i=>card(six[i],i)), R=[4,5,6,7].map(i=>card(six[i],i));
+document.getElementById('colL').innerHTML=L.join('');document.getElementById('colR').innerHTML=R.join('');
+// class picker
+const order=['fire','frost','storm','water','earth'];
+document.getElementById('pk').innerHTML=order.map(k=>{const C=CLASSES[k];
+ return `<div class="cc c-${k} ${k=='frost'?'sel':''} ${C.soon?'soon':''}" data-k="${k}"><div class="fr el"><div class="in"><span class="e">${ico(C.ico)}</span><span class="n">${C.name.toUpperCase()}</span></div></div>${C.soon?`<span class="lk">${ico('lock')}</span><span class="soon-t">YAKINDA</span>`:''}</div>`}).join('');
+function showClass(k){const C=CLASSES[k];if(C.soon)return;const m=document.getElementById('mid');m.className='mid c-'+k;
+ document.getElementById('cn').textContent=C.name.toUpperCase();document.getElementById('ct').textContent=C.tag;
+ document.querySelectorAll('.cc').forEach(e=>e.classList.toggle('sel',e.dataset.k==k));
+ document.getElementById('sp').innerHTML=C.spells.map((s,i)=>slotHtml({k:['Q','E','F','R'][i],icon:s,ult:i==3,size:i==3?92:80})).join('');
+ document.getElementById('sp').className='spells c-'+k}
+document.querySelectorAll('.cc').forEach(e=>e.onclick=()=>showClass(e.dataset.k));
+showClass('frost');
+const o=document.getElementById('cdo');
+addEventListener('keydown',e=>{if(e.key.toLowerCase()=='c')o.classList.toggle('on')});
+if(location.hash=='#countdown')o.classList.add('on');
+</script>
+</div></div></body></html>

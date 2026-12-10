@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>HUD B - Bölünmüş yerleşim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css"><script src="shared.js"></script>
+<style>
+.b-tl{position:absolute;left:34px;top:30px;display:flex;flex-direction:column;gap:6px}
+.b-tl .time{font:700 44px/1 var(--f-ui);letter-spacing:.06em;color:var(--gold-hi);text-shadow:0 0 12px rgba(212,165,72,.5)}
+.b-tl .row{display:flex;gap:22px;font:600 22px var(--f-ui);color:var(--muted);letter-spacing:.05em}
+.b-tl .row b{color:var(--text);margin-left:4px}
+.b-pips{position:absolute;left:50%;top:28px;transform:translateX(-50%);display:flex;gap:12px;align-items:center}
+.b-pips i{width:16px;height:16px;transform:rotate(45deg);background:#2a2436;border:2px solid var(--stone2)}
+.b-pips i.on{background:var(--gold);border-color:var(--gold-hi);box-shadow:0 0 10px rgba(212,165,72,.7)}
+.b-pips i.me{background:var(--frost);border-color:#fff;box-shadow:0 0 12px var(--frost)}
+.b-pips span{font:700 20px var(--f-ui);color:var(--muted);letter-spacing:.14em;margin:0 8px}
+.b-feed{position:absolute;right:28px;top:26px;display:flex;flex-direction:column;align-items:flex-end}
+.b-left{position:absolute;left:44px;bottom:40px;display:flex;align-items:flex-end;gap:22px}
+.orb{position:relative;width:176px;height:176px;flex:none}
+.orb .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--xp) 64%,#1b1522 0);
+  -webkit-mask:radial-gradient(circle,transparent 78px,#000 79px);mask:radial-gradient(circle,transparent 78px,#000 79px);filter:drop-shadow(0 0 8px rgba(227,176,75,.5))}
+.orb .face{position:absolute;inset:14px;border-radius:50%;border:3px solid var(--gold);background:radial-gradient(circle at 50% 35%,#35507a,#101524 70%);overflow:hidden;box-shadow:inset 0 0 22px #000,0 0 22px rgba(145,205,255,.35)}
+.orb .face svg{position:absolute;left:50%;bottom:-18px;width:80px;height:150px;transform:translateX(-50%);fill:#0b0e18;filter:drop-shadow(0 0 6px var(--frost))}
+.orb .fill{position:absolute;left:0;right:0;bottom:0;height:68%;background:linear-gradient(180deg,rgba(255,107,91,.0),rgba(217,54,62,.55));mix-blend-mode:screen}
+.orb .lvl{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%)}
+.orb .sp{position:absolute;right:-8px;top:2px}
+.sp-pill{width:42px;height:42px;border-radius:50%;background:linear-gradient(180deg,#f1c869,#a47820);border:2px solid var(--gold-hi);color:#1b1305;
+  display:flex;align-items:center;justify-content:center;font:700 22px var(--f-ui);box-shadow:0 0 18px rgba(255,233,184,.8);animation:pulse 1.6s infinite}
+.sp-pill small{position:absolute;top:-10px;right:-14px;font:700 14px var(--f-ui);background:#0d0a13;color:var(--gold-hi);border:1.5px solid var(--gold);border-radius:5px;padding:0 5px}
+.b-vitals{width:470px;display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.b-vitals .nm{display:flex;align-items:baseline;gap:12px;font:700 28px var(--f-title);letter-spacing:.08em;color:var(--frost)}
+.b-vitals .nm small{font:600 20px var(--f-ui);color:var(--muted)}
+.b-vitals .st{display:flex;gap:10px;height:44px;align-items:flex-end}
+.b-right{position:absolute;right:0;bottom:0;width:700px;height:360px}
+.b-hints{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:34px;opacity:.85}
+.b-dir{position:absolute;left:0;top:300px;width:46px;height:440px;background:radial-gradient(ellipse 100% 55% at 0 50%,rgba(217,54,62,.45),transparent 70%)}
+</style></head>
+<body><div id="viewport"><div class="stage c-frost">
+<script>document.write(arenaBg(`<div class="nameplate c-fire" style="left:1105px;top:402px">Tolga_Alev<div class="bar"><i class="hp" style="--v:58%"></i></div></div>`))</script>
+
+<div class="b-dir"></div>
+
+<!-- top left: match info -->
+<div class="b-tl">
+  <div class="time num">06:42</div>
+  <div class="row"><span>Sıra<b class="num">2/8</b></span><span>Öldürme<b class="num">9</b></span></div>
+</div>
+<!-- top centre: survivors pips -->
+<div class="b-pips"><span>HAYATTA</span><i class="on"></i><i class="on"></i><i class="me"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<!-- top right: kill feed -->
+<div class="b-feed"><script>document.write(killFeedHtml())</script></div>
+
+<!-- centre -->
+<div class="xhair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="c"></i></div>
+<div class="hitm"><i style="transform:rotate(45deg) translate(-14px,0)"></i><i style="transform:rotate(-45deg) translate(-14px,0)"></i><i style="transform:rotate(45deg) translate(14px,0)"></i><i style="transform:rotate(-45deg) translate(14px,0)"></i></div>
+<div class="dmg c-frost" style="left:1128px;top:340px">-34</div>
+<div class="dmg c-frost crit" style="left:1020px;top:290px"><small>KRİTİK</small>-71</div>
+
+<!-- bottom left: portrait orb + vitals -->
+<div class="b-left">
+  <div class="orb">
+    <div class="ring"></div>
+    <div class="face"><div class="fill"></div><svg viewBox="0 0 200 420"><use href="#wizard"/></svg></div>
+    <div class="lvl"><b class="num">8</b></div>
+    <div class="sp"><div class="sp-pill">+2<small>K</small></div></div>
+  </div>
+  <div class="b-vitals">
+    <div class="st">
+      <div class="status c-fire debuff"><span data-ico="burn"></span><em>3s</em></div>
+      <div class="status c-frost"><span data-ico="shield"></span><em>5s</em></div>
+    </div>
+    <div class="nm">BUZ <small>Defne</small><span style="flex:1"></span><span class="hearts" style="font-size:26px"><span class="on" data-ico="heart"></span><span class="on" data-ico="heart"></span><span class="off" data-ico="heart"></span></span></div>
+    <div class="bar" style="--h:34px"><i class="lag" style="--lag:78%"></i><i class="hp" style="--v:68%"></i><i class="sh" style="--sh:68%;width:30%;left:0"></i><div class="ticks"></div><div class="tx num">136 / 200 <span style="color:var(--shield);margin-left:12px">+ 40</span></div></div>
+    <div class="bar" style="--h:12px"><i class="xp" style="--v:64%"></i></div>
+  </div>
+</div>
+
+<!-- bottom right: spell arc -->
+<div class="b-right">
+  <script>
+  const P=(css,o)=>`<div style="position:absolute;${css}">${slotHtml(Object.assign({round:1,cls:'c-frost'},o))}</div>`;
+  document.write([
+    P('right:56px;bottom:62px',{k:'R',icon:'GlacialAge',ult:1,size:128}),
+    P('right:214px;bottom:56px',{k:'Q',icon:'IceLance',state:'ready',size:100}),
+    P('right:344px;bottom:92px',{k:'E',icon:'IceShards',state:'cd',p:62,t:'3.4',size:100}),
+    P('right:464px;bottom:150px',{k:'F',icon:'Blizzard',size:100}),
+    P('right:76px;bottom:216px',{k:'1',icon:'Shatter',size:78}),
+    P('right:176px;bottom:234px',{k:'2',state:'locked',lv:10,size:78})
+  ].join(''));
+  </script>
+</div>
+
+<div class="b-hints">
+  <div class="hint"><span class="keycap">Tab</span>Skor</div>
+  <div class="hint"><span class="keycap">K</span>Yetenek ağacı</div>
+</div>
+</div></div></body></html>
