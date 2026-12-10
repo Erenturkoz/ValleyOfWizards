@@ -1,6 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <!--
-        Tab skill tree screen. Names are looked up by SkillTreeView.cs (and MenuCapture.cs); keep in sync.
+        K skill tree screen. Names are looked up by SkillTreeView.cs (and MenuCapture.cs); keep in sync.
         Columns, nodes and option cards are built in code from SkillTreeViewModel.
         Colours come from Common.uss variables; SkillTree.uss adds layout and card states.
     -->
@@ -48,7 +48,7 @@
                 <ui:Label text="Sağ tık: bırak (altındakiler de bırakılır, puan geri gelir)" class="tree-hint" />
                 <ui:Label text="Değişen slot 5 sn beklemeye girer" class="tree-hint tree-hint--warn" />
                 <ui:VisualElement class="spacer" />
-                <ui:Button name="tree-close" text="Kapat (Tab)" class="button tree-close" />
+                <ui:Button name="tree-close" text="Kapat (K)" class="button tree-close" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

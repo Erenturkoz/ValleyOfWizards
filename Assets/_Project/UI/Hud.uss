@@ -1,4 +1,4 @@
-/* Layout only. Colours and typography come from Common.uss. */
+/* Layout and HUD-only frames (mockup hud-a.html / hud-scoreboard.html). Colours come from Common.uss variables. */
 
 .hud {
     position: absolute;
@@ -8,64 +8,110 @@
     bottom: 0;
 }
 
-/* ---------- Top centre: timer ---------- */
+.hud-rune {
+    width: 46px;
+    height: 3px;
+    background-color: var(--ba-gold);
+    margin-bottom: 6px;
+}
 
-.hud-top {
+/* ---------- Top left: match info ---------- */
+
+.hud-match {
     position: absolute;
-    top: 14px;
-    left: 0;
-    right: 0;
-    align-items: center;
+    top: 24px;
+    left: 28px;
+    padding: 10px 20px 10px 16px;
+    min-width: 230px;
+    background-color: var(--ba-panel);
+    border-width: 2px;
+    border-color: var(--ba-panel-rim);
+    border-radius: 4px;
 }
 
 .hud-timer {
     font-size: 44px;
     -unity-font-style: bold;
     color: var(--ba-text-title);
-    -unity-text-outline-width: 2px;
+    -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--ba-outline);
+    letter-spacing: 2px;
+}
+
+.hud-match__sub {
+    margin-top: 2px;
+}
+
+.hud-match__key {
+    font-size: 19px;
+    color: var(--ba-text-muted);
+    margin-right: 6px;
+}
+
+.hud-match__key--gap {
+    margin-left: 16px;
+}
+
+.hud-match__val {
+    font-size: 22px;
+    color: var(--ba-text);
 }
 
 .hud-remaining {
-    margin-top: -4px;
+    margin-top: 2px;
+    font-size: 18px;
 }
 
 /* ---------- Top right: kill feed ---------- */
 
 .hud-killfeed {
     position: absolute;
-    top: 14px;
-    right: 18px;
+    top: 24px;
+    right: 28px;
     align-items: flex-end;
 }
 
 .killfeed__row {
     flex-direction: row;
     align-items: center;
-    padding: 4px 12px;
-    margin-bottom: 4px;
-    border-radius: 8px;
+    padding: 4px 12px 4px 14px;
+    margin-bottom: 5px;
+    border-radius: 4px;
+    border-left-width: 4px;
+    border-left-color: var(--ba-stone-hi);
     background-color: var(--ba-panel);
 }
 
+.killfeed__row--me {
+    background-color: rgba(92, 66, 24, 0.75);
+    border-left-color: var(--ba-gold);
+}
+
 .killfeed__part {
-    font-size: 22px;
+    font-size: 24px;
     -unity-font-style: bold;
     -unity-text-outline-width: 0.5px;
     -unity-text-outline-color: var(--ba-outline);
 }
 
-.killfeed__dot {
-    width: 12px;
-    height: 12px;
-    margin-right: 6px;
-    border-radius: 6px;
-    border-width: 6px;
+.killfeed__spell {
+    width: 34px;
+    height: 34px;
+    margin: 0 10px;
+    border-width: 2px;
+    border-color: var(--ba-none);
+    border-radius: 4px;
+    background-color: rgba(10, 7, 15, 0.9);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.killfeed__spell--none {
+    background-image: none;
 }
 
 .killfeed__arrow {
     margin: 0 10px;
-    color: var(--ba-text);
+    color: var(--ba-text-muted);
 }
 
 .killfeed__tail {
@@ -105,67 +151,115 @@
     margin-top: 6px;
 }
 
+/* ---------- Bottom right: key hints ---------- */
+
+.hud-hints {
+    position: absolute;
+    right: 34px;
+    bottom: 30px;
+    align-items: flex-end;
+}
+
+.hud-hint {
+    margin-top: 6px;
+}
+
+.hud-keycap {
+    min-width: 30px;
+    height: 28px;
+    padding: 0 8px;
+    margin-right: 8px;
+    border-width: 1px;
+    border-color: var(--ba-gold-lo);
+    border-radius: 4px;
+    background-color: var(--ba-panel-solid);
+    color: var(--ba-text-title);
+    font-size: 16px;
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.hud-hint__text {
+    font-size: 19px;
+    color: var(--ba-text-muted);
+    -unity-text-outline-width: 0.5px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
 /* ---------- Bottom centre: player panel ---------- */
-/* Reading order bottom-up: spell slots (what can I cast), level + XP, health (am I safe),
-   class + stocks. Everything sits in one 600px column so the eye never leaves the centre. */
+/* Reading order top-down: status + skill-point badge, class + stocks, health, spell slots, level + XP.
+   One 700px column, so the eye never leaves the centre of the lower third. */
 
 .hud-bottom {
     position: absolute;
-    bottom: 22px;
+    bottom: 30px;
     left: 0;
     right: 0;
     align-items: center;
 }
 
-.hud-statuses {
+.hud-dock {
+    width: 700px;
+}
+
+.hud-toprow {
+    min-height: 44px;
     margin-bottom: 8px;
 }
 
+.hud-statuses {
+    align-items: flex-end;
+}
+
 .hud-status {
-    font-size: 22px;
+    font-size: 21px;
     -unity-font-style: bold;
-    margin: 0 8px;
+    margin: 0 8px 0 0;
+    padding: 2px 10px;
+    border-width: 2px;
+    border-color: var(--ba-gold-lo);
+    border-radius: 4px;
+    background-color: var(--ba-panel);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--ba-outline);
 }
 
-.hud-dock {
-    width: 600px;
-    min-height: 40px;
-}
-
 .hud-player {
-    width: 600px;
+    width: 700px;
 }
 
 .hud-info {
-    margin-bottom: 4px;
+    margin-bottom: 6px;
     padding: 0 2px;
 }
 
 .hud-class {
-    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-definition: url("Fonts/CinzelDecorative-Bold.asset");
     -unity-font-style: bold;
-    font-size: 24px;
-    margin-right: 14px;
+    font-size: 26px;
+    letter-spacing: 2px;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--ba-outline);
 }
 
 .hud-hearts {
-    margin-right: 12px;
+    margin-left: 12px;
 }
 
 .hud-heart {
-    width: 16px;
-    height: 16px;
-    margin-right: 5px;
-    border-radius: 8px;
+    width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    border-radius: 9px;
     border-width: 2px;
-    border-color: var(--ba-bad);
-    background-color: var(--ba-bad);
+    border-color: var(--ba-health-hi);
+    background-color: var(--ba-health-hi);
 }
 
 .hud-heart--empty {
-    background-color: var(--ba-bar-track);
+    background-color: transparent;
+    border-color: var(--ba-stone-hi);
 }
 
 .hud-protected {
@@ -173,63 +267,82 @@
     -unity-font-style: bold;
 }
 
+.hud-health-bar {
+    height: 30px;
+    justify-content: flex-start;
+}
+
+.hud-health-lag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    background-color: rgba(255, 246, 246, 0.42);
+    transition-property: width;
+    transition-duration: 0.5s;
+    transition-delay: 0.4s;
+    transition-timing-function: ease-out;
+}
+
 .hud-health-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
     font-size: 22px;
-    color: var(--ba-text);
-    -unity-text-outline-width: 1px;
+    color: #FFFFFF;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--ba-outline);
 }
 
-.hud-health-bar {
-    height: 26px;
-}
-
-/* Level badge + XP bar */
+/* Level diamond + XP bar */
 
 .hud-progress {
-    margin-top: 6px;
+    margin-top: 24px;
+    padding-left: 10px;
 }
 
 .hud-level-badge {
-    flex-direction: row;
+    width: 38px;
+    height: 38px;
+    margin-right: 14px;
+    rotate: 45deg;
     align-items: center;
     justify-content: center;
-    min-width: 64px;
-    height: 30px;
-    padding: 0 10px;
-    margin-right: 8px;
-    border-radius: 15px;
     border-width: 2px;
-    border-color: var(--ba-xp);
+    border-color: var(--ba-gold);
     background-color: var(--ba-panel-solid);
 }
 
-.hud-level-badge .unity-label {
+.hud-level-badge__num {
+    rotate: -45deg;
     margin: 0;
     padding: 0;
-}
-
-.hud-level-badge .hud-level-badge__lv {
-    font-size: 16px;
-    color: var(--ba-text-muted);
-    margin-right: 4px;
-}
-
-.hud-level-badge__num {
-    font-size: 19px;
-    color: var(--ba-text-title);
+    font-size: 21px;
+    color: var(--ba-gold-hi);
+    -unity-text-align: middle-center;
 }
 
 .hud-xp-bar {
     flex-grow: 1;
-    height: 20px;
+    height: 16px;
     justify-content: flex-start;
 }
 
 .hud-xp-text {
-    margin: 0 0 0 8px;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
     padding: 0;
-    font-size: 14px;
+    font-size: 13px;
     -unity-text-align: middle-center;
     color: #FFFFFF;
     -unity-text-outline-width: 2px;
@@ -238,31 +351,28 @@
 
 .hud-progress .hud-power {
     font-size: 16px;
-    margin: 0 0 0 8px;
+    margin: 0 0 0 10px;
     padding: 0;
 }
 
-/* Unspent skill points: amber pill above the right end of the slots; pulses (class toggled from code). */
+/* Unspent skill points: gold pill at the right end of the status row; pulses (class toggled from code). */
 
 .hud-points {
-    position: absolute;
-    right: 0;
-    top: -50px;
-    height: 38px;
-    padding: 0 14px 0 6px;
-    border-radius: 19px;
+    height: 40px;
+    padding: 0 16px 0 6px;
+    border-radius: 20px;
     border-width: 2px;
-    border-color: var(--ba-text-title);
+    border-color: var(--ba-gold);
     background-color: rgba(92, 66, 24, 0.92);
     transition-property: scale, background-color, border-color;
-    transition-duration: 0.45s;
+    transition-duration: 0.8s;
     transition-timing-function: ease-in-out;
 }
 
 .hud-points--pulse {
-    scale: 1.08 1.08;
+    scale: 1.06 1.06;
     background-color: rgba(150, 104, 30, 0.96);
-    border-color: #FFFFFF;
+    border-color: var(--ba-gold-hi);
 }
 
 .hud-points .unity-label {
@@ -273,28 +383,30 @@
 .hud-points .hud-points__key {
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
-    font-size: 17px;
-    color: var(--ba-outline);
-    background-color: var(--ba-text-title);
+    font-size: 18px;
+    color: var(--ba-primary-text);
+    background-color: var(--ba-gold-hi);
     border-radius: 6px;
-    padding: 1px 8px;
-    margin-right: 8px;
+    padding: 2px 9px;
+    margin-right: 10px;
 }
 
 .hud-points__text {
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
     font-size: 22px;
-    color: var(--ba-text-title);
+    color: var(--ba-gold-hi);
     -unity-text-outline-width: 0.5px;
     -unity-text-outline-color: var(--ba-outline);
 }
 
-/* Keep spell slots and death/countdown labels visible while the Tab tree is open. */
+/* Keep spell slots and death/countdown labels visible while the K tree is open. */
 .hud--tree-open .hud-info,
 .hud--tree-open .hud-health-bar,
 .hud--tree-open .hud-progress,
-.hud--tree-open .hud-statuses {
+.hud--tree-open .hud-statuses,
+.hud--tree-open .hud-match,
+.hud--tree-open .hud-hints {
     visibility: hidden;
 }
 
@@ -322,20 +434,31 @@
 /* ---------- Spell slots (built by HudSlotView) ---------- */
 
 .hud-slots {
-    margin-top: 10px;
-    justify-content: space-between;
+    margin-top: 12px;
+    justify-content: center;
+    align-items: flex-end;
 }
 
 .hud-slot {
-    width: 88px;
-    height: 88px;
-    border-radius: 14px;
+    width: 84px;
+    height: 84px;
+    margin: 0 12px 16px 12px;
+    border-radius: 5px;
     border-width: 2px;
-    border-color: var(--ba-panel-rim);
-    background-color: var(--ba-panel-solid);
-    overflow: hidden;
+    border-color: var(--ba-gold-lo);
+    background-color: #0C0912;
     align-items: center;
     justify-content: center;
+    transition-property: border-color, scale;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-out;
+}
+
+.hud-slot--ult {
+    width: 104px;
+    height: 104px;
+    border-color: var(--ba-gold);
+    border-width: 3px;
 }
 
 .hud-slot .unity-label {
@@ -345,10 +468,10 @@
 
 .hud-slot__icon {
     position: absolute;
-    left: 2px;
-    top: 2px;
-    right: 2px;
-    bottom: 2px;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
     -unity-background-scale-mode: scale-to-fit;
 }
 
@@ -360,7 +483,6 @@
     right: 0;
     bottom: 0;
     overflow: hidden;
-    border-radius: 12px;
 }
 
 .cooldown-sweep__shade {
@@ -368,34 +490,41 @@
     left: 0;
     right: 0;
     top: 0;
-    background-color: rgba(6, 4, 12, 0.88);
+    background-color: rgba(6, 4, 12, 0.86);
     border-bottom-width: 2px;
-    border-color: var(--ba-text-title);
+    border-color: var(--ba-gold-hi);
 }
 
 .hud-slot__time {
-    font-size: 30px;
+    font-size: 34px;
     color: #FFFFFF;
+    -unity-font-style: bold;
     -unity-text-align: middle-center;
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--ba-outline);
-    background-color: rgba(6, 4, 12, 0.85);
-    border-radius: 6px;
     min-width: 44px;
+}
+
+.hud-slot--ult .hud-slot__time {
+    font-size: 40px;
 }
 
 .hud-slot .hud-slot__key {
     position: absolute;
-    left: 4px;
-    bottom: 4px;
-    min-width: 22px;
-    padding: 0 5px;
-    border-radius: 5px;
-    background-color: var(--ba-outline);
+    left: 50%;
+    bottom: -15px;
+    translate: -50% 0;
+    min-width: 30px;
+    height: 26px;
+    padding: 0 8px;
+    border-width: 1px;
+    border-color: var(--ba-gold-lo);
+    border-radius: 4px;
+    background-color: var(--ba-panel-solid);
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
-    font-size: 15px;
-    color: var(--ba-text);
+    font-size: 17px;
+    color: var(--ba-gold-hi);
     -unity-text-align: middle-center;
 }
 
@@ -415,26 +544,32 @@
     -unity-font-style: bold;
     font-size: 18px;
     margin-top: 4px;
-    color: var(--ba-text-muted);
+    color: var(--ba-text-dim);
 }
 
-/* States: ready = bright rim; cooling = darker rim; locked = dim stone + lock glyph; empty = dashed feel via muted text. */
+/* States: ready = gold rim; cooling = stone rim; locked = dim stone + lock glyph; empty = muted text;
+   flash = the 180 ms pop when a cooldown ends. */
 .hud-slot--ready {
-    border-color: rgba(255, 233, 184, 0.55);
+    border-color: var(--ba-gold);
 }
 
 .hud-slot--cooling {
-    border-color: rgba(255, 255, 255, 0.12);
+    border-color: var(--ba-stone);
 }
 
 .hud-slot--locked {
-    background-color: rgba(14, 11, 24, 0.78);
-    border-color: rgba(255, 255, 255, 0.08);
+    background-color: #120E19;
+    border-color: #2A2436;
 }
 
 .hud-slot--empty {
-    background-color: rgba(20, 16, 34, 0.7);
-    border-color: rgba(255, 233, 184, 0.30);
+    background-color: rgba(26, 22, 34, 0.7);
+    border-color: var(--ba-gold-lo);
+}
+
+.hud-slot--flash {
+    border-color: #FFFFFF;
+    scale: 1.12 1.12;
 }
 
 /* Lock glyph drawn with two boxes: shackle (open-bottom rounded rim) over a filled body. */
@@ -447,7 +582,7 @@
     height: 12px;
     border-width: 3px;
     border-bottom-width: 0;
-    border-color: var(--ba-text-muted);
+    border-color: var(--ba-text-dim);
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
 }
@@ -456,7 +591,181 @@
     width: 24px;
     height: 17px;
     border-radius: 4px;
-    background-color: var(--ba-text-muted);
+    background-color: var(--ba-text-dim);
+}
+
+/* ---------- Scoreboard (hold Tab; built by ScoreboardView) ---------- */
+
+.scoreboard {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(8, 6, 12, 0.72);
+    align-items: center;
+    justify-content: center;
+}
+
+.scoreboard__panel {
+    width: 1180px;
+    padding: 28px 40px 22px 40px;
+    background-color: rgba(24, 19, 33, 0.97);
+    border-width: 2px;
+    border-color: var(--ba-gold);
+    border-radius: 6px;
+}
+
+.scoreboard__head {
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(212, 165, 72, 0.35);
+}
+
+.scoreboard__title {
+    -unity-font-definition: url("Fonts/CinzelDecorative-Bold.asset");
+    -unity-font-style: bold;
+    font-size: 38px;
+    letter-spacing: 3px;
+    color: var(--ba-gold-hi);
+}
+
+.scoreboard__meta-key {
+    font-size: 22px;
+    color: var(--ba-text-muted);
+    margin-right: 8px;
+}
+
+.scoreboard__meta-key--gap {
+    margin-left: 32px;
+}
+
+.scoreboard__meta-val {
+    font-size: 24px;
+    color: var(--ba-text);
+}
+
+.scoreboard__cols {
+    padding: 0 18px 8px 22px;
+}
+
+.sb-col {
+    font-size: 17px;
+    letter-spacing: 2px;
+    color: var(--ba-text-dim);
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-style: bold;
+}
+
+.sb-col--rank { width: 56px; }
+.sb-col--class { width: 64px; }
+.sb-col--name { flex-grow: 1; }
+.sb-col--level { width: 110px; -unity-text-align: middle-center; }
+.sb-col--kills { width: 130px; -unity-text-align: middle-center; }
+.sb-col--deaths { width: 110px; -unity-text-align: middle-center; }
+.sb-col--stocks { width: 150px; -unity-text-align: middle-center; }
+
+.scoreboard__rows {
+    min-height: 60px;
+}
+
+.sb-row {
+    flex-direction: row;
+    align-items: center;
+    height: 56px;
+    margin-bottom: 6px;
+    padding: 0 18px 0 18px;
+    background-color: rgba(255, 255, 255, 0.045);
+    border-left-width: 4px;
+    border-left-color: var(--ba-none);
+}
+
+.sb-row--me {
+    background-color: rgba(92, 66, 24, 0.7);
+    border-width: 2px;
+    border-left-width: 4px;
+    border-color: var(--ba-gold);
+}
+
+.sb-row--out {
+    opacity: 0.5;
+}
+
+.sb-row .sb-col {
+    font-size: 28px;
+    letter-spacing: 0;
+    color: var(--ba-text);
+}
+
+.sb-row .sb-col--rank {
+    font-size: 30px;
+    color: var(--ba-text-muted);
+    padding-left: 4px;
+}
+
+.sb-row--first .sb-col--rank {
+    color: var(--ba-gold-hi);
+}
+
+.sb-row .sb-col--kills {
+    font-size: 32px;
+    color: var(--ba-gold-hi);
+}
+
+.sb-class {
+    width: 30px;
+    height: 30px;
+    margin: 0 16px 0 10px;
+    rotate: 45deg;
+    border-width: 3px;
+    border-color: var(--ba-none);
+    background-color: rgba(10, 7, 15, 0.8);
+}
+
+.sb-row .sb-name {
+    font-size: 30px;
+    color: var(--ba-text);
+    -unity-text-outline-width: 0.5px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
+.sb-class-name {
+    font-size: 19px;
+    letter-spacing: 1px;
+    margin-left: 14px;
+}
+
+.sb-you {
+    font-size: 16px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    color: var(--ba-primary-text);
+    background-color: var(--ba-gold-hi);
+    border-radius: 4px;
+    padding: 0 8px;
+    margin-left: 12px;
+}
+
+.sb-out {
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--ba-bad);
+    margin-left: 12px;
+}
+
+.sb-stocks {
+    width: 150px;
+    justify-content: center;
+}
+
+.scoreboard__foot {
+    margin-top: 10px;
+}
+
+.scoreboard__hint {
+    font-size: 20px;
+    color: var(--ba-text-muted);
 }
 
 /* ---------- Pause menu ---------- */

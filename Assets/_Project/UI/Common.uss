@@ -6,10 +6,10 @@
  * .uss files may add LAYOUT (sizes, positions, flex) but must not invent new colours:
  * use the variables below or the classes listed here.
  *
- * Look: dark, slightly violet translucent stone panels with a thin warm rim; chunky
- * rounded corners (matches the chunky low-poly KayKit art); parchment-white text with a
- * dark outline/shadow so it stays readable over a bright, busy arena. Arcane violet is
- * the action colour because red/blue/yellow belong to the classes.
+ * Look (Plan 10): dark violet-stone panels with a thin gold rim and small corner radii;
+ * parchment text with a dark outline/shadow so it stays readable over a bright, busy arena.
+ * Gold is the action colour (--ba-primary) because violet (storm), blue (frost) and orange (fire)
+ * belong to the classes; health is red. Palette source: docs/superpowers/mockups/hud-lobi/style.md.
  * Sizes assume a 1920x1080 reference resolution (PanelSettings scales).
  *
  * Fonts (dynamic TextCore font assets in UI/Fonts, built by UiAssetBuilder from the OFL
@@ -48,7 +48,7 @@
  *
  * Buttons (put on ui:Button; also works on a plain VisualElement+Label)
  *   .button           Standard button: dark stone, light rim, hover brightens, press sinks.
- *   .button--primary  Main action of a screen (Başlat, Lobi kur, Hazırım): arcane violet.
+ *   .button--primary  Main action of a screen (Başlat, Lobi kur, Hazırım): gold with dark text.
  *   .button--danger   Leaving/ending actions (Çık, Ayrıl, Maçı bitir): muted red rim.
  *   .button--disabled Looks inactive. Calling SetEnabled(false) gets the same look via :disabled;
  *                     add this class only when the element must stay clickable for a tooltip.
@@ -61,8 +61,8 @@
  *
  * Bars (a .bar containing one .bar__fill; set fill width in code as a percentage)
  *   .bar              Track: dark, rounded, thin light rim.
- *   .bar__fill        Fill (default: arcane violet).
- *   .bar__fill--health  Green health fill.  .bar__fill--low  Red low-health fill.
+ *   .bar__fill        Fill (default: gold).
+ *   .bar__fill--health  Red health fill.  .bar__fill--low  Red low-health fill.
  *   .bar__fill--xp      Gold XP fill.       .bar__fill--cooldown  Translucent white cooldown sweep.
  *
  * Lists / tables
@@ -72,15 +72,15 @@
  * Form controls (styled globally, so any screen that adds one stays readable; the default
  * runtime theme paints inputs light, which made our light text invisible)
  *   TextField         .unity-base-text-field__input: dark inset stone fill, thin rim, light text,
- *                     gold caret, violet selection; hover brightens the rim, focus = violet rim.
+ *                     gold caret and selection; hover brightens the rim, focus = bright gold rim.
  *                     Placeholder text (placeholder-text attribute) is muted.
  *   Field labels      .unity-base-field__label stays parchment-white (default theme turns it blue
  *                     on focus/hover); focused field label turns gold.
  *   .field-label      Small muted caps-ish label placed ABOVE an input ("Adın", "Adres").
- *   Slider            Dark 8px track with rim, violet dragger, gold rim when focused.
+ *   Slider            Dark 8px track with rim, gold dragger, gold rim when focused.
  *   (Rules that must beat the default theme use the same or higher specificity and per-side
  *   border colours: the theme colours borders per side with multi-class selectors.)
- *   Toggle            Dark box with rim, violet when checked, light check mark.
+ *   Toggle            Dark box with rim, gold when checked, light check mark.
  *   ScrollView        Thin dark scrollbars with a light thumb (none used yet; covered anyway).
  *
  * Settings panel (SettingsPanel.uxml / SettingsPanel.cs)
@@ -88,43 +88,62 @@
  */
 
 :root {
-    --ba-text: #F4EFE6;
-    --ba-text-muted: #ADA6BD;
+    --ba-text: #EDE3CC;
+    --ba-text-muted: #A49BB5;
+    --ba-text-dim: #6E6680;
     --ba-text-title: #FFE9B8;
     --ba-outline: rgba(10, 6, 18, 0.9);
 
-    --ba-panel: rgba(20, 16, 34, 0.84);
-    --ba-panel-solid: rgba(20, 16, 34, 0.94);
-    --ba-panel-rim: rgba(255, 233, 184, 0.22);
-    --ba-overlay: rgba(6, 4, 12, 0.62);
+    --ba-panel: rgba(26, 22, 34, 0.84);
+    --ba-panel-solid: rgba(26, 22, 34, 0.94);
+    --ba-panel-top: rgba(35, 29, 47, 0.96);
+    --ba-panel-rim: rgba(212, 165, 72, 0.45);
+    --ba-overlay: rgba(8, 6, 12, 0.66);
 
-    --ba-button: rgba(48, 40, 72, 0.95);
-    --ba-button-hover: rgba(70, 60, 104, 0.98);
-    --ba-button-press: rgba(34, 28, 52, 1);
-    --ba-button-rim: rgba(255, 255, 255, 0.18);
+    --ba-stone: #3A3346;
+    --ba-stone-hi: #52486A;
+    --ba-gold: #D4A548;
+    --ba-gold-hi: #FFE9B8;
+    --ba-gold-lo: #7E5F26;
 
-    --ba-primary: #7B5CD6;
-    --ba-primary-hover: #9277E6;
-    --ba-primary-press: #6247B8;
-    --ba-primary-rim: #C3B2FF;
+    --ba-button: rgba(58, 51, 70, 0.95);
+    --ba-button-hover: rgba(82, 72, 106, 0.98);
+    --ba-button-press: rgba(42, 36, 54, 1);
+    --ba-button-rim: rgba(212, 165, 72, 0.30);
+
+    --ba-primary: #D4A548;
+    --ba-primary-hover: #E6BA5E;
+    --ba-primary-press: #B98B33;
+    --ba-primary-rim: #FFE9B8;
+    --ba-primary-text: #1B1305;
 
     --ba-danger: #B8433A;
-    --ba-good: #6FD383;
+    --ba-good: #7ED492;
     --ba-bad: #FF6B5B;
 
-    --ba-fire: #E5533D;
-    --ba-frost: #4FA3E8;
-    --ba-storm: #F2C94C;
+    --ba-fire: #FF782E;
+    --ba-fire-lo: #A33826;
+    --ba-fire-hi: #FFE4A0;
+    --ba-frost: #91CDFF;
+    --ba-frost-lo: #355A91;
+    --ba-frost-hi: #E5FAFF;
+    --ba-storm: #A678F2;
+    --ba-storm-lo: #5E3AA8;
+    --ba-storm-hi: #FFDE65;
+    --ba-water: #2BC6A5;
+    --ba-earth: #C08E55;
     --ba-none: #8A8F98;
 
-    --ba-bar-track: rgba(8, 6, 14, 0.8);
+    --ba-bar-track: rgba(10, 7, 15, 0.88);
     --ba-input: rgba(10, 8, 18, 0.92);
     --ba-input-focus: rgba(16, 12, 30, 0.96);
-    --ba-input-rim: rgba(255, 255, 255, 0.20);
-    --ba-selection: rgba(123, 92, 214, 0.38);
+    --ba-input-rim: rgba(255, 233, 184, 0.20);
+    --ba-selection: rgba(212, 165, 72, 0.38);
     --ba-card: rgba(255, 255, 255, 0.06);
-    --ba-health: #5FCB6B;
-    --ba-xp: #F2B84C;
+    --ba-health: #D9363E;
+    --ba-health-hi: #FF6B5B;
+    --ba-shield: #BFE3FF;
+    --ba-xp: #D4A548;
 
     color: var(--ba-text);
     font-size: 22px;
@@ -155,7 +174,7 @@
     background-color: var(--ba-panel);
     border-width: 2px;
     border-color: var(--ba-panel-rim);
-    border-radius: 16px;
+    border-radius: 6px;
     padding: 24px 28px;
     color: var(--ba-text);
 }
@@ -248,7 +267,7 @@
     background-color: var(--ba-button);
     border-width: 2px;
     border-color: var(--ba-button-rim);
-    border-radius: 12px;
+    border-radius: 6px;
     color: var(--ba-text);
     font-size: 24px;
     -unity-font-style: bold;
@@ -282,7 +301,7 @@
 .button--primary {
     background-color: var(--ba-primary);
     border-color: var(--ba-primary-rim);
-    color: #FFFFFF;
+    color: var(--ba-primary-text);
 }
 
 .button--primary:hover {
@@ -354,9 +373,9 @@
     color: #FFFFFF;
 }
 
-.button--selected.class-fire { background-color: rgba(229, 83, 61, 0.35); }
-.button--selected.class-frost { background-color: rgba(79, 163, 232, 0.35); }
-.button--selected.class-storm { background-color: rgba(242, 201, 76, 0.30); }
+.button--selected.class-fire { background-color: rgba(255, 120, 46, 0.35); }
+.button--selected.class-frost { background-color: rgba(145, 205, 255, 0.30); }
+.button--selected.class-storm { background-color: rgba(166, 120, 242, 0.35); }
 
 /* ---------- Bars ---------- */
 
@@ -364,8 +383,8 @@
     height: 22px;
     background-color: var(--ba-bar-track);
     border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.16);
-    border-radius: 8px;
+    border-color: rgba(126, 95, 38, 0.9);
+    border-radius: 4px;
     overflow: hidden;
     flex-direction: row;
 }
@@ -374,7 +393,7 @@
     height: 100%;
     width: 100%;
     background-color: var(--ba-primary);
-    border-radius: 6px;
+    border-radius: 2px;
     transition-property: width;
     transition-duration: 0.12s;
 }
@@ -400,7 +419,7 @@
 .list-row--highlight {
     background-color: rgba(92, 66, 24, 0.55);
     border-width: 2px;
-    border-color: var(--ba-text-title);
+    border-color: var(--ba-gold);
 }
 
 .list-row .unity-label {

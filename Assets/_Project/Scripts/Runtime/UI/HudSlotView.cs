@@ -39,7 +39,7 @@ namespace BuyucuArena.UI
 
     /// <summary>
     /// One HUD spell slot built in code: icon, radial sweep, seconds, key chip, lock glyph with
-    /// "Lv N", or "Tab: seç" when the slot is open but empty. Shared by HudScreen and MenuCapture.
+    /// "Lv N", or "K: seç" when the slot is open but empty. Shared by HudScreen and MenuCapture.
     /// </summary>
     public sealed class HudSlotView
     {
@@ -51,6 +51,7 @@ namespace BuyucuArena.UI
         private readonly VisualElement _lock;
         private readonly Label _lockLevel;
         private readonly Label _empty;
+        private const long FlashMillis = 180;
         private Sprite _shownIcon;
         private string _shownState;
 
@@ -62,13 +63,14 @@ namespace BuyucuArena.UI
             _sweep.AddToClassList("hud-slot__sweep");
             _time = MakeLabel("numeric hud-slot__time");
             _empty = MakeLabel("hud-slot__empty");
-            _empty.text = "Tab: seç";
+            _empty.text = "K: seç";
             _lock = Make("hud-slot__lock");
             _lock.Add(LockGlyph());
             _lockLevel = MakeLabel("hud-slot__lv");
             _lock.Add(_lockLevel);
             _key = MakeLabel("hud-slot__key");
             _key.text = SpellSlots.ShortKeys[slot];
+            if (slot == SpellSlots.Ultimate) Root.AddToClassList("hud-slot--ult");
             Root.Add(_icon);
             Root.Add(_sweep);
             Root.Add(_time);
@@ -109,6 +111,7 @@ namespace BuyucuArena.UI
                 Root.EnableInClassList("hud-slot--ready", state == "ready");
                 _lock.EnableInClassList("hidden", !model.Locked);
                 _empty.EnableInClassList("hidden", !model.Empty);
+                if (HudBadgeRules.ShouldFlashReady(_shownState, state)) Flash();
                 _shownState = state;
             }
             if (_lockLevel.text != model.LockLabel) _lockLevel.text = model.LockLabel;
@@ -120,6 +123,12 @@ namespace BuyucuArena.UI
             }
             _sweep.Fraction = model.CooldownFraction;
             if (_time.text != model.CooldownText) _time.text = model.CooldownText;
+        }
+
+        private void Flash()
+        {
+            Root.AddToClassList("hud-slot--flash");
+            Root.schedule.Execute(() => Root.RemoveFromClassList("hud-slot--flash")).StartingIn(FlashMillis);
         }
 
         private static VisualElement Make(string classes, string name = null)

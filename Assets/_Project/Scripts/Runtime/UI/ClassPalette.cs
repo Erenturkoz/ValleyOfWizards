@@ -15,9 +15,9 @@ namespace BuyucuArena.UI
         public const string UssStorm = "class-storm";
         public const string UssUnknown = "class-none";
 
-        private static readonly Color Fire = new Color32(0xE5, 0x53, 0x3D, 0xFF);
-        private static readonly Color Frost = new Color32(0x4F, 0xA3, 0xE8, 0xFF);
-        private static readonly Color Storm = new Color32(0xF2, 0xC9, 0x4C, 0xFF);
+        private static readonly Color Fire = new Color32(0xFF, 0x78, 0x2E, 0xFF);
+        private static readonly Color Frost = new Color32(0x91, 0xCD, 0xFF, 0xFF);
+        private static readonly Color Storm = new Color32(0xA6, 0x78, 0xF2, 0xFF);
         private static readonly Color Unknown = new Color32(0x8A, 0x8F, 0x98, 0xFF);
 
         public static Color ColorOf(byte kit)
@@ -27,6 +27,20 @@ namespace BuyucuArena.UI
                 case 0: return Fire;
                 case 1: return Frost;
                 case 2: return Storm;
+                default: return Unknown;
+            }
+        }
+
+        /// <summary>Element frame colour for spell icons (kill feed, tree): Fire, Frost, Lightning = storm, Wind, Water.</summary>
+        public static Color ColorOfElement(BuyucuArena.Elements.ElementKind element)
+        {
+            switch (element)
+            {
+                case BuyucuArena.Elements.ElementKind.Fire: return Fire;
+                case BuyucuArena.Elements.ElementKind.Frost: return Frost;
+                case BuyucuArena.Elements.ElementKind.Lightning: return Storm;
+                case BuyucuArena.Elements.ElementKind.Wind: return new Color32(0x9F, 0xE0, 0xC2, 0xFF);
+                case BuyucuArena.Elements.ElementKind.Water: return new Color32(0x2B, 0xC6, 0xA5, 0xFF);
                 default: return Unknown;
             }
         }

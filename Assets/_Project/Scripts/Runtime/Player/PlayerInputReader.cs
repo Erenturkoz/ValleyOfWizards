@@ -235,7 +235,7 @@ namespace BuyucuArena.Player
             return released;
         }
 
-        /// <summary>Returns one Tab press; the tree UI owns toggling TreeOpen.</summary>
+        /// <summary>Returns one K press; the tree UI owns toggling TreeOpen (key K).</summary>
         public bool ConsumeToggleTreePressed()
         {
             if (!CanReadPress()) return false;

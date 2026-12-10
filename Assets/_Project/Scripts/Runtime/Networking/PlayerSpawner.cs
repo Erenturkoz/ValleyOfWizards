@@ -21,8 +21,10 @@ namespace BuyucuArena.Networking
         public readonly int KillerClientId;
         public readonly int VictimClientId;
         public readonly bool Eliminated;
-        public DeathReport(int killerClientId, int victimClientId, bool eliminated)
+        public readonly byte SpellId;
+        public DeathReport(int killerClientId, int victimClientId, bool eliminated, byte spellId = 0)
         {
+            SpellId = spellId;
             KillerClientId = killerClientId;
             VictimClientId = victimClientId;
             Eliminated = eliminated;
@@ -315,7 +317,7 @@ namespace BuyucuArena.Networking
                 matchEvents.RpcLocalDied(connection, eliminated ? 0f : delay, eliminated, remainingStocks);
             ServerDeath?.Invoke(new DeathReport(
                 hit.AttackerClientId < 0 || hit.AttackerClientId == connection.ClientId ? -1 : hit.AttackerClientId,
-                connection.ClientId, eliminated));
+                connection.ClientId, eliminated, hit.IsPeriodic ? (byte)0 : hit.SpellId));
         }
 
         private IEnumerator RespawnAfter(NetworkConnection connection, float delay)

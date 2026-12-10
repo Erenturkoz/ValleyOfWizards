@@ -119,6 +119,15 @@ namespace BuyucuArena.UI
                     new[] { 0f, 0f, 0f, 0.6f, 0f, 14.3f }, new[] { 0f, 0f, 0f, 1f, 0f, 25f });
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("hud_level16.png");
+
+                FillKillFeed(hud, samples);
+                yield return new WaitForSecondsRealtime(StepSeconds);
+                yield return Shot("hud_killfeed.png");
+
+                FillScoreboard(hud);
+                yield return new WaitForSecondsRealtime(StepSeconds);
+                yield return Shot("scoreboard_sample.png");
+                hud.Q("scoreboard-root")?.AddToClassList("hidden");
             }
 
             var treeRoot = AddDocument(samples.skillTree, panelSettings, 15);
@@ -215,6 +224,8 @@ namespace BuyucuArena.UI
             root.Q("hud-root")?.RemoveFromClassList("hidden");
             SetText(root, "hud-timer", "4:07");
             SetText(root, "hud-remaining", "Kalan: 5 oyuncu");
+            SetText(root, "hud-rank", "2/8");
+            SetText(root, "hud-kills", "9");
             SetText(root, "hud-level", level.ToString());
             SetText(root, "hud-class", "Ateş");
             var cls = root.Q<Label>("hud-class");
@@ -226,6 +237,8 @@ namespace BuyucuArena.UI
             {
                 float f = health / (float)maxHealth;
                 fill.style.width = Length.Percent(f * 100f);
+                var lag = root.Q("hud-health-lag");
+                if (lag != null) lag.style.width = Length.Percent(f * 100f);
                 fill.EnableInClassList("bar__fill--low", f < 0.3f);
                 fill.EnableInClassList("bar__fill--health", f >= 0.3f);
             }
@@ -254,6 +267,45 @@ namespace BuyucuArena.UI
                 slots[i].Apply(HudSlotViewModel.Create(i, level, spell, remaining[i], total[i]));
             }
         }
+
+        private static void FillKillFeed(VisualElement root, MenuCaptureSamples samples)
+        {
+            var feed = root.Q("hud-killfeed");
+            if (feed == null) return;
+            feed.Clear();
+            // Fire kit sample spells: 1 Ateş Topu, 2 Patlama, 8 Meteor, 12 Lav Gölü.
+            feed.Add(KillFeedView.BuildRow(new KillFeedEntry { Kind = KillFeedKind.Kill, ActorName = "Defne", ActorKit = 1,
+                TargetName = "Çınar", TargetKit = 0, SpellId = 2 }, samples.spells, SampleName));
+            feed.Add(KillFeedView.BuildRow(new KillFeedEntry { Kind = KillFeedKind.Kill, ActorName = SampleName, ActorKit = 0,
+                TargetName = "Bora", TargetKit = 2, SpellId = 8 }, samples.spells, SampleName));
+            feed.Add(KillFeedView.BuildRow(new KillFeedEntry { Kind = KillFeedKind.Kill, ActorName = "Tolga_Alev", ActorKit = 0,
+                TargetName = "Yiğit", TargetKit = 1, SpellId = 12, Eliminated = true }, samples.spells, SampleName));
+            feed.Add(KillFeedView.BuildRow(new KillFeedEntry { Kind = KillFeedKind.Died, TargetName = "Selin",
+                TargetKit = 1 }, samples.spells, SampleName));
+        }
+
+        private static void FillScoreboard(VisualElement root)
+        {
+            root.Q("scoreboard-root")?.RemoveFromClassList("hidden");
+            SetText(root, "scoreboard-time", "6:42");
+            SetText(root, "scoreboard-alive", "5 / 8");
+            var rows = new System.Collections.Generic.List<ScoreEntry>
+            {
+                Sample(1, "Defne", 1, 8, 12, 2, 3), Sample(2, SampleName, 0, 7, 9, 3, 2),
+                Sample(3, "Kuzgun", 2, 7, 8, 4, 2), Sample(4, "Tolga_Alev", 0, 6, 7, 4, 1),
+                Sample(5, "Şule Öztürk", 1, 5, 4, 5, 0), Sample(6, "İpek", 2, 4, 3, 5, 1),
+                Sample(7, "Yiğit", 1, 3, 1, 6, 0), Sample(8, "Bora", 2, 3, 0, 5, 0, left: true)
+            };
+            ScoreboardRules.Order(rows);
+            ScoreboardView.Populate(root.Q("scoreboard-rows"), rows, 2, 3);
+        }
+
+        private static ScoreEntry Sample(int id, string name, byte kit, int level, int kills, int deaths, int stocks,
+            bool left = false) => new ScoreEntry
+        {
+            ClientId = id, Name = name, Kit = kit, Level = (byte)level, Kills = (ushort)kills,
+            Deaths = (ushort)deaths, Stocks = (byte)stocks, Left = left
+        };
 
         private static void FillResults(VisualElement root)
         {

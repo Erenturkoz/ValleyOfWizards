@@ -10,5 +10,7 @@ namespace BuyucuArena.Match
         public string TargetName;
         public byte TargetKit;
         public bool Eliminated;
+        /// <summary>Spell that landed the killing blow; 0 for periodic damage, falls and departures.</summary>
+        public byte SpellId;
     }
 }

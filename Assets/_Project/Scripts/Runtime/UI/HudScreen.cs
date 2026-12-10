@@ -13,7 +13,8 @@ namespace BuyucuArena.UI
     /// Match HUD (UIDocument Hud.uxml, Plan 7 layout). Visible only while a match is Playing; the timer
     /// and kill feed stay up while spectating, the player panel only for a living local player.
     /// Six spell slots (HudSlotView/HudSlotViewModel), level badge + XP, and the pulsing
-    /// "Tab · N puan" badge while skill points are unspent. The Tab tree screen is SkillTreeScreen.
+    /// "K · N yetenek puanı" badge while skill points are unspent, match info (time, rank, kills) top left
+    /// and the key hints. The K tree screen is SkillTreeScreen; the Tab table is ScoreboardView.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class HudScreen : MonoBehaviour
@@ -36,7 +37,10 @@ namespace BuyucuArena.UI
 
         private VisualElement _root;
         private Label _timer, _remaining, _reaction, _milestone, _death, _deathSub;
-        private VisualElement _player, _hearts, _healthFill, _xpFill, _statuses;
+        private VisualElement _player, _hearts, _healthFill, _healthLag, _xpFill, _statuses;
+        private Label _rank, _kills;
+        private string _shownRank;
+        private int _shownKills = -1;
         private Label _level, _class, _protected, _healthText, _xpText, _power, _pointsText;
         private VisualElement _points;
         private HudSlotView[] _slots;
@@ -103,6 +107,9 @@ namespace BuyucuArena.UI
             _statuses = _root.Q<VisualElement>("hud-statuses");
             _hearts = _root.Q<VisualElement>("hud-hearts");
             _healthFill = _root.Q<VisualElement>("hud-health-fill");
+            _healthLag = _root.Q<VisualElement>("hud-health-lag");
+            _rank = _root.Q<Label>("hud-rank");
+            _kills = _root.Q<Label>("hud-kills");
             _xpFill = _root.Q<VisualElement>("hud-xp-fill");
             _level = _root.Q<Label>("hud-level");
             _class = _root.Q<Label>("hud-class");
@@ -154,6 +161,8 @@ namespace BuyucuArena.UI
         private void InvalidateCaches()
         {
             _shownSeconds = _shownRemaining = _shownHealth = _shownMax = -1;
+            _shownRank = null;
+            _shownKills = -1;
             _shownStocks = _shownTotal = _shownLevel = _shownPower = _shownXp = _shownKit = -1;
             _shownPoints = -1;
             for (int i = 0; i < _cooldownTotal.Length; i++) _cooldownTotal[i] = _cooldownLast[i] = 0f;
@@ -236,6 +245,26 @@ namespace BuyucuArena.UI
                 _shownRemaining = left;
                 _remaining.text = "Kalan: " + left + " oyuncu";
             }
+            UpdateMatchScore(director);
+        }
+
+        private void UpdateMatchScore(MatchDirector director)
+        {
+            if (!director.IsClientStarted) return;
+            int me = director.LocalClientId;
+            var scores = director.Scores;
+            string rank = ScoreboardRules.RankLabel(ScoreboardRules.RankOfClient(scores, me), scores.Count);
+            if (rank != _shownRank)
+            {
+                _shownRank = rank;
+                _rank.text = rank;
+            }
+            int kills = ScoreboardRules.KillsOf(scores, me);
+            if (kills != _shownKills)
+            {
+                _shownKills = kills;
+                _kills.text = kills.ToString();
+            }
         }
 
         private void UpdateAnnouncements()
@@ -303,9 +332,9 @@ namespace BuyucuArena.UI
             {
                 // Several levels can arrive at once; announce the highest milestone crossed.
                 _milestoneText = Crossed(_lastLevel, level, ProgressionRules.UltimateLevel) ? "Son büyü hazır: R"
-                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(4)) ? "F slotu açıldı! (Tab)"
-                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(3)) ? "E slotu açıldı! (Tab)"
-                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(2)) ? "Q slotu açıldı! (Tab)"
+                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(4)) ? "F slotu açıldı! (K)"
+                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(3)) ? "E slotu açıldı! (K)"
+                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(2)) ? "Q slotu açıldı! (K)"
                     : LevelNames[Mathf.Clamp(level, 1, ProgressionRules.MaxLevel)];
                 _milestoneEndsAt = Time.unscaledTime + MilestoneSeconds;
             }
@@ -325,6 +354,7 @@ namespace BuyucuArena.UI
                 _healthText.text = health + " / " + max;
                 float fill = Mathf.Clamp01(health / (float)max);
                 _healthFill.style.width = new Length(fill * 100f, LengthUnit.Percent);
+                _healthLag.style.width = new Length(fill * 100f, LengthUnit.Percent);
                 bool low = fill < LowHealth;
                 if (low != _shownLow)
                 {
@@ -414,11 +444,11 @@ namespace BuyucuArena.UI
             }
         }
 
-        /// <summary>Pulsing "Tab · N puan" badge; also shown while dead (the tree is editable then).</summary>
+        /// <summary>Pulsing "K · N yetenek puanı" badge; also shown while dead (the tree is editable then).</summary>
         private void UpdatePoints(bool showPlayer)
         {
             int points = _progression != null && !_eliminated ? _progression.UnspentPoints : 0;
-            bool show = points > 0 && (showPlayer || _dead) && !PlayerInputReader.TreeOpen;
+            bool show = HudBadgeRules.ShowPointsBadge(points, showPlayer, _dead, PlayerInputReader.TreeOpen);
             ShowPoints(_points, _pointsText, show ? points : 0, ref _shownPoints);
             if (!show) return;
             if (Time.unscaledTime >= _nextPulse)
@@ -434,7 +464,7 @@ namespace BuyucuArena.UI
             if (badge == null || points == shown) return;
             shown = points;
             badge.EnableInClassList("hidden", points <= 0);
-            if (points > 0 && text != null) text.text = points + " puan";
+            if (points > 0 && text != null) text.text = HudBadgeRules.PointsText(points);
         }
 
         private void UpdateStatusBadges()
