@@ -108,7 +108,7 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="scoreboard-rows" class="scoreboard__rows" picking-mode="Ignore" />
                 <ui:VisualElement class="row scoreboard__foot" picking-mode="Ignore">
-                    <ui:Label text="Sıralama: öldürme, sonra az ölüm" class="scoreboard__hint" picking-mode="Ignore" />
+                    <ui:Label text="Sıralama: kalan hak, sonra öldürme" class="scoreboard__hint" picking-mode="Ignore" />
                     <ui:VisualElement class="spacer" picking-mode="Ignore" />
                     <ui:Label text="Tab" class="hud-keycap" picking-mode="Ignore" />
                     <ui:Label text="basılı tut" class="scoreboard__hint" picking-mode="Ignore" />

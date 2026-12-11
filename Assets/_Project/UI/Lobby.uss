@@ -1,104 +1,458 @@
-/* Layout only. Colours and typography come from Common.uss. */
+/* Layout and lobby-only frames (mockup lobby-a.html). Colours come from Common.uss variables. */
 
-.lobby__panel {
-    width: 1100px;
-    align-items: stretch;
+.class-water {
+    border-color: var(--ba-water);
+    color: var(--ba-water);
 }
 
-.lobby__header {
-    margin-bottom: 18px;
+.class-earth {
+    border-color: var(--ba-earth);
+    color: var(--ba-earth);
 }
 
-.lobby__body {
+.lobby {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(8, 6, 12, 0.18);
+}
+
+/* ---------- Top bar ---------- */
+
+.lobby-top {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    height: 96px;
     flex-direction: row;
-    align-items: stretch;
+    align-items: center;
+    padding: 0 44px;
+    background-color: rgba(8, 6, 12, 0.78);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ba-panel-rim);
 }
 
-.lobby__left {
-    width: 560px;
-    margin-right: 28px;
+.lobby-top__title {
+    margin-right: 40px;
 }
 
-.lobby__right {
-    flex-grow: 1;
-    flex-basis: 0;
+.lobby-title {
+    -unity-font-definition: url("Fonts/CinzelDecorative-Bold.asset");
+    font-size: 34px;
+    -unity-font-style: bold;
+    letter-spacing: 4px;
+    color: var(--ba-gold-hi);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--ba-outline);
 }
 
-.lobby__players {
-    min-height: 360px;
+.lobby-subtitle {
+    font-size: 19px;
+    letter-spacing: 3px;
+    color: var(--ba-text-muted);
 }
 
-.lobby__invite {
-    min-width: 0;
-    align-self: flex-start;
-    margin-top: 10px;
+.lobby-chip {
+    flex-direction: row;
+    align-items: center;
+    height: 50px;
+    margin-right: 16px;
+    padding: 0 16px;
+    background-color: var(--ba-panel-solid);
+    border-width: 2px;
+    border-color: var(--ba-stone-hi);
+    border-radius: 6px;
 }
 
-.lobby__classes .button {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-width: 0;
-    margin: 6px 6px 6px 0;
-}
-
-.lobby__slots {
-    margin-top: 14px;
-}
-
-.lobby__slots .label {
-    margin: 3px 0;
-    white-space: normal;
-}
-
-.lobby__settings {
-    margin-top: 18px;
-}
-
-.lobby__setting-label {
+.lobby-chip__key {
+    font-size: 22px;
+    color: var(--ba-text-muted);
     margin-right: 12px;
 }
 
-.lobby__setting-label--second {
-    margin-left: 36px;
+.lobby-chip__value {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: var(--ba-gold-hi);
 }
 
-.lobby__settings .button {
+.lobby-option {
     min-width: 0;
-    min-height: 44px;
+    min-height: 36px;
     margin: 0 6px 0 0;
-    padding: 4px 16px;
+    padding: 0 14px;
+    font-size: 22px;
 }
 
-.lobby__setting-value {
-    min-width: 60px;
+.lobby-invite {
+    min-width: 0;
+    margin: 0;
 }
 
-.lobby__footer {
-    margin-top: 18px;
+/* ---------- Player cards ---------- */
+
+.lobby-col {
+    position: absolute;
+    top: 128px;
+    width: 440px;
 }
 
-.lobby__footer .button {
+.lobby-col--left {
+    left: 44px;
+}
+
+.lobby-col--right {
+    right: 44px;
+}
+
+.lobby-card {
+    height: 176px;
+    margin-bottom: 14px;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 22px 0 30px;
+    background-color: var(--ba-panel-solid);
+    border-width: 2px;
+    border-color: var(--ba-stone-hi);
+    border-radius: 6px;
+    transition-property: border-color, background-color;
+    transition-duration: 0.15s;
+}
+
+.lobby-card--ready {
+    border-color: var(--ba-gold);
+    background-color: rgba(52, 40, 22, 0.94);
+}
+
+.lobby-card--me {
+    border-color: var(--ba-gold-hi);
+}
+
+.lobby-card__edge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+}
+
+.lobby-card__emblem {
+    width: 84px;
+    height: 84px;
+    margin-right: 20px;
+    flex-shrink: 0;
+    border-width: 3px;
+    border-radius: 42px;
+    background-color: rgba(10, 8, 18, 0.9);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.lobby-card__info {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.lobby-card__name-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.lobby-card__name {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: var(--ba-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+}
+
+.lobby-crown {
+    width: 16px;
+    height: 16px;
     margin-right: 12px;
-    min-width: 200px;
+    flex-shrink: 0;
+    background-color: var(--ba-gold);
+    border-width: 2px;
+    border-color: var(--ba-gold-hi);
+    rotate: 45deg;
 }
 
-.lobby__row-name {
-    width: 190px;
+.lobby-card__class {
+    font-size: 22px;
+    letter-spacing: 3px;
     -unity-font-style: bold;
 }
 
-.lobby__row-class {
-    width: 120px;
-    border-width: 0;
+.lobby-badge {
+    align-self: flex-start;
+    margin-top: 10px;
+    padding: 3px 14px;
+    font-size: 20px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    border-width: 2px;
+    border-radius: 4px;
 }
 
-.lobby__row-status {
-    width: 140px;
+.lobby-badge--ok {
+    color: var(--ba-gold-hi);
+    background-color: rgba(212, 165, 72, 0.18);
+    border-color: var(--ba-gold);
 }
 
-.lobby__row-tag {
-    flex-grow: 1;
+.lobby-badge--wait {
+    color: var(--ba-text-muted);
+    background-color: rgba(58, 51, 70, 0.7);
+    border-color: var(--ba-stone-hi);
 }
+
+.lobby-card__num {
+    position: absolute;
+    right: 16px;
+    top: 8px;
+    font-size: 20px;
+    color: var(--ba-text-dim);
+}
+
+.lobby-card__you {
+    position: absolute;
+    left: 30px;
+    top: -2px;
+    padding: 0 10px;
+    font-size: 16px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    background-color: var(--ba-gold-hi);
+    color: var(--ba-primary-text);
+}
+
+.lobby-card--empty {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+    background-color: rgba(18, 14, 26, 0.6);
+    border-color: var(--ba-stone);
+}
+
+.lobby-card__waiting {
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--ba-text-dim);
+}
+
+.lobby-card__invite {
+    margin-top: 10px;
+    font-size: 28px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    color: var(--ba-gold);
+}
+
+.lobby-card--invite:hover {
+    border-color: var(--ba-gold);
+    background-color: rgba(52, 40, 22, 0.7);
+}
+
+/* ---------- Centre: class name, spells, picker ---------- */
+
+.lobby-mid {
+    position: absolute;
+    left: 500px;
+    right: 500px;
+    top: 108px;
+    bottom: 138px;
+}
+
+.lobby-mid__head {
+    align-items: center;
+}
+
+.lobby-cname {
+    -unity-font-definition: url("Fonts/CinzelDecorative-Bold.asset");
+    font-size: 80px;
+    -unity-font-style: bold;
+    letter-spacing: 8px;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--ba-outline);
+    text-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+}
+
+.lobby-ctag {
+    font-size: 28px;
+    letter-spacing: 5px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--ba-text);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
+.lobby-spells {
+    flex-direction: row;
+    justify-content: center;
+    margin-bottom: 26px;
+}
+
+.lobby-spell {
+    width: 150px;
+    margin: 0 16px;
+    align-items: center;
+}
+
+.lobby-spell__icon {
+    width: 84px;
+    height: 84px;
+    border-width: 3px;
+    border-radius: 8px;
+    background-color: rgba(10, 8, 18, 0.9);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.lobby-spell__key {
+    margin-top: 6px;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--ba-text-muted);
+    -unity-font-style: bold;
+}
+
+.lobby-spell__name {
+    margin-top: 0;
+    font-size: 20px;
+    color: var(--ba-text);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
+.lobby-classes {
+    flex-direction: row;
+    justify-content: center;
+    padding-top: 20px;
+}
+
+.lobby-class {
+    width: 162px;
+    height: 176px;
+    margin: 0 9px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ba-panel-solid);
+    border-width: 2px;
+    border-radius: 6px;
+    transition-property: translate, scale, background-color, border-color;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+}
+
+.lobby-class:hover {
+    background-color: var(--ba-button-hover);
+}
+
+.lobby-class__emblem {
+    width: 70px;
+    height: 70px;
+    margin-bottom: 8px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.lobby-class__name {
+    -unity-font-definition: url("Fonts/CinzelDecorative-Bold.asset");
+    font-size: 24px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: var(--ba-text);
+}
+
+.lobby-class--selected {
+    translate: 0 -14px;
+    scale: 1.06 1.06;
+    border-width: 4px;
+}
+
+.lobby-class--selected.class-fire { background-color: rgba(255, 120, 46, 0.30); }
+.lobby-class--selected.class-frost { background-color: rgba(145, 205, 255, 0.26); }
+.lobby-class--selected.class-storm { background-color: rgba(166, 120, 242, 0.30); }
+
+.lobby-class--locked {
+    background-color: rgba(18, 14, 26, 0.75);
+    border-color: var(--ba-stone);
+}
+
+.lobby-class--locked:hover {
+    background-color: rgba(18, 14, 26, 0.75);
+}
+
+.lobby-class--locked .lobby-class__name {
+    color: var(--ba-text-dim);
+}
+
+.lobby-class__soon {
+    margin-top: 8px;
+    font-size: 19px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    color: var(--ba-gold);
+}
+
+/* ---------- Bottom bar ---------- */
+
+.lobby-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 120px;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 44px;
+    background-color: rgba(8, 6, 12, 0.82);
+    border-top-width: 1px;
+    border-top-color: var(--ba-panel-rim);
+}
+
+.lobby-bottom .button {
+    min-width: 220px;
+    min-height: 60px;
+    margin: 0 0 0 20px;
+    font-size: 28px;
+}
+
+.lobby-leave {
+    margin-left: 0;
+}
+
+.lobby-ready-hint {
+    font-size: 24px;
+    color: var(--ba-text-muted);
+}
+
+.lobby-ready--on {
+    background-color: rgba(126, 212, 146, 0.22);
+    border-color: var(--ba-good);
+    color: var(--ba-good);
+}
+
+.lobby-start-wrap {
+    align-items: flex-end;
+}
+
+.lobby-start-reason {
+    margin: 0 0 4px 20px;
+    font-size: 20px;
+    color: var(--ba-bad);
+    -unity-font-style: bold;
+}
+
+/* ---------- Countdown ---------- */
 
 .countdown {
     position: absolute;
@@ -108,4 +462,20 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
+    background-color: rgba(5, 3, 8, 0.66);
+}
+
+.countdown__title {
+    -unity-font-definition: url("Fonts/CinzelDecorative-Bold.asset");
+    font-size: 36px;
+    letter-spacing: 9px;
+    -unity-font-style: bold;
+    color: var(--ba-text-muted);
+}
+
+.countdown__number {
+    font-size: 300px;
+    transition-property: scale;
+    transition-duration: 0.8s;
+    transition-timing-function: ease-out;
 }

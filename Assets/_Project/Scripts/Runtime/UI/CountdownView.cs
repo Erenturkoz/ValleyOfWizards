@@ -38,6 +38,8 @@ namespace BuyucuArena.UI
             if (number == _shownNumber) return;
             _shownNumber = number;
             _number.text = number.ToString();
+            _number.style.scale = new Scale(new Vector3(1.3f, 1.3f, 1f));
+            _number.schedule.Execute(() => _number.style.scale = new StyleScale(StyleKeyword.Null)).ExecuteLater(30);
         }
     }
 }

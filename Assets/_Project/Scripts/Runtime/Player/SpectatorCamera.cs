@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BuyucuArena.Match;
+using BuyucuArena.UI;
 using FishNet.Object;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -191,7 +192,11 @@ namespace BuyucuArena.Player
         {
             if (advance)
                 _yaw += overviewDegreesPerSecond * Time.unscaledDeltaTime;
-            _pivot.SetPositionAndRotation(overviewCenter, Quaternion.Euler(overviewPitch, _yaw, 0f));
+            // In the lobby the arc of showcase Mages is centred on screen, between the two card columns.
+            Vector3 center = advance
+                ? overviewCenter
+                : overviewCenter + new Vector3(LobbyShowcaseLayout.Anchor.x, 0f, LobbyShowcaseLayout.Anchor.y);
+            _pivot.SetPositionAndRotation(center, Quaternion.Euler(overviewPitch, _yaw, 0f));
             if (_follow != null)
             {
                 _follow.CameraDistance = overviewDistance;

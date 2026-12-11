@@ -159,14 +159,25 @@ namespace BuyucuArena.UI
                 hud?.Q("hud-root")?.RemoveFromClassList("hud--tree-open");
             }
 
+            if (hud != null) hud.style.display = DisplayStyle.None;
             var lobby = AddDocument(samples.lobby, panelSettings, 20);
             if (lobby != null)
             {
+                var lobbyView = LobbyView.TryCreate(lobby, new LobbyView.Actions());
+                if (lobbyView != null)
+                {
+                    lobbyView.Apply(SampleLobby(samples));
+                    lobbyView.SetHidden(false);
+                    yield return new WaitForSecondsRealtime(StepSeconds);
+                    yield return Shot("lobby_sample.png");
+                    lobbyView.SetHidden(true);
+                }
                 lobby.Q("countdown-root")?.RemoveFromClassList("hidden");
                 var number = lobby.Q<Label>("countdown-number");
                 if (number != null) number.text = "3";
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("countdown_sample.png");
+                yield return Shot("lobby_countdown.png");
                 lobby.Q("countdown-root")?.AddToClassList("hidden");
             }
 
@@ -177,6 +188,33 @@ namespace BuyucuArena.UI
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("results_sample.png");
             }
+        }
+
+        private static LobbyViewModel SampleLobby(MenuCaptureSamples samples)
+        {
+            LobbyKitInfo.Build(samples.spells, samples.kits, out var spells, out var emblems);
+            LobbyCardModel Card(string name, byte kit, bool ready, bool host = false, bool local = false) =>
+                new LobbyCardModel { Name = name, Kit = kit, Ready = ready, Host = host, Local = local, Emblem = emblems[kit] };
+            return new LobbyViewModel
+            {
+                Header = "Çağrı'nın odası (6/8)",
+                Cards = new[]
+                {
+                    Card("Çağrı Işıkgöz", 1, false, host: true, local: true), Card("Defne", 0, true),
+                    Card("Kuzgun", 2, true), Card("Şule Öztürk", 1, false),
+                    Card("Tolga_Alev", 0, true), Card("İpek", 2, true)
+                },
+                Steam = true,
+                LocalKit = 1,
+                IsHost = true,
+                Stocks = 3,
+                DurationSeconds = 480,
+                ReadyLabel = LobbyViewRules.ReadyLabel(5, 6),
+                StartReason = LobbyViewRules.StartReason(5, 6),
+                CanStart = false,
+                KitEmblems = emblems,
+                KitSpells = spells
+            };
         }
 
         private static SkillTreeState State(params (int Node, int Option)[] taken)
