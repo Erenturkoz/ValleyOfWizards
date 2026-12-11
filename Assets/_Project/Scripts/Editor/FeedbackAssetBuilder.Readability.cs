@@ -110,9 +110,8 @@ namespace BuyucuArena.Editor
                     continue;
                 }
                 bool ground = spell.Kind == SpellKind.GroundArea;
-                float size = look.Tier == SpellTier.Ultimate ? 2.6f : look.Tier == SpellTier.Medium ? 1.7f : 1.15f;
 
-                spell.CastVisual = SaveVfx(BuildCastBurst("Cast_" + look.File, look, size, glow, coreMat, ring), pooled: true);
+                spell.CastVisual = SaveVfx(BuildCastSignature(look), pooled: true);
                 if (look.Tier != SpellTier.Light)
                     spell.CastGroundVisual = SaveVfx(BuildCastGround("CastGround_" + look.File, look,
                         look.Tier == SpellTier.Ultimate ? 3.4f : 1.7f, glow, ring), pooled: true);
@@ -278,16 +277,6 @@ namespace BuyucuArena.Editor
         }
 
         // ------------------------------------------------------------------ cast flashes
-
-        /// <summary>150 to 300 ms burst at the staff: flash, hot core, expanding ring and a spray of sparks.</summary>
-        private static BuiltFx BuildCastBurst(string name, SpellLook look, float size, Material glow, Material coreMat, Material ring)
-        {
-            float life = look.Tier == SpellTier.Ultimate ? 0.3f : look.Tier == SpellTier.Medium ? 0.26f : 0.2f;
-            int sparks = look.Tier == SpellTier.Ultimate ? 36 : look.Tier == SpellTier.Medium ? 24 : 16;
-            var root = new GameObject(name);
-            AddBurst(root.transform, look.Palette, size, life, sparks);
-            return new BuiltFx { Root = root, Mode = Playback.OneShot };
-        }
 
         /// <summary>Flash, hot core, expanding ring and spark spray: the shared "something just happened here" punch.</summary>
         private static void AddBurst(Transform root, Palette p, float size, float life, int sparks)
