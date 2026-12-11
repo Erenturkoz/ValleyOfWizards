@@ -327,10 +327,12 @@ namespace BuyucuArena.Spells
             int projectileIndex, int projectileCount, float speed, float range, float radius)
         {
             if (catalog == null || !catalog.TryGet(spellId, out var spell)) return;
+            // The cast visual follows the centre pellet: index 0 is the left-most one of a spread volley.
+            if (projectileIndex == (projectileCount - 1) / 2)
+                RaiseRemoteCastVisual(casterClientId, spell, origin, castSequence, origin + direction * 10f);
             // Index zero also removes predicted siblings the server never spawned.
             if (projectileIndex == 0)
             {
-                RaiseRemoteCastVisual(casterClientId, spell, origin, castSequence, origin + direction * 10f);
                 _expiredPredictions.Clear();
                 foreach (var predicted in _predicted)
                     if (predicted.Key.Item1 == casterClientId && predicted.Key.Item2 == castSequence &&

@@ -92,7 +92,8 @@ namespace BuyucuArena.Tests.Feedback
             {
                 var r = ps.GetComponent<ParticleSystemRenderer>();
                 var shape = ps.shape;
-                return $"{ps.name}|{r.renderMode}|{r.alignment}|{(shape.enabled ? shape.shapeType.ToString() : "none")}|" +
+                // Shape only: layer names are unique per spell and would make any two casts "different".
+                return $"{r.renderMode}|{r.alignment}|{(shape.enabled ? shape.shapeType.ToString() : "none")}|" +
                        $"{shape.angle:0.#}|{shape.rotation}|{ps.main.startDelay.constantMax:0.##}|{ps.emission.burstCount}";
             }).OrderBy(x => x));
 

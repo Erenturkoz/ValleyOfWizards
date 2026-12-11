@@ -69,7 +69,7 @@ namespace BuyucuArena.Editor
             for (int i = -1; i <= 1; i++)
             {
                 var pellet = Part(t, "Pellet_" + (i + 1), _rGlow, 0f, 2, 0.16f, 0.22f, 18f, 24f, 0.1f, 0.14f, Hot(p), 1f, 0.5f);
-                Cone(pellet, 1.5f, 0.02f, new Vector3(0f, i * 20f, 0f)); StretchAlong(pellet, 6f);
+                Cone(pellet, 1.5f, 0.02f, new Vector3(0f, i * 10f, 0f)); StretchAlong(pellet, 6f); // matches the 10° volley spread
             }
             var crackle = Part(t, "Crackle", K.Glint, 0f, 8, 0.1f, 0.16f, 0.5f, 1.5f, 0.2f, 0.3f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.2f);
             SetSphereShape(crackle, 0.15f);
