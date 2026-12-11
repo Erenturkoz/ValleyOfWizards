@@ -95,8 +95,9 @@ namespace BuyucuArena.UI
         {
             if (Event.current.type != EventType.Repaint)
                 return;
-            // IMGUI draws over UI Toolkit, so hide the labels while the full-screen skill tree or scoreboard is open.
-            if (PlayerInputReader.TreeOpen || ScoreboardView.IsOpen)
+            // IMGUI draws over UI Toolkit, so hide the labels whenever a menu covers the game: the skill tree,
+            // the scoreboard, or any screen that blocks input (lobby, pause/settings, results).
+            if (PlayerInputReader.TreeOpen || ScoreboardView.IsOpen || PlayerInputReader.AnyLocalBlock)
                 return;
             if (Time.unscaledTime >= _nextRefresh)
             {

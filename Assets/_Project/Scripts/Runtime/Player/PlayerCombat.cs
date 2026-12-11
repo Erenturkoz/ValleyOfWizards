@@ -168,7 +168,8 @@ namespace BuyucuArena.Player
                         _spawner.ServerRecordDamageDealt(hit.AttackerClientId, damageDealt);
                 }
                 // A lethal hit on a player awards damage XP after the kill, so the bounty uses the killer's pre-hit level.
-                if (GrantsHitXp && (result != DamageResult.Killed || _dummy != null))
+                // Periodic ticks (burning, zones) give no damage XP: they made damage-over-time kits level far too fast.
+                if (GrantsHitXp && !hit.IsPeriodic && (result != DamageResult.Killed || _dummy != null))
                     _spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);
             }
             if (damageDealt > 0 && _dummy != null) _dummy.RecordDamage();
@@ -212,7 +213,7 @@ namespace BuyucuArena.Player
                     var spawner = _spawner;
                     spawner.ServerHandleDeath(this, new HitInfo(hit.AttackerClientId, damage, knockback,
                         hit.SpellId, hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic, hit.VolleyId));
-                    if (hit.AttackerClientId >= 0)
+                    if (hit.AttackerClientId >= 0 && !hit.IsPeriodic)
                         spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);
                 }
             }

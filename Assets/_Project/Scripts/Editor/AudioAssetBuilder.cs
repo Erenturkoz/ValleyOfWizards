@@ -39,7 +39,7 @@ namespace BuyucuArena.Editor
                 Entry(SoundEvent.PlayerDeath, -6, false, Layer("P/impactPunch_heavy_000"), Layer("S/explosionCrunch_000", -10), Layer("R/dropLeather", -4, 0.15f)),
                 Entry(SoundEvent.Jump, -14, false, Layer("R/cloth4|R/cloth2|R/handleSmallLeather")),
                 Entry(SoundEvent.Land, -14, false, Layer("P/footstep_concrete_001|P/footstep_concrete_002|R/footstep03")),
-                Entry(SoundEvent.Dodge, -10, false, Layer("R/cloth1|R/knifeSlice|R/clothBelt")),
+                Entry(SoundEvent.Dodge, -9, false, Layer("W/cast_air_transient_whoosh_02|W/cast_air_transient_whoosh_06|W/cast_air_transient_whoosh_08")),
                 Entry(SoundEvent.LevelUp, -8, true, Layer("I/confirmation_002|I/confirmation_004"), Layer("I/maximize_005", -6)),
                 Entry(SoundEvent.LevelUpRemote, -14, false, Layer("I/confirmation_002|I/confirmation_004"), Layer("I/maximize_005", -6)),
                 Entry(SoundEvent.SkillTake, -10, true, Layer("I/confirmation_001"), Layer("I/pluck_001", -6)),
@@ -168,6 +168,8 @@ namespace BuyucuArena.Editor
 
         private static string ClipPath(string name)
         {
+            // Event entries may also use Magic Spell SFX shorthand (e.g. the dodge whoosh "W/...").
+            if (name.StartsWith("W/", StringComparison.Ordinal)) return MagicPath(name);
             string folder = name[0] switch
             {
                 'G' => "Assets/_Project/Audio/Generated/",

@@ -26,7 +26,7 @@ All Kenney files are .ogg, CC0.
 | player death | K/Imp/impactPunch_heavy_000.ogg; K/Sci/explosionCrunch_000.ogg; K/Rpg/dropLeather.ogg | Kenney impact + sci-fi + RPG | Main = impactPunch_heavy_000; explosionCrunch_000 at -10 dB; dropLeather at -4 dB 0.15 s later (collapse). |
 | jump | K/Rpg/cloth4.ogg; K/Rpg/cloth2.ogg; K/Rpg/handleSmallLeather.ogg | Kenney RPG | Variations; short cloth swish, low volume. |
 | land | K/Imp/footstep_concrete_001.ogg; K/Imp/footstep_concrete_002.ogg; K/Rpg/footstep03.ogg | Kenney impact + RPG | Variations (dungeon stone floor = concrete first). |
-| dodge | K/Rpg/cloth1.ogg; K/Rpg/knifeSlice.ogg; K/Rpg/clothBelt.ogg | Kenney RPG | Variations; knifeSlice as faster whoosh, pitch up slightly. |
+| dodge | MagicSpellSFX/Wind/wind_spell_cast_air_transient_whoosh_02/06/08.ogg | Magic Spell SFX (CC BY 4.0) | Quick air whoosh variations (2026-12-11, developer asked for a different dodge sound). |
 | level up | K/Int/confirmation_002.ogg; K/Int/confirmation_004.ogg; K/Int/maximize_005.ogg | Kenney interface | Main = confirmation_002 (variation _004); maximize_005 layer at -6 dB for rising feel. |
 | skill take | K/Int/confirmation_001.ogg; K/Int/select_003.ogg; K/Int/pluck_001.ogg | Kenney interface | Main = confirmation_001; pluck_001 layer at -6 dB. |
 | skill release | K/Int/minimize_004.ogg; K/Int/drop_002.ogg; K/Int/switch_003.ogg | Kenney interface | Reverse feel of take: minimize_004 main, drop_002 layer at -6 dB. |

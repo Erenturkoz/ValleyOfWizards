@@ -228,14 +228,14 @@ MonoBehaviour:
   - soundEvent: 18
     layers:
     - clips:
-      - {fileID: 8300000, guid: 4a8351dd03ed0f94995ebce0a8f464a5, type: 3}
-      - {fileID: 8300000, guid: 631530b56d07ece4d8e65e2f0e8fdd0e, type: 3}
-      - {fileID: 8300000, guid: ba0e62a6ee2614643a78aaf5fb651a86, type: 3}
+      - {fileID: 8300000, guid: 9398070d21e3bf845b4710272724c09b, type: 3}
+      - {fileID: 8300000, guid: 1b8aac8cc5b201742bc03aa18cf134ca, type: 3}
+      - {fileID: 8300000, guid: 59f7d69ba3c908a46baf0bedc6bb5a5e, type: 3}
       volumeDb: 0
       delay: 0
       startDelayMs: 0
       maxSeconds: 0
-    volumeDb: -10
+    volumeDb: -9
     pitchRange: {x: 0.94, y: 1.06}
     spatialBlend: 1
     maxVoices: 3
