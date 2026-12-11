@@ -57,5 +57,26 @@ namespace BuyucuArena.Tests.Combat
             Assert.That(KnockbackMath.Decay(decayed, 12f, 0.5f), Is.EqualTo(Vector3.zero));
             Assert.That(KnockbackMath.Decay(Vector3.zero, 12f, 0.5f), Is.EqualTo(Vector3.zero));
         }
+
+        [TestCase(0.5f)]
+        [TestCase(1f)]
+        [TestCase(3.9f)]
+        public void Pull_StopsAtTheCentre_NeverOvershoots(float distance)
+        {
+            const float decel = 12f;
+            var v = KnockbackMath.Pull(Vector3.zero, new Vector3(distance, 0f, 0f), -9f, decel);
+            Assert.Less(v.x, 0f, "pulls toward the centre");
+            float travel = v.sqrMagnitude / (2f * decel);
+            Assert.LessOrEqual(travel, distance + 1e-4f);
+        }
+
+        [Test]
+        public void Pull_FarTarget_KeepsFullStrength_AndPositiveStrengthIsAPush()
+        {
+            Assert.AreEqual(9f, KnockbackMath.Pull(Vector3.zero, new Vector3(10f, 0f, 0f), -9f, 12f).magnitude, 1e-4f);
+            Assert.AreEqual(KnockbackMath.Impulse(Vector3.zero, Vector3.right, 5f),
+                KnockbackMath.Pull(Vector3.zero, Vector3.right, 5f, 12f));
+            Assert.AreEqual(Vector3.zero, KnockbackMath.Pull(Vector3.zero, Vector3.zero, -9f, 12f));
+        }
     }
 }

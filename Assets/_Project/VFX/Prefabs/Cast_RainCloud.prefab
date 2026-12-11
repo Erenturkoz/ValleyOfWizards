@@ -116,8 +116,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.5
-      minScalar: 0.4
+      scalar: 0.65
+      minScalar: 0.5
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -287,8 +287,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.136
-      minScalar: 0.085
+      scalar: 0.204
+      minScalar: 0.136
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -604,7 +604,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 17
+    maxNumParticles: 26
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -980,7 +980,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 2
         minMaxState: 0
-        scalar: 17
+        scalar: 26
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -9840,7 +9840,7 @@ MonoBehaviour:
   meshes: []
   radialTransforms: []
   radialSystems: []
-  lifetime: 0.7
+  lifetime: 0.9
 --- !u!1 &7559982833226956203
 GameObject:
   m_ObjectHideFlags: 0
@@ -9957,8 +9957,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.45
-      minScalar: 0.35
+      scalar: 0.65
+      minScalar: 0.5
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -10128,8 +10128,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 2.0400002
-      minScalar: 1.36
+      scalar: 2.72
+      minScalar: 1.8700001
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -14793,8 +14793,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.45
-      minScalar: 0.45
+      scalar: 0.6
+      minScalar: 0.6
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -14964,8 +14964,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 2.38
-      minScalar: 2.38
+      scalar: 3.4
+      minScalar: 3.4
       maxCurve:
         serializedVersion: 2
         m_Curve:

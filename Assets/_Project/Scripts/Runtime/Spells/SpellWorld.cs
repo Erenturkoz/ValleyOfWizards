@@ -315,10 +315,16 @@ namespace BuyucuArena.Spells
             }
         }
 
+        // Pulls (negative knockback) stop at the centre under the victim's own knockback decay.
+        private static float PullDeceleration(PlayerCombat victim) =>
+            victim.TryGetComponent(out NetworkPlayerMotor motor) && motor.Settings != null
+                ? motor.Settings.KnockbackDeceleration : DefaultPullDeceleration;
+        private const float DefaultPullDeceleration = 12f;
+
         private static void ApplyHit(PlayerCombat victim, int attacker, ResolvedSpell spell, Vector3 from, ulong volleyId)
         {
             victim.ServerApplyHit(new HitInfo(attacker, spell.Damage,
-                KnockbackMath.Impulse(from, victim.transform.position, spell.KnockbackStrength), spell.SpellId,
+                KnockbackMath.Pull(from, victim.transform.position, spell.KnockbackStrength, PullDeceleration(victim)), spell.SpellId,
                 spell.Element, spell.Tags, spell.AppliesStatus, 0, false, volleyId));
         }
 

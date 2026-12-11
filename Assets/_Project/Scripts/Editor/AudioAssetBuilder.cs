@@ -115,7 +115,18 @@ namespace BuyucuArena.Editor
             Spell(13, SoundTier.Medium, Cue(-9, "I/whoosh_belly_02|I/whoosh_belly_03"), Cue(-6, "I/charge_impact_08"), Cue(-12, "W/frost_air_long_02"), impactAtCastMs: 0),
             Spell(14, SoundTier.Small, Cue(-9, "I/cast_and_impact_08|I/cast_and_impact_07"), Cue(-11, "I/fast_impact_06|I/fast_impact_05"), throttle: true),
             Spell(15, SoundTier.Medium, Cue(-6, "W/cast_air_rise_thump_02"), Cue(-4, "W/cast_air_impact_splash_03"), Cue(-14, "W/cast_air_long_loop_01")),
-            Spell(16, SoundTier.Medium, Cue(-7, "L/zap_blast_sparkle_bright_08"), Cue(-6, "L/impact_thunder_static_warm_02"), Cue(-14, "L/loop_static_sparkle_bright_02"))
+            Spell(16, SoundTier.Medium, Cue(-7, "L/zap_blast_sparkle_bright_08"), Cue(-6, "L/impact_thunder_static_warm_02"), Cue(-14, "L/loop_static_sparkle_bright_02")),
+            Spell(17, SoundTier.Small, Cue(-9, "Wa/fast_ball_power_01|Wa/fast_ball_power_02"), Cue(-10, "Wa/impact_ball_01|Wa/impact_ball_03")),
+            Spell(18, SoundTier.Medium, Cue(-7, "Wa/drown_bubble_01"), Cue(-6, "Wa/bubble_power_03")),
+            Spell(19, SoundTier.Medium, Cue(-8, "Wa/soft_drop_02"), Cue(-7, "Wa/rise_smooth_impact_01"), Cue(-18, "Wa/flowing_loop_02")),
+            Spell(20, SoundTier.Medium, Cue(-7, "Wa/splash_whoosh_03"), Cue(-5, "Wa/rise_impact_splash_01")),
+            Spell(21, SoundTier.Ultimate, Cue(-2, "Wa/slow_ball_power_03"), Cue(-1, "Wa/rise_impact_wave_02"), castLayer: Magic("Wa/bubble_power_05", -4)),
+            Spell(22, SoundTier.Small, Cue(-10, "E/magic_whoosh_01"), Cue(-9, "E/stone_dry_impact_01|E/stone_dry_impact_02")),
+            Spell(23, SoundTier.Medium, Cue(-7, "E/magic_whoosh_02"), Cue(-4, "E/impact_ground_rock_debris_02")),
+            Spell(24, SoundTier.Medium, Cue(-6, "E/rise_ground_02"), Cue(-3, "E/impact_ground_rock_debris_01")),
+            Spell(25, SoundTier.Small, Cue(-9, "E/morph_rocks_02"), Cue(-11, "E/stone_dry_impact_03"), throttle: true),
+            Spell(26, SoundTier.Medium, Cue(-7, "E/rise_rocks_03"), Cue(-5, "E/falling_rocks_02")),
+            Spell(27, SoundTier.Ultimate, Cue(-2, "E/rise_ground_03"), Cue(-1, "E/earthquake_power_03"), castLayer: Magic("E/morph_rocks_04", -4))
         };
 
         private static SpellSoundEntry Spell(byte id, SoundTier tier, SoundEntry cast, SoundEntry impact,

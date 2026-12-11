@@ -89,6 +89,7 @@ namespace BuyucuArena.Player
         private const uint ServerDodgeToleranceTicks = 6;
 
         [SerializeField] private MovementSettings settings;
+        public MovementSettings Settings => settings;
 
         private CharacterController _controller;
         private PlayerInputReader _input;

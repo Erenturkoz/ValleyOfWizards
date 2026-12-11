@@ -37,6 +37,8 @@ namespace BuyucuArena.Editor
             public float Scale = 1f;
             public float Hue = -1f;
             public Color? Multiply;
+            /// <summary>Repaints the layer in one colour (muted palettes such as clay).</summary>
+            public Color? PaintColor;
             public float Y;
             public float Density = 1f;
             /// <summary>Plays once even inside a looping effect (opening flash of a lingering area).</summary>
@@ -262,6 +264,7 @@ namespace BuyucuArena.Editor
                 C("Magic Misc/CFXR3 Magic Aura A (Runic)").Fit(1f).Tint(HueGold).Cap(60),
                 C("Misc/CFXR2 Shiny Item (Loop)").Fit(1f).At(1f).Tint(HueGold).Cap(40)), pooled: true);
 
+            ApplyWaterEarthVfx(catalog);
             ApplyReadability();
 
             AssetDatabase.SaveAssets();
@@ -290,6 +293,7 @@ namespace BuyucuArena.Editor
         private static Layer Cap(this Layer layer, int particles) { layer.MaxParticles = particles; return layer; }
         private static Layer Once(this Layer layer) { layer.OnceOnly = true; return layer; }
         private static Layer Tint(this Layer layer, float hue) { layer.Hue = hue; return layer; }
+        private static Layer Paint(this Layer layer, Color colour) { layer.PaintColor = colour; return layer; }
         private static Layer Dark(this Layer layer, Color multiply) { layer.Multiply = multiply; return layer; }
         private static Layer Discs(this Layer layer, float radius, bool down) { layer.Disc = radius; layer.Down = down; return layer; }
         private static Layer GroundFire(this Layer layer) { layer.Disc = 1f; layer.Radial = true; return layer; }
@@ -347,6 +351,7 @@ namespace BuyucuArena.Editor
             VfxPrefabTools.SetLoop(clone, loop);
             VfxPrefabTools.UseHierarchyScaling(clone);
             if (layer.Hue >= 0f) VfxPrefabTools.ShiftHue(clone, layer.Hue);
+            if (layer.PaintColor.HasValue) VfxPrefabTools.Colorize(clone, layer.PaintColor.Value);
             if (layer.Multiply.HasValue) VfxPrefabTools.Multiply(clone, layer.Multiply.Value);
             float measured = VfxPrefabTools.MeasureRadius(clone, out _);
             float scale = 1f;

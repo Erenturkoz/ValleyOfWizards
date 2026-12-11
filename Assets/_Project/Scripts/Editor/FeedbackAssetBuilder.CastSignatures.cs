@@ -34,6 +34,17 @@ namespace BuyucuArena.Editor
                 case "Tornado": SpiralTwist(root.transform, p); break;
                 case "Cyclone": ThunderGale(root.transform, p); break;
                 case "RainCloud": MistRise(root.transform, p); break;
+                case "WaterBead": BeadSpit(root.transform, p); break;
+                case "Undertow": DrawIn(root.transform, p); break;
+                case "Shallows": PuddleDrop(root.transform, p); break;
+                case "FoamRing": FoamHalo(root.transform, p); break;
+                case "Tide": TideSurge(root.transform, p); break;
+                case "Pebble": PebbleFlick(root.transform, p); break;
+                case "RockHammer": HammerSlam(root.transform, p); break;
+                case "FaultStrike": FaultRip(root.transform, p); break;
+                case "RubbleVolley": RubbleFan(root.transform, p); break;
+                case "Collapse": CaveIn(root.transform, p); break;
+                case "Quake": QuakeRupture(root.transform, p); break;
                 default: AddBurst(root.transform, p, 1.15f, 0.2f, 16); break;
             }
             AddFrameFlash(root.transform, look);
@@ -45,7 +56,8 @@ namespace BuyucuArena.Editor
         {
             var p = look.Palette;
             float size = look.Tier == SpellTier.Ultimate ? 2.5f : look.Tier == SpellTier.Medium ? 1.8f : 1.3f;
-            bool ground = look.File is "Blast" or "LavaPool" or "Meteor" or "Blizzard" or "GlacialAge" or "StaticRain" or "RainCloud" or "Tornado" or "Cyclone" or "Shatter";
+            bool ground = look.File is "Blast" or "LavaPool" or "Meteor" or "Blizzard" or "GlacialAge" or "StaticRain" or "RainCloud" or "Tornado" or "Cyclone" or "Shatter"
+                or "Undertow" or "Shallows" or "FoamRing" or "Tide" or "FaultStrike" or "Collapse" or "Quake";
             var at = ground ? new Vector3(0f, 0.5f, 0.8f) : new Vector3(0f, 0.05f, 0.9f);
             var flash = Part(t, "Frame_Flash", _rGlow, 0.03f, 1, 0.09f, 0.09f, 0f, 0f, size, size, Gradient2(p.Core, p.Mid, 1f, 0f), 0.7f, 1.1f);
             flash.transform.localPosition = at;
@@ -122,20 +134,22 @@ namespace BuyucuArena.Editor
 
         private static void LanceNeedle(Transform t, Palette p)
         {
-            var flash = Part(t, "Crystal_Flash", K.Glint, 0f, 1, 0.14f, 0.14f, 0f, 0f, 1.6f, 1.6f, Gradient2(p.Core, p.Mid, 1f, 0f), 0.5f, 1.1f);
+            var flash = Part(t, "Crystal_Flash", K.Glint, 0f, 1, 0.24f, 0.24f, 0f, 0f, 2.6f, 2.6f, Gradient2(p.Core, p.Mid, 1f, 0f), 0.5f, 1.1f);
             var m = flash.main; m.startRotation = 0.785f;
-            var needle = Part(t, "Lance_Needle", _rGlow, 0f, 3, 0.1f, 0.14f, 24f, 28f, 0.08f, 0.1f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.5f);
-            Cone(needle, 0.5f, 0.02f, Vector3.zero); StretchAlong(needle, 7f);
-            Part(t, "Lance_Core", _rCore, 0f, 1, 0.1f, 0.1f, 0f, 0f, 0.4f, 0.4f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.3f);
+            var needle = Part(t, "Lance_Needle", _rGlow, 0f, 5, 0.2f, 0.28f, 24f, 28f, 0.12f, 0.16f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.5f);
+            Cone(needle, 0.5f, 0.02f, Vector3.zero); StretchAlong(needle, 9f);
+            var chill = Part(t, "Lance_Frost", K.Mist, 0f, 4, 0.3f, 0.42f, 3f, 5f, 0.5f, 0.8f, Gradient2(p.Mid, p.Core, 0.55f, 0f), 0.6f, 1.3f);
+            Cone(chill, 17f, 0.04f, Vector3.zero);
+            Part(t, "Lance_Core", _rCore, 0f, 1, 0.18f, 0.18f, 0f, 0f, 0.7f, 0.7f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.3f);
         }
 
         private static void ShardFan(Transform t, Palette p)
         {
-            var fan = Part(t, "Shard_Fan", _rGlow, 0f, 9, 0.14f, 0.2f, 9f, 13f, 0.1f, 0.17f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.6f);
+            var fan = Part(t, "Shard_Fan", _rGlow, 0f, 14, 0.22f, 0.32f, 9f, 13f, 0.14f, 0.22f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.6f);
             Cone(fan, 28f, 0.05f, Vector3.zero); StretchAlong(fan, 3.5f);
-            var glint = Part(t, "Shard_Glint", K.Glint, 0f, 5, 0.16f, 0.22f, 3f, 5f, 0.5f, 0.8f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.3f);
+            var glint = Part(t, "Shard_Glint", K.Glint, 0f, 7, 0.26f, 0.36f, 3f, 5f, 0.8f, 1.2f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.3f);
             Cone(glint, 28f, 0.05f, Vector3.zero);
-            Part(t, "Frost_Puff", K.Mist, 0f, 1, 0.2f, 0.2f, 0f, 0f, 0.9f, 0.9f, Gradient2(p.Mid, p.Core, 0.5f, 0f), 0.5f, 1f);
+            Part(t, "Frost_Puff", K.Mist, 0f, 1, 0.32f, 0.32f, 0f, 0f, 1.5f, 1.5f, Gradient2(p.Mid, p.Core, 0.55f, 0f), 0.5f, 1f);
         }
 
         private static void ShatterCrack(Transform t, Palette p)
@@ -151,11 +165,11 @@ namespace BuyucuArena.Editor
 
         private static void SnowSwirl(Transform t, Palette p)
         {
-            var flakes = Part(t, "Swirl_Flakes", K.Glint, 0f, 0, 0.3f, 0.4f, -1.5f, -1f, 0.12f, 0.2f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.3f);
-            DiscEdge(flakes, 0.8f); Orbit(flakes, 9f); Stream(flakes, 160f, 0.3f, 80);
-            var mist = Part(t, "Swirl_Mist", K.Mist, 0f, 3, 0.35f, 0.35f, 0f, 0f, 1.1f, 1.1f, Gradient2(p.Mid, p.Core, 0.35f, 0f), 0.6f, 1.2f);
+            var flakes = Part(t, "Swirl_Flakes", K.Glint, 0f, 0, 0.45f, 0.6f, -1.5f, -1f, 0.2f, 0.32f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.3f);
+            DiscEdge(flakes, 1.0f); Orbit(flakes, 9f); Stream(flakes, 200f, 0.3f, 130);
+            var mist = Part(t, "Swirl_Mist", K.Mist, 0f, 3, 0.5f, 0.5f, 0f, 0f, 1.6f, 1.6f, Gradient2(p.Mid, p.Core, 0.45f, 0f), 0.6f, 1.2f);
             Orbit(mist, 3f);
-            Part(t, "Swirl_Glow", _rGlow, 0f, 1, 0.2f, 0.2f, 0f, 0f, 1.4f, 1.4f, Gradient2(p.Mid, p.Edge, 0.5f, 0f), 0.6f, 1f);
+            Part(t, "Swirl_Glow", _rGlow, 0f, 1, 0.3f, 0.3f, 0f, 0f, 2.1f, 2.1f, Gradient2(p.Mid, p.Edge, 0.55f, 0f), 0.6f, 1f);
         }
 
         private static void IceSpires(Transform t, Palette p)
@@ -175,44 +189,44 @@ namespace BuyucuArena.Editor
 
         private static void ArcFlicker(Transform t, Palette p)
         {
-            var arc = Part(t, "Arc_Flicker", _rGlow, 0f, 4, 0.05f, 0.08f, 30f, 36f, 0.1f, 0.14f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.6f);
-            Cone(arc, 1.5f, 0.02f, Vector3.zero); StretchAlong(arc, 6f);
-            Bursts(arc, 4, 0f, 0.04f, 0.08f);
+            var arc = Part(t, "Arc_Flicker", _rGlow, 0f, 6, 0.09f, 0.14f, 30f, 36f, 0.16f, 0.24f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.6f);
+            Cone(arc, 1.5f, 0.02f, Vector3.zero); StretchAlong(arc, 7f);
+            Bursts(arc, 6, 0f, 0.05f, 0.1f, 0.15f);
             var noise = arc.noise; noise.enabled = true; noise.strength = 3f; noise.frequency = 6f;
-            var fork = Part(t, "Arc_Fork", K.Bolt, 0f, 1, 0.06f, 0.06f, 0f, 0f, 0.9f, 1.3f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.8f);
-            Bursts(fork, 1, 0f, 0.05f, 0.1f);
-            Part(t, "Arc_Flash", _rCore, 0f, 1, 0.1f, 0.1f, 0f, 0f, 0.7f, 0.7f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.4f);
+            var fork = Part(t, "Arc_Fork", K.Bolt, 0f, 1, 0.1f, 0.1f, 0f, 0f, 1.5f, 2.2f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.8f);
+            Bursts(fork, 1, 0f, 0.06f, 0.12f);
+            Part(t, "Arc_Flash", _rCore, 0f, 1, 0.16f, 0.16f, 0f, 0f, 1.1f, 1.1f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.4f);
         }
 
         private static void StaticCrackle(Transform t, Palette p)
         {
-            var crackle = Part(t, "Static_Crackle", _rGlow, 0f, 6, 0.07f, 0.1f, 1.5f, 3f, 0.05f, 0.09f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.4f);
-            SetSphereShape(crackle, 0.35f); StretchAlong(crackle, 4f);
-            Bursts(crackle, 6, 0f, 0.05f, 0.1f, 0.15f, 0.2f);
-            var motes = Part(t, "Static_Motes", K.Glint, 0f, 8, 0.3f, 0.4f, 1f, 2f, 0.2f, 0.3f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.3f);
+            var crackle = Part(t, "Static_Crackle", _rGlow, 0f, 9, 0.14f, 0.22f, 1.5f, 3f, 0.1f, 0.16f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.4f);
+            SetSphereShape(crackle, 0.5f); StretchAlong(crackle, 5f);
+            Bursts(crackle, 9, 0f, 0.05f, 0.1f, 0.15f, 0.2f);
+            var motes = Part(t, "Static_Motes", K.Glint, 0f, 12, 0.5f, 0.7f, 1f, 2f, 0.35f, 0.5f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.3f);
             Cone(motes, 25f, 0.15f, new Vector3(-90f, 0f, 0f));
             var main = motes.main; main.gravityModifier = -0.2f;
-            Part(t, "Static_Halo", _rGlow, 0f, 1, 0.2f, 0.2f, 0f, 0f, 1.6f, 1.6f, Gradient2(p.Mid, p.Edge, 0.4f, 0f), 0.6f, 1f);
+            Part(t, "Static_Halo", _rGlow, 0f, 1, 0.3f, 0.3f, 0f, 0f, 2.4f, 2.4f, Gradient2(p.Mid, p.Edge, 0.5f, 0f), 0.6f, 1f);
         }
 
         private static void AirPush(Transform t, Palette p)
         {
             for (int i = 0; i < 2; i++)
             {
-                var ring = Part(t, "Push_Ring_" + (char)('A' + i), _rRing, i * 0.07f, 1, 0.22f, 0.22f, 4f, 5f, 2.8f, 2.8f, Gradient2(p.Core, p.Mid, 0.9f, 0f), 0.3f, 1f);
+                var ring = Part(t, "Push_Ring_" + (char)('A' + i), _rRing, i * 0.07f, 1, 0.3f, 0.3f, 4f, 5f, 3.6f, 3.6f, Gradient2(p.Core, p.Mid, 0.9f, 0f), 0.3f, 1f);
                 Cone(ring, 0f, 0.01f, Vector3.zero); FaceLocal(ring);
             }
-            var streaks = Part(t, "Push_Streaks", _rGlow, 0f, 14, 0.15f, 0.22f, 10f, 16f, 0.05f, 0.08f, Gradient2(p.Core, p.Mid, 0.9f, 0f), 1f, 0.6f);
+            var streaks = Part(t, "Push_Streaks", _rGlow, 0f, 20, 0.22f, 0.3f, 10f, 16f, 0.08f, 0.12f, Gradient2(p.Core, p.Mid, 0.9f, 0f), 1f, 0.6f);
             Cone(streaks, 18f, 0.15f, Vector3.zero); StretchAlong(streaks, 5f);
         }
 
         private static void SpiralTwist(Transform t, Palette p)
         {
-            var flakes = Part(t, "Spiral_Streaks", _rGlow, 0f, 0, 0.25f, 0.35f, 7f, 9f, 0.08f, 0.13f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.5f);
-            Cone(flakes, 0f, 0.3f, Vector3.zero); Orbit(flakes, 14f); StretchAlong(flakes, 2f); Stream(flakes, 220f, 0.3f, 90);
-            var twirl = Part(t, "Spiral_Twirl", K.Twirl, 0f, 3, 0.25f, 0.25f, 3f, 3f, 1f, 1f, Gradient2(p.Mid, p.Edge, 0.8f, 0f), 1f, 0.3f);
+            var flakes = Part(t, "Spiral_Streaks", _rGlow, 0f, 0, 0.35f, 0.5f, 7f, 9f, 0.12f, 0.2f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.5f);
+            Cone(flakes, 0f, 0.3f, Vector3.zero); Orbit(flakes, 14f); StretchAlong(flakes, 2f); Stream(flakes, 260f, 0.3f, 130);
+            var twirl = Part(t, "Spiral_Twirl", K.Twirl, 0f, 3, 0.4f, 0.4f, 3f, 3f, 1.5f, 1.5f, Gradient2(p.Mid, p.Edge, 0.85f, 0f), 1f, 0.3f);
             Cone(twirl, 0f, 0.01f, Vector3.zero);
-            Part(t, "Spiral_Core", _rCore, 0f, 1, 0.12f, 0.12f, 0f, 0f, 0.6f, 0.6f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.4f);
+            Part(t, "Spiral_Core", _rCore, 0f, 1, 0.18f, 0.18f, 0f, 0f, 0.9f, 0.9f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.4f);
         }
 
         private static void ThunderGale(Transform t, Palette p)
@@ -232,12 +246,12 @@ namespace BuyucuArena.Editor
         private static void MistRise(Transform t, Palette p)
         {
             var up = new Vector3(-90f, 0f, 0f);
-            var mist = Part(t, "Mist_Rise", K.Mist, 0f, 0, 0.35f, 0.45f, 1.5f, 2.5f, 0.8f, 1.2f, Gradient2(p.Mid, p.Core, 0.5f, 0f), 0.6f, 1.4f);
+            var mist = Part(t, "Mist_Rise", K.Mist, 0f, 0, 0.5f, 0.65f, 1.5f, 2.5f, 1.1f, 1.6f, Gradient2(p.Mid, p.Core, 0.5f, 0f), 0.6f, 1.4f);
             Cone(mist, 15f, 0.3f, up); Stream(mist, 60f, 0.25f, 30);
-            var puff = Part(t, "Sky_Puff", K.Smoke, 0.05f, 2, 0.45f, 0.45f, 0f, 0f, 1.4f, 1.4f,
+            var puff = Part(t, "Sky_Puff", K.Smoke, 0.05f, 2, 0.6f, 0.6f, 0f, 0f, 2f, 2f,
                 Gradient2(new Color(0.55f, 0.62f, 0.72f), new Color(0.4f, 0.47f, 0.58f), 0.6f, 0f), 0.6f, 1.2f);
             puff.transform.localPosition = new Vector3(0f, 1.6f, 0f);
-            var drizzle = Part(t, "Drizzle", _rGlow, 0.12f, 12, 0.4f, 0.5f, 2f, 3.5f, 0.05f, 0.08f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.6f);
+            var drizzle = Part(t, "Drizzle", _rGlow, 0.12f, 18, 0.5f, 0.65f, 2f, 3.5f, 0.08f, 0.12f, Gradient2(p.Core, p.Mid, 1f, 0f), 1f, 0.6f);
             Cone(drizzle, 30f, 0.2f, up); StretchAlong(drizzle, 2.5f, 0.1f);
             var main = drizzle.main; main.gravityModifier = 2.5f;
         }

@@ -54,8 +54,8 @@
  *                     add this class only when the element must stay clickable for a tooltip.
  *   .button--selected Toggle-button "on" state (e.g. the picked class / Hak / Süre option).
  *
- * Class colours (from ClassPalette.UssClassOf; 0 Ateş, 1 Buz, 2 Fırtına)
- *   .class-fire / .class-frost / .class-storm / .class-none
+ * Class colours (from ClassPalette.UssClassOf; 0 Ateş, 1 Buz, 2 Fırtına, 3 Su, 4 Toprak)
+ *   .class-fire / .class-frost / .class-storm / .class-water / .class-earth / .class-none
  *                     Tint border and text with the class colour. On a .bar__fill they
  *                     tint the fill; on a .button they make a class-coloured choice button.
  *
@@ -383,6 +383,8 @@
 .button--selected.class-fire { background-color: rgba(255, 120, 46, 0.35); }
 .button--selected.class-frost { background-color: rgba(145, 205, 255, 0.30); }
 .button--selected.class-storm { background-color: rgba(166, 120, 242, 0.35); }
+.button--selected.class-water { background-color: rgba(43, 198, 165, 0.35); }
+.button--selected.class-earth { background-color: rgba(192, 142, 85, 0.35); }
 
 /* ---------- Bars ---------- */
 
@@ -652,5 +654,3 @@
     -unity-font-definition: url("Fonts/Inter-SemiBold.asset");
 }
 
-.button--selected.class-water { background-color: rgba(43, 198, 165, 0.35); }
-.button--selected.class-earth { background-color: rgba(192, 142, 85, 0.35); }

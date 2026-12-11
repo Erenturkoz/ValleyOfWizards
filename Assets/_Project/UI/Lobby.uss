@@ -1,15 +1,5 @@
 /* Layout and lobby-only frames (mockup lobby-a.html). Colours come from Common.uss variables. */
 
-.class-water {
-    border-color: var(--ba-water);
-    color: var(--ba-water);
-}
-
-.class-earth {
-    border-color: var(--ba-earth);
-    color: var(--ba-earth);
-}
-
 .lobby {
     position: absolute;
     left: 0;

@@ -39,6 +39,9 @@ namespace BuyucuArena.Editor
         private static readonly Palette PaletteStorm = new("#FFF3B0", "#FFDE65", "#895BDB");
         private static readonly Palette PaletteWind = new("#EAFFF6", "#7DF0C8", "#2A9C86");
         private static readonly Palette PaletteWater = new("#BEFFE4", "#2BC6A5", "#126D69");
+        private static readonly Palette PaletteEarth = new("#F1D6A2", "#C08E55", "#67513E");
+
+        private enum ProjectileStyle { Plain, Water, Rock }
 
         private struct SpellLook
         {
@@ -49,11 +52,12 @@ namespace BuyucuArena.Editor
             public float TrailTime;
             public float TrailWidth;
             public bool Crackle;
+            public ProjectileStyle Style;
             public SpellLook(string file, Palette palette, SpellTier tier, float core = 0f, float trailTime = 0.3f,
-                float trailWidth = 0.25f, bool crackle = false)
+                float trailWidth = 0.25f, bool crackle = false, ProjectileStyle style = ProjectileStyle.Plain)
             {
                 File = file; Palette = palette; Tier = tier; Core = core; TrailTime = trailTime;
-                TrailWidth = trailWidth; Crackle = crackle;
+                TrailWidth = trailWidth; Crackle = crackle; Style = style;
             }
         }
 
@@ -75,6 +79,17 @@ namespace BuyucuArena.Editor
             new("Meteor", PaletteFire, SpellTier.Ultimate),
             new("GlacialAge", PaletteFrost, SpellTier.Ultimate),
             new("Cyclone", PaletteWind, SpellTier.Ultimate),
+            new("WaterBead", PaletteWater, SpellTier.Light, 0.4f, 0.16f, 0.26f, style: ProjectileStyle.Water),
+            new("Undertow", PaletteWater, SpellTier.Medium),
+            new("Shallows", PaletteWater, SpellTier.Medium),
+            new("FoamRing", PaletteWater, SpellTier.Medium),
+            new("Tide", PaletteWater, SpellTier.Ultimate),
+            new("Pebble", PaletteEarth, SpellTier.Light, 0.26f, 0.12f, 0.16f, style: ProjectileStyle.Rock),
+            new("RockHammer", PaletteEarth, SpellTier.Medium, 0.42f, 0.16f, 0.32f, style: ProjectileStyle.Rock),
+            new("FaultStrike", PaletteEarth, SpellTier.Medium),
+            new("RubbleVolley", PaletteEarth, SpellTier.Light, 0.24f, 0.1f, 0.14f, style: ProjectileStyle.Rock),
+            new("Collapse", PaletteEarth, SpellTier.Medium),
+            new("Quake", PaletteEarth, SpellTier.Ultimate),
         };
 
         /// <summary>Loads (or creates) the particle materials shared by every generated effect.</summary>
@@ -88,6 +103,7 @@ namespace BuyucuArena.Editor
             _rRing = AssetDatabase.LoadAssetAtPath<Material>(ShockwaveMaterialPath);
             _rTrail = AssetDatabase.LoadAssetAtPath<Material>(TrailMaterialPath);
             _rCore = coreMat;
+            PrepareEarthAssets();
             if (_rGlow != null && _rRing != null && _rTrail != null) return true;
             Debug.LogWarning("[FeedbackAssetBuilder] Particle materials missing; readability pass skipped.");
             return false;
@@ -147,6 +163,8 @@ namespace BuyucuArena.Editor
             AddTrail(root, "Trail", trail, look.TrailTime, look.TrailWidth, look.Palette.Mid, look.Palette.Edge);
             AddTrail(root, "TrailCore", trail, look.TrailTime * 0.6f, look.TrailWidth * 0.4f, look.Palette.Core, look.Palette.Mid);
             if (look.Crackle) AddCrackle(root.transform, look.Palette, glow, look.Core);
+            if (look.Style == ProjectileStyle.Water) AddDroplets(root, look.Palette, glow, look.Core);
+            if (look.Style == ProjectileStyle.Rock) AddRockCore(root, look.Palette, look.Core, glow);
             return root;
         }
 
@@ -375,7 +393,11 @@ namespace BuyucuArena.Editor
 
             var built = new BuiltFx { Root = root, Mode = Playback.OneShot };
             if (ultimate)
-                AddLayer(built, C("Magic Misc/CFXR3 Magic Aura A (Runic)").Fit(radius * 0.95f).Tint(HueOf(p)), 0);
+            {
+                var rune = C("Magic Misc/CFXR3 Magic Aura A (Runic)").Fit(radius * 0.95f).Tint(HueOf(p));
+                if (p.Mid == PaletteEarth.Mid) rune.Paint(EarthClay);
+                AddLayer(built, rune, 0);
+            }
             return built;
         }
 

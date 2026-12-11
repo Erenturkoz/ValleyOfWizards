@@ -27,10 +27,10 @@ MonoBehaviour:
   Radius: 0.3
   DelaySeconds: 0
   KnockbackStrength: 2
-  ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 0}
+  ProjectileVisual: {fileID: 2950564789222562433, guid: a5a7a63c70c32274692a25a3a48c5174, type: 3}
+  ImpactVisual: {fileID: 2504158331467146305, guid: ee2cf94fd591be9428aa77128fb84126, type: 3}
   TelegraphVisual: {fileID: 0}
-  CastVisual: {fileID: 0}
+  CastVisual: {fileID: 7443013046358218195, guid: 5a5fc37b396f60d4199a5371f1addac7, type: 3}
   CastGroundVisual: {fileID: 0}
   LinkVisual: {fileID: 0}
   FallVisual: {fileID: 0}

@@ -1,4 +1,4 @@
-# Spell sounds (Plan 8, power-matched set)
+# Spell sounds (Plan 8 power-matched set, Plan 11 Water and Earth rows)
 
 Source: Magic Spell SFX by Leonardo Calvo / The Sound Rack, CC BY 4.0 (see `CREDITS.md`, `Assets/ThirdParty/Audio/MagicSpellSFX/License.txt`).
 All files are the 48 kHz `.ogg` versions, unmodified. Paths are relative to `Assets/ThirdParty/Audio/MagicSpellSFX/`.
@@ -13,7 +13,9 @@ Numbers from `SpellAssetBuilder.cs` (damage, radius, cooldown s, delay s).
 |---|---|---|
 | Small | Projectile, cooldown 0.6-3 s, damage 10-20 | FireBolt (20, cd 0.6), Spark (10 x3, cd 1), IceLance (12, cd 0.8), IceShards (10 x3, cd 3), Lightning (14, cd 1) |
 | Medium | Utility/area, cooldown 3-7 s, radius 3.5-5 | Shatter (10, cd 3, knock 3, +25 vs frozen), Blast (30, r3, cd 4), RainCloud (0, r4, cd 5), WindBlast (6, r3.5, cd 4, knock 12), LavaPool (15, r4, cd 6), Blizzard (10, r5, cd 6), Tornado (6, r4, cd 6, pull), StaticRain (10, r4, cd 7) |
-| Ultimate | Kit ultimates, cooldown 25 s, radius 6-7 | Meteor (45, r6, delay 1.2, Fire kit), GlacialAge (20, r7, delay 0.8, Frost kit), Cyclone (25, r6, knock 16, Storm kit) |
+| Ultimate | Kit ultimates, cooldown 25 s, radius 6-7 | Meteor (45, r6, delay 1.2, Fire kit), GlacialAge (20, r7, delay 0.8, Frost kit), Cyclone (25, r6, knock 16, Storm kit), Tide (25, r6, delay 1, Water kit), Quake (45, r6, delay 1.2, Earth kit) |
+
+Plan 11 additions to the tiers: Small = WaterBead (12, cd 0.8), Pebble (12, cd 0.6), RubbleVolley (10 x3, cd 3, throttled like Spark/IceShards); Medium = Undertow (pull, cd 6), Shallows (0 dmg zone, cd 6), FoamRing (15, cd 5), RockHammer (20, cd 3), FaultStrike (30, r3, cd 6), Collapse (15, r3, cd 4).
 
 Weight was judged with: effective length (time until the signal falls below -40 dB), loud-body length (time within 15 dB of peak), peak RMS, share of energy below 200 Hz and spectral centroid (lower = heavier). Small picks: body 0.2-0.7 s, centroid mostly 1-6 kHz, little sub energy. Medium: body 0.7-2.5 s. Ultimates: body 2-8 s, 60-90 % energy below 200 Hz where the element allows it.
 
@@ -39,8 +41,19 @@ Weight was judged with: effective length (time until the signal falls below -40 
 | Meteor | ultimate | F/fireball_burst_dark_01 (t=0, heavy whoosh) + E/meteor_explosion_04 (t=0, incoming rumble whose explosion lands ~1.2-3 s in) | F/burst_impact_short_01 (t=1.2, sharp transient on top of the earth blast) | none | cast -2, explosion 0, crack -2 | Heaviest clips in the pack (explosion_04: 15.6 s, 90 % below 200 Hz, body 7.5 s). Rocky timbre adds weight to the fire spell. If the boom lands late/early, shift E/meteor_explosion_04's start; it has a quiet lead-in up to ~1 s. |
 | GlacialAge | ultimate | I/cast_and_impact_10 (t=0, heaviest ice hit: 69 % bass, peak at 0.85 s = delay 0.8) | I/cast_special_power_01 (t=0, 9 s freezing swell, layer) | none | main -1, layer -5 | special_power_01 peaks ~4.7 s in; use as a long tail/bed. Alternative if too slow: skip it. |
 | Cyclone | ultimate | W/cast_air_rise_loud_impact_01 (t=0, loudest wind clip, body 2.8 s) | L/impact_thunder_loud_dark_02 (t=0.5, 2.65 s bass thunder, 68 % < 200 Hz) | none | cast -2, thunder -3 | Thunder supplies the low end the wind pack lacks. |
+| WaterBead | small | Wa/fast_ball_power_01; var. Wa/fast_ball_power_02 | Wa/impact_ball_01; var. Wa/impact_ball_03 | none | cast -9, impact -10 | Light watery pop, 1.4 s impact tail is mostly silence. |
+| Undertow | medium | Wa/drown_bubble_01 (t=0) | Wa/bubble_power_03 (t=0.6, pull starts) | none | cast -7, impact -6 | Bubbly "being drawn down" character. |
+| Shallows | medium | Wa/soft_drop_02 (t=0) | Wa/rise_smooth_impact_01 (t=0.5) | Wa/flowing_loop_02 (shared with RainCloud, 18.7 s) | cast -8, land -7, loop -18 | Calm and quiet on purpose: the zone does no damage. |
+| FoamRing | medium | Wa/splash_whoosh_03 (t=0) | Wa/rise_impact_splash_01 (t=0.6, the outward push) | none | cast -7, impact -5 | Whoosh into a wide splash. |
+| Tide | ultimate | Wa/slow_ball_power_03 (t=0) + Wa/bubble_power_05 at -4 dB (layer) | Wa/rise_impact_wave_02 (t=1.0, 8.6 s wave) | none | cast -2, layer -4, impact -1 | Longest water clip in the pack; water has little sub energy, so the wave is the weight. |
+| Pebble | small | E/magic_whoosh_01 | E/stone_dry_impact_01; var. E/stone_dry_impact_02 | none | cast -10, impact -9 | Short dry stone tick. |
+| RockHammer | medium | E/magic_whoosh_02 | E/impact_ground_rock_debris_02 | none | cast -7, impact -4 | Heavier debris impact for the shattering hit. |
+| FaultStrike | medium | E/rise_ground_02 (t=0, builds toward the 0.8 s delay) | E/impact_ground_rock_debris_01 (t=0.8) | none | cast -6, impact -3 | Ground rise then debris. |
+| RubbleVolley | small | E/morph_rocks_02 | E/stone_dry_impact_03 | none | cast -9, impact -11 | Three pellets per cast: impacts throttled to 2 voices. |
+| Collapse | medium | E/rise_rocks_03 (t=0) | E/falling_rocks_02 (t=0.2) | none | cast -7, impact -5 | Short warning (delay 0.2): falling rocks right after the cast. |
+| Quake | ultimate | E/rise_ground_03 (t=0) + E/morph_rocks_04 at -4 dB (layer) | E/earthquake_power_03 (t=1.2, 12.2 s rumble) | none | cast -2, layer -4, impact -1 | Heaviest Earth clip chosen for the delay 1.2 ultimate. |
 
-Rejected on purpose: `earthquake_power_*` (12-32 s), `Ice_Spell_long_loop_*` and `*_long_freeze_loop_*` (14-28 s), quiet-lead-in clips (`rise_thump_*`, `meteor_explosion_01-03`) for anything with no matching delay.
+Rejected on purpose: `earthquake_power_01/02/04` (22-32 s; `earthquake_power_03`, 12 s, is the Quake impact), `Ice_Spell_long_loop_*` and `*_long_freeze_loop_*` (14-28 s), quiet-lead-in clips (`rise_thump_*`, `meteor_explosion_01-03`) for anything with no matching delay.
 
 ## Reactions
 
@@ -55,4 +68,4 @@ Rejected on purpose: `earthquake_power_*` (12-32 s), `Ice_Spell_long_loop_*` and
 
 ## Files not mapped to a spell
 
-None: every copied file above is used (67 files, ~21 MB). Anything else from the pack stays outside the project.
+None: every copied file above is used (94 files, ~28 MB). Anything else from the pack stays outside the project.

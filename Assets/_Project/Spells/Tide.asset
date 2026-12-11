@@ -20,19 +20,19 @@ MonoBehaviour:
   Id: 21
   DisplayName: Gelgit
   Kind: 1
-  Damage: 25
+  Damage: 30
   CooldownSeconds: 25
   Range: 30
   Speed: 0
-  Radius: 6
-  DelaySeconds: 1
+  Radius: 7
+  DelaySeconds: 1.2
   KnockbackStrength: 16
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 0}
-  TelegraphVisual: {fileID: 0}
-  CastVisual: {fileID: 0}
-  CastGroundVisual: {fileID: 0}
-  LinkVisual: {fileID: 0}
+  ImpactVisual: {fileID: 4663542596076500898, guid: a086951daa9d73d48bd018f13c61ecea, type: 3}
+  TelegraphVisual: {fileID: 4431951833587822816, guid: 6af8de997b657614993b851ce14ec8d2, type: 3}
+  CastVisual: {fileID: 82474371982362423, guid: 633c67c84424aaf4dabb3da04089f467, type: 3}
+  CastGroundVisual: {fileID: 6090915719780327533, guid: 47317e44d3c068847a1ff758ffcbbf34, type: 3}
+  LinkVisual: {fileID: 2613783231044643207, guid: 606ac4b1e8c506f478d3ceba9aa717cc, type: 3}
   FallVisual: {fileID: 0}
-  AreaDecorVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 3611208075485924755, guid: ca05ef340d9d58941ab9ed6edc95f5a2, type: 3}
   Icon: {fileID: 21300000, guid: 909cb2449042a0144a5994154252a698, type: 3}

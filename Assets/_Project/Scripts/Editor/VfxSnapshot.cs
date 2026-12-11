@@ -69,6 +69,7 @@ namespace BuyucuArena.Editor
             Group("statuses", "Status_", Place.Origin);
             Group("zones", "Zone_", Place.Zone);
             Group("levels", "Level", Place.Origin);
+            RobeSwatch();
 
             File.WriteAllText(Path.Combine(OutFolder, "sheets.txt"),
                 "Each sheet: rows top to bottom, columns = t 0.1 / 0.35 / 0.8 s.\n" + Order);
@@ -82,8 +83,10 @@ namespace BuyucuArena.Editor
             new[] { "FireBolt", "Spark", "Blast", "LavaPool", "Meteor" },
             new[] { "IceLance", "IceShards", "Shatter", "Blizzard", "GlacialAge" },
             new[] { "Lightning", "StaticRain", "WindBlast", "Tornado", "Cyclone", "RainCloud" },
+            new[] { "WaterBead", "Undertow", "Shallows", "FoamRing", "Tide" },
+            new[] { "Pebble", "RockHammer", "FaultStrike", "RubbleVolley", "Collapse", "Quake" },
         };
-        static readonly string[] CastFamilyNames = { "fire", "frost", "storm" };
+        static readonly string[] CastFamilyNames = { "fire", "frost", "storm", "water", "earth" };
 
         /// <summary>One sheet per class: every cast seen from 2.5 m at 0.04 / 0.12 / 0.25 s, so casts can be compared side by side.</summary>
         static void CastCloseups()
@@ -101,6 +104,33 @@ namespace BuyucuArena.Editor
                 var game = items.ConvertAll(i => { i.Where = Place.CastGame; i.Label = i.Label.Replace("CastClose", "CastGame"); return i; });
                 Sheet("casts_gameplay_" + CastFamilyNames[f], game, CloseTimes, CastFolder);
             }
+        }
+
+        /// <summary>One stripe per class: the robe tile colour of MageClass0..4 (class-coloured atlas tile), also logged with the material's texture.</summary>
+        static void RobeSwatch()
+        {
+            const int stripe = 160, height = 160;
+            var sheet = new Texture2D(stripe * 5, height, TextureFormat.RGB24, false);
+            for (int kit = 0; kit < 5; kit++)
+            {
+                var material = AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Project/Characters/Materials/MageClass{kit}.mat");
+                string texturePath = $"Assets/_Project/Characters/Textures/MageClass{kit}.png";
+                var source = new Texture2D(2, 2);
+                Color average = Color.magenta;
+                if (File.Exists(texturePath) && source.LoadImage(File.ReadAllBytes(texturePath)))
+                {
+                    // The robe ramp is the class-coloured tile in the second atlas row (see ClassTextureBuilder).
+                    average = source.GetPixelBilinear(0.06f, 0.62f);
+                }
+                Object.DestroyImmediate(source);
+                var fill = new Color[stripe * height];
+                for (int i = 0; i < fill.Length; i++) fill[i] = average;
+                sheet.SetPixels(kit * stripe, 0, stripe, height, fill);
+                Debug.Log($"[VfxSnapshot] robe class {kit}: material={(material != null ? material.name : "MISSING")} texture={(material != null && material.mainTexture != null ? material.mainTexture.name : "none")} robe=#{ColorUtility.ToHtmlStringRGB(average)}");
+            }
+            sheet.Apply();
+            File.WriteAllBytes(Path.Combine(OutFolder, "robes.png"), sheet.EncodeToPNG());
+            Object.DestroyImmediate(sheet);
         }
 
         /// <summary>
@@ -235,9 +265,10 @@ namespace BuyucuArena.Editor
                 case Place.Cast:
                 case Place.CastClose:
                 case Place.CastGame:
+                    pos.y = 1.3f; break;
                 case Place.Projectile:
                 case Place.Link:
-                    pos.y = 1.3f; break;
+                    pos = new Vector3(0.9f, 1.3f, 0.9f); break;
                 case Place.CastGround:
                     pos.y = 0.03f; break;
                 case Place.Impact:

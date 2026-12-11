@@ -116,8 +116,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.35
-      minScalar: 0.35
+      scalar: 0.5
+      minScalar: 0.5
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -287,8 +287,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 1.8700001
-      minScalar: 1.8700001
+      scalar: 2.72
+      minScalar: 2.72
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -1366,7 +1366,7 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 0.5686275, g: 0.8039216, b: 1, a: 0.35}
+        key0: {r: 0.5686275, g: 0.8039216, b: 1, a: 0.45}
         key1: {r: 0.8980392, g: 0.98039216, b: 1, a: 0}
         key2: {r: 0, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
@@ -9904,8 +9904,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.2
-      minScalar: 0.2
+      scalar: 0.3
+      minScalar: 0.3
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -10075,8 +10075,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 2.38
-      minScalar: 2.38
+      scalar: 3.57
+      minScalar: 3.57
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -11154,7 +11154,7 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 0.5686275, g: 0.8039216, b: 1, a: 0.5}
+        key0: {r: 0.5686275, g: 0.8039216, b: 1, a: 0.55}
         key1: {r: 0.20784314, g: 0.3529412, b: 0.5686275, a: 0}
         key2: {r: 0, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
@@ -19628,7 +19628,7 @@ MonoBehaviour:
   meshes: []
   radialTransforms: []
   radialSystems: []
-  lifetime: 0.70000005
+  lifetime: 0.90000004
 --- !u!1 &8835818232299319463
 GameObject:
   m_ObjectHideFlags: 0
@@ -19745,8 +19745,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.4
-      minScalar: 0.3
+      scalar: 0.6
+      minScalar: 0.45
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -19916,8 +19916,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.34
-      minScalar: 0.204
+      scalar: 0.544
+      minScalar: 0.34
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -20233,7 +20233,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 112
+    maxNumParticles: 182
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -20380,7 +20380,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 0.8
+      value: 1
       mode: 0
       spread: 0
       speed:
@@ -20499,7 +20499,7 @@ ParticleSystem:
     rateOverTime:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 224
+      scalar: 280
       minScalar: 10
       maxCurve:
         serializedVersion: 2

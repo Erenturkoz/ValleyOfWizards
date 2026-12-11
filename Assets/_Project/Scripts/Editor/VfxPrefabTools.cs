@@ -255,6 +255,14 @@ namespace BuyucuArena.Editor
             });
         }
 
+        /// <summary>Repaints every particle colour in <paramref name="target"/>, keeping each key's brightness and alpha (for muted palettes the hue shift cannot reach).</summary>
+        public static void Colorize(GameObject root, Color target) =>
+            MapColors(root, c =>
+            {
+                float v = Mathf.Max(c.r, c.g, c.b);
+                return new Color(target.r * v, target.g * v, target.b * v, c.a);
+            });
+
         /// <summary>Multiplies RGB of every particle colour (darken smoke, tint white effects).</summary>
         public static void Multiply(GameObject root, Color tint) =>
             MapColors(root, c => new Color(c.r * tint.r, c.g * tint.g, c.b * tint.b, c.a * tint.a));

@@ -13,26 +13,26 @@ MonoBehaviour:
   m_Name: Undertow
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
   element: 5
-  appliesStatus: 0
+  appliesStatus: 2
   tags: 0
   leavesZone: {fileID: 0}
   BaseModifier: {fileID: 0}
   Id: 18
   DisplayName: "Ters Ak\u0131nt\u0131"
   Kind: 1
-  Damage: 6
-  CooldownSeconds: 6
-  Range: 18
+  Damage: 8
+  CooldownSeconds: 7
+  Range: 20
   Speed: 0
-  Radius: 4
-  DelaySeconds: 0.6
+  Radius: 5
+  DelaySeconds: 0.45
   KnockbackStrength: -9
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 0}
-  TelegraphVisual: {fileID: 0}
-  CastVisual: {fileID: 0}
-  CastGroundVisual: {fileID: 0}
-  LinkVisual: {fileID: 0}
+  ImpactVisual: {fileID: 7049510964717579873, guid: 8e2e57fb8edf9b344b994e5e5add15f0, type: 3}
+  TelegraphVisual: {fileID: 5457799395784477590, guid: fed55358b161a3644bc3a49f0e38fc82, type: 3}
+  CastVisual: {fileID: 7879670578724056158, guid: a0b18e34f0f853a4794bc0f8c42e3930, type: 3}
+  CastGroundVisual: {fileID: 2908224650043041839, guid: f29e60337ed173244a827f94dcc76d99, type: 3}
+  LinkVisual: {fileID: 6726267939360926353, guid: 34cf4b8abcafd07458fea04c75f97ca1, type: 3}
   FallVisual: {fileID: 0}
   AreaDecorVisual: {fileID: 0}
   Icon: {fileID: 21300000, guid: a491e04c91551b54ab3dc1e24c073d7d, type: 3}

@@ -48,7 +48,7 @@ namespace BuyucuArena.Tests.Feedback
             var elements = LoadElements();
             foreach (var kind in new[] { StatusKind.Burning, StatusKind.Wet, StatusKind.Chilled, StatusKind.Frozen, StatusKind.Stunned })
                 if (elements.TryGetStatus(kind, out var status)) yield return ($"Status.{kind}", status.Visual);
-            for (byte zone = 1; zone <= 2; zone++)
+            for (byte zone = 1; zone <= 3; zone++)
                 if (elements.TryGetZone(zone, out var definition)) yield return ($"Zone.{zone}", definition.Visual);
             for (byte reaction = 1; reaction <= 6; reaction++)
                 if (elements.TryGetReaction(reaction, out var definition)) yield return ($"Reaction.{reaction}", definition.Visual);
@@ -57,7 +57,12 @@ namespace BuyucuArena.Tests.Feedback
         private static IEnumerable<(string label, GameObject prefab)> Present() =>
             AllVisuals().Where(v => v.prefab != null);
 
-        private static readonly string[] LightSpells = { "FireBolt", "Spark", "IceLance", "IceShards", "Lightning" };
+        private static readonly string[] LightSpells =
+            { "FireBolt", "Spark", "IceLance", "IceShards", "Lightning", "WaterBead", "Pebble", "RubbleVolley" };
+
+        private static readonly string[] FireSpells = { "FireBolt", "Spark", "Blast", "LavaPool", "Meteor" };
+        private static readonly string[] WaterSpells = { "WaterBead", "Undertow", "Shallows", "FoamRing", "Tide" };
+        private static readonly string[] EarthSpells = { "Pebble", "RockHammer", "FaultStrike", "RubbleVolley", "Collapse", "Quake" };
 
         [Test]
         public void EverySpellHasItsVisuals()
@@ -101,7 +106,8 @@ namespace BuyucuArena.Tests.Feedback
         public void EveryCastVisualIsItsOwnPrefabWithItsOwnSignature()
         {
             var spells = LoadSpells().Spells.ToList();
-            Assert.AreEqual(16, spells.Count, "expected the 16 spells");
+            Assert.AreEqual(27, spells.Count, "expected the 27 spells");
+            Assert.AreEqual(27, spells.Select(x => x.Id).Distinct().Count(), "spell ids must be unique");
             var paths = new Dictionary<string, string>();
             var signatures = new Dictionary<string, string>();
             foreach (var spell in spells)
@@ -115,8 +121,8 @@ namespace BuyucuArena.Tests.Feedback
                 Assert.IsFalse(signatures.TryGetValue(signature, out var other), $"{spell.name} cast looks the same as {other}");
                 signatures[signature] = spell.name;
             }
-            foreach (var fire in new[] { "FireBolt", "Spark", "Blast", "LavaPool", "Meteor" })
-                Assert.IsTrue(paths.ContainsValue(fire), $"{fire} has no cast visual");
+            foreach (var name in FireSpells.Concat(WaterSpells).Concat(EarthSpells))
+                Assert.IsTrue(paths.ContainsValue(name), $"{name} has no cast visual");
         }
 
         [Test]
@@ -175,6 +181,49 @@ namespace BuyucuArena.Tests.Feedback
         }
 
         [Test]
+        public void RubbleVolleyCastFansAtTheRealPelletSpread()
+        {
+            var spell = LoadSpells().Spells.First(x => x.name == "RubbleVolley");
+            var yaws = spell.CastVisual.GetComponentsInChildren<ParticleSystem>(true)
+                .Where(ps => ps.shape.enabled && ps.shape.shapeType == ParticleSystemShapeType.Cone &&
+                             ps.GetComponent<ParticleSystemRenderer>().renderMode == ParticleSystemRenderMode.Mesh &&
+                             ps.shape.angle < 3f)
+                .Select(ps => Mathf.RoundToInt(ps.shape.rotation.y)).OrderBy(y => y).ToArray();
+            Assert.AreEqual(new[] { -10, 0, 10 }, yaws, "cast pellets must match the 10 degree volley spread");
+        }
+
+        [Test]
+        public void EarthDebrisIsOpaqueRock()
+        {
+            foreach (var name in EarthSpells)
+            {
+                var spell = LoadSpells().Spells.First(x => x.name == name);
+                var meshSystems = spell.ImpactVisual.GetComponentsInChildren<ParticleSystemRenderer>(true)
+                    .Where(r => r.renderMode == ParticleSystemRenderMode.Mesh && r.sharedMaterial != null && r.sharedMaterial.name == "RockChunk").ToList();
+                Assert.IsNotEmpty(meshSystems, $"{name} impact has no rock debris");
+                foreach (var r in meshSystems)
+                    Assert.AreEqual(0f, r.sharedMaterial.GetFloat("_Surface"), $"{name}: rock debris must be opaque");
+                if (spell.Kind == SpellKind.Projectile)
+                    Assert.IsNotNull(spell.ProjectileVisual.GetComponentInChildren<MeshRenderer>(true), $"{name} projectile has no rock body");
+            }
+        }
+
+        [Test]
+        public void ShallowsZoneIsCalmWaterNotAHazardLook()
+        {
+            Assert.IsTrue(LoadElements().TryGetZone(3, out var zone));
+            Assert.IsTrue(LoadElements().TryGetZone(1, out var lava));
+            Assert.AreNotSame(lava.Visual, zone.Visual);
+            Assert.IsNotNull(zone.Visual.GetComponent<PooledEffect>());
+            foreach (var renderer in zone.Visual.GetComponentsInChildren<Renderer>(true))
+                foreach (var material in renderer.sharedMaterials.Where(m => m != null))
+                    Assert.IsFalse(material.name.Contains("Ember") || material.name.Contains("Fire") || material.name.Contains("Tongue"),
+                        $"Shallows uses a fire material: {material.name}");
+            foreach (var system in zone.Visual.GetComponentsInChildren<ParticleSystem>(true))
+                Assert.GreaterOrEqual(system.main.gravityModifier.constant, 0f, "Shallows must not rise like flames");
+        }
+
+        [Test]
         public void SpellImpactsComeFromThePackBuilder()
         {
             foreach (var spell in LoadSpells().Spells)
@@ -191,7 +240,7 @@ namespace BuyucuArena.Tests.Feedback
                 Assert.IsTrue(elements.TryGetStatus(kind, out var status), kind.ToString());
                 Assert.IsNotNull(status.Visual, $"status {kind}");
             }
-            for (byte zone = 1; zone <= 2; zone++)
+            for (byte zone = 1; zone <= 3; zone++)
             {
                 Assert.IsTrue(elements.TryGetZone(zone, out var definition), $"zone {zone}");
                 Assert.IsNotNull(definition.Visual, $"zone {zone}");
