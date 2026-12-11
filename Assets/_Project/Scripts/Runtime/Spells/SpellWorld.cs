@@ -327,10 +327,12 @@ namespace BuyucuArena.Spells
             int projectileIndex, int projectileCount, float speed, float range, float radius)
         {
             if (catalog == null || !catalog.TryGet(spellId, out var spell)) return;
+            // The cast visual follows the centre pellet: index 0 is the left-most one of a spread volley.
+            if (projectileIndex == (projectileCount - 1) / 2)
+                RaiseRemoteCastVisual(casterClientId, spell, origin, castSequence, origin + direction * 10f);
             // Index zero also removes predicted siblings the server never spawned.
             if (projectileIndex == 0)
             {
-                RaiseRemoteCastVisual(casterClientId, spell, origin, castSequence);
                 _expiredPredictions.Clear();
                 foreach (var predicted in _predicted)
                     if (predicted.Key.Item1 == casterClientId && predicted.Key.Item2 == castSequence &&
@@ -406,12 +408,12 @@ namespace BuyucuArena.Spells
         }
 
         /// <summary>The owner already raised its cast from <see cref="PlayLocalCast"/>.</summary>
-        private void RaiseRemoteCastVisual(int casterClientId, SpellDefinition spell, Vector3 point, byte? sequence)
+        private void RaiseRemoteCastVisual(int casterClientId, SpellDefinition spell, Vector3 point, byte? sequence, Vector3? aimPoint = null)
         {
             var local = ClientManager != null ? ClientManager.Connection : null;
             if (local != null && local.IsValid && local.ClientId == casterClientId) return;
             CastVisualStarted?.Invoke(casterClientId);
-            CastVisualDetailed?.Invoke(spell, point, casterClientId, sequence, false, point);
+            CastVisualDetailed?.Invoke(spell, point, casterClientId, sequence, false, aimPoint ?? point);
         }
 
         private ProjectileVisual CreateProjectile(SpellDefinition spell, Vector3 origin, Vector3 direction, float speed, float range, float radius, float ahead)

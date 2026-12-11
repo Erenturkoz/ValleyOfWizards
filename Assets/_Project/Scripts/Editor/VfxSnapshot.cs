@@ -21,8 +21,10 @@ namespace BuyucuArena.Editor
         const string OutFolder = "Logs/vfx-snapshots";
         const int Width = 960, Height = 540, CellW = 480, CellH = 270;
         static readonly float[] Times = { 0.1f, 0.35f, 0.8f };
+        static readonly float[] CloseTimes = { 0.04f, 0.12f, 0.25f };
+        const string CastFolder = OutFolder + "/casts";
 
-        enum Place { Cast, CastGround, Projectile, Link, Fall, Impact, Decor, Telegraph, Origin, Zone }
+        enum Place { Cast, CastClose, CastGame, CastGround, Projectile, Link, Fall, Impact, Decor, Telegraph, Origin, Zone }
 
         struct Item
         {
@@ -61,6 +63,8 @@ namespace BuyucuArena.Editor
                 Sheet("sheet_" + n, items);
             }
 
+            CastCloseups();
+
             Group("reactions", "Reaction_", Place.Origin);
             Group("statuses", "Status_", Place.Origin);
             Group("zones", "Zone_", Place.Zone);
@@ -72,6 +76,32 @@ namespace BuyucuArena.Editor
             Debug.Log("[VfxSnapshot] done -> " + Path.GetFullPath(OutFolder));
         }
 
+
+        static readonly string[][] CastFamilies =
+        {
+            new[] { "FireBolt", "Spark", "Blast", "LavaPool", "Meteor" },
+            new[] { "IceLance", "IceShards", "Shatter", "Blizzard", "GlacialAge" },
+            new[] { "Lightning", "StaticRain", "WindBlast", "Tornado", "Cyclone", "RainCloud" },
+        };
+        static readonly string[] CastFamilyNames = { "fire", "frost", "storm" };
+
+        /// <summary>One sheet per class: every cast seen from 2.5 m at 0.04 / 0.12 / 0.25 s, so casts can be compared side by side.</summary>
+        static void CastCloseups()
+        {
+            Directory.CreateDirectory(CastFolder);
+            for (int f = 0; f < CastFamilies.Length; f++)
+            {
+                var items = new List<Item>();
+                foreach (var name in CastFamilies[f])
+                {
+                    var spell = AssetDatabase.LoadAssetAtPath<SpellDefinition>("Assets/_Project/Spells/" + name + ".asset");
+                    if (spell != null) Add(items, name, "CastClose", spell.CastVisual, Place.CastClose, 1f);
+                }
+                Sheet("cast_" + CastFamilyNames[f], items, CloseTimes, CastFolder);
+                var game = items.ConvertAll(i => { i.Where = Place.CastGame; i.Label = i.Label.Replace("CastClose", "CastGame"); return i; });
+                Sheet("casts_gameplay_" + CastFamilyNames[f], game, CloseTimes, CastFolder);
+            }
+        }
 
         /// <summary>
         /// Diagnostic: reads prefab names (under Assets/_Project/VFX/Prefabs) from Logs/vfx-layers.txt and
@@ -162,10 +192,12 @@ namespace BuyucuArena.Editor
             return root;
         }
 
-        static void Sheet(string sheetName, List<Item> items)
+        static void Sheet(string sheetName, List<Item> items) => Sheet(sheetName, items, Times, OutFolder);
+
+        static void Sheet(string sheetName, List<Item> items, float[] times, string folder)
         {
             if (items.Count == 0) return;
-            var sheet = new Texture2D(CellW * Times.Length, CellH * items.Count, TextureFormat.RGB24, false);
+            var sheet = new Texture2D(CellW * times.Length, CellH * items.Count, TextureFormat.RGB24, false);
             Order.AppendLine(sheetName + ": " + string.Join(", ", items.ConvertAll(i => i.Label)));
             for (int row = 0; row < items.Count; row++)
             {
@@ -173,14 +205,14 @@ namespace BuyucuArena.Editor
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(item.Prefab);
                 Position(go, item);
                 bool warned = false, anyAlive = false;
-                for (int col = 0; col < Times.Length; col++)
+                for (int col = 0; col < times.Length; col++)
                 {
-                    int ms = Mathf.RoundToInt(Times[col] * 1000f);
-                    Simulate(go, Times[col]);
+                    int ms = Mathf.RoundToInt(times[col] * 1000f);
+                    Simulate(go, times[col]);
                     if (col == 1) warned = Validate(go, item.Label);
                     foreach (var ps in go.GetComponentsInChildren<ParticleSystem>()) if (ps.particleCount > 0) anyAlive = true;
                     var tex = Render(item);
-                    File.WriteAllBytes(Path.Combine(OutFolder, $"{item.Label}_{ms}.png"), tex.EncodeToPNG());
+                    File.WriteAllBytes(Path.Combine(folder, $"{item.Label}_{ms}.png"), tex.EncodeToPNG());
                     var cell = Half(tex);
                     sheet.SetPixels(col * CellW, (items.Count - 1 - row) * CellH, CellW, CellH, cell.GetPixels());
                     Object.DestroyImmediate(tex);
@@ -190,7 +222,7 @@ namespace BuyucuArena.Editor
                 Object.DestroyImmediate(go);
             }
             sheet.Apply();
-            File.WriteAllBytes(Path.Combine(OutFolder, sheetName + ".png"), sheet.EncodeToPNG());
+            File.WriteAllBytes(Path.Combine(folder, sheetName + ".png"), sheet.EncodeToPNG());
             Object.DestroyImmediate(sheet);
         }
 
@@ -201,6 +233,8 @@ namespace BuyucuArena.Editor
             switch (item.Where)
             {
                 case Place.Cast:
+                case Place.CastClose:
+                case Place.CastGame:
                 case Place.Projectile:
                 case Place.Link:
                     pos.y = 1.3f; break;
@@ -291,6 +325,16 @@ namespace BuyucuArena.Editor
             bool area = item.Where == Place.Impact || item.Where == Place.Decor || item.Where == Place.Telegraph || item.Where == Place.Zone;
             float zoom = area ? Mathf.Clamp(item.Radius / 2.2f, 1f, 3.2f) : 1f;
             cam.transform.position = target + new Vector3(2.6f, 2.4f, -2.9f) * zoom;
+            if (item.Where == Place.CastClose)
+            {
+                target = new Vector3(0f, 1.3f, 0.5f);
+                cam.transform.position = target + new Vector3(1.5f, 0.5f, -2.0f);
+            }
+            if (item.Where == Place.CastGame)
+            {
+                target = new Vector3(0f, 1.3f, 3f);
+                cam.transform.position = new Vector3(0.6f, 2.5f, -4.0f);
+            }
             cam.transform.LookAt(target);
             cam.fieldOfView = 40f;
             cam.nearClipPlane = 0.05f;

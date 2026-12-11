@@ -87,6 +87,38 @@ namespace BuyucuArena.Tests.Feedback
             }
         }
 
+        private static string CastSignature(GameObject prefab) =>
+            string.Join(";", prefab.GetComponentsInChildren<ParticleSystem>(true).Select(ps =>
+            {
+                var r = ps.GetComponent<ParticleSystemRenderer>();
+                var shape = ps.shape;
+                // Shape only: layer names are unique per spell and would make any two casts "different".
+                return $"{r.renderMode}|{r.alignment}|{(shape.enabled ? shape.shapeType.ToString() : "none")}|" +
+                       $"{shape.angle:0.#}|{shape.rotation}|{ps.main.startDelay.constantMax:0.##}|{ps.emission.burstCount}";
+            }).OrderBy(x => x));
+
+        [Test]
+        public void EveryCastVisualIsItsOwnPrefabWithItsOwnSignature()
+        {
+            var spells = LoadSpells().Spells.ToList();
+            Assert.AreEqual(16, spells.Count, "expected the 16 spells");
+            var paths = new Dictionary<string, string>();
+            var signatures = new Dictionary<string, string>();
+            foreach (var spell in spells)
+            {
+                string path = AssetDatabase.GetAssetPath(spell.CastVisual);
+                Assert.IsFalse(paths.TryGetValue(path, out var otherPath), $"{spell.name} shares its cast prefab with {otherPath}");
+                paths[path] = spell.name;
+                Assert.GreaterOrEqual(spell.CastVisual.GetComponentsInChildren<ParticleSystem>(true).Length, 3,
+                    $"{spell.name} cast signature is too thin");
+                string signature = CastSignature(spell.CastVisual);
+                Assert.IsFalse(signatures.TryGetValue(signature, out var other), $"{spell.name} cast looks the same as {other}");
+                signatures[signature] = spell.name;
+            }
+            foreach (var fire in new[] { "FireBolt", "Spark", "Blast", "LavaPool", "Meteor" })
+                Assert.IsTrue(paths.ContainsValue(fire), $"{fire} has no cast visual");
+        }
+
         [Test]
         public void CastVisualsAreShortEnoughToStayReadable()
         {
