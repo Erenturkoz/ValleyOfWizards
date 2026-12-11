@@ -5,16 +5,51 @@ namespace BuyucuArena.Match
     /// <summary>Scoreboard ordering and labels. Plain C#, no Unity or network types.</summary>
     public static class ScoreboardRules
     {
-        /// <summary>Most kills first, then fewest deaths, then still-alive before out, then lowest client id.</summary>
-        public static void Order(List<ScoreEntry> rows) => rows.Sort(Compare);
+        private static readonly List<PlayerTally> Tallies = new(8);
+        private static readonly List<PlayerTally> Ranked = new(8);
+        private static readonly List<ScoreEntry> Scratch = new(8);
+        private static readonly int[] NoWinners = new int[0];
 
-        public static int Compare(ScoreEntry a, ScoreEntry b)
+        /// <summary>
+        /// Same order as the results screen (MatchRules.Rank): survivors by stocks, then kills; eliminated
+        /// players after them; departed last. Damage and elimination time are not in a ScoreEntry, so exact
+        /// ties keep client id order.
+        /// </summary>
+        public static void Order(List<ScoreEntry> rows)
         {
-            int result = b.Kills.CompareTo(a.Kills);
-            if (result == 0) result = a.Deaths.CompareTo(b.Deaths);
-            if (result == 0) result = a.Eliminated.CompareTo(b.Eliminated);
-            if (result == 0) result = a.ClientId.CompareTo(b.ClientId);
-            return result;
+            if (rows.Count < 2) return;
+            rows.Sort((a, b) => a.ClientId.CompareTo(b.ClientId));
+            Tallies.Clear();
+            for (int i = 0; i < rows.Count; i++)
+                Tallies.Add(new PlayerTally
+                {
+                    ClientId = rows[i].ClientId, Stocks = rows[i].Stocks, Kills = rows[i].Kills,
+                    Deaths = rows[i].Deaths, Left = rows[i].Left
+                });
+            MatchRules.Rank(Tallies, NoWinners, Ranked);
+            Scratch.Clear();
+            Scratch.AddRange(rows);
+            rows.Clear();
+            for (int i = 0; i < Ranked.Count; i++)
+                for (int j = 0; j < Scratch.Count; j++)
+                    if (Scratch[j].ClientId == Ranked[i].ClientId) { rows.Add(Scratch[j]); break; }
+        }
+
+        /// <summary>Cheap change detector over everything the HUD and table show; no allocation.</summary>
+        public static int Signature(IReadOnlyList<ScoreEntry> rows)
+        {
+            int hash = rows.Count;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var r = rows[i];
+                hash = hash * 31 + r.ClientId;
+                hash = hash * 31 + r.Kills;
+                hash = hash * 31 + r.Deaths;
+                hash = hash * 31 + r.Stocks;
+                hash = hash * 31 + r.Level;
+                hash = hash * 31 + (r.Left ? 1 : 0);
+            }
+            return hash;
         }
 
         /// <summary>1-based place of <paramref name="clientId"/> in an already ordered list, or 0 when absent.</summary>
@@ -25,17 +60,13 @@ namespace BuyucuArena.Match
             return 0;
         }
 
-        /// <summary>Place of <paramref name="clientId"/> in an unordered list without sorting or allocating; 0 when absent.</summary>
+        /// <summary>Place of <paramref name="clientId"/> in an unordered list (same order as <see cref="Order"/>); 0 when absent.</summary>
         public static int RankOfClient(IReadOnlyList<ScoreEntry> rows, int clientId)
         {
-            int self = -1;
-            for (int i = 0; i < rows.Count; i++)
-                if (rows[i].ClientId == clientId) { self = i; break; }
-            if (self < 0) return 0;
-            int rank = 1;
-            for (int i = 0; i < rows.Count; i++)
-                if (i != self && Compare(rows[i], rows[self]) < 0) rank++;
-            return rank;
+            var copy = new List<ScoreEntry>(rows.Count);
+            for (int i = 0; i < rows.Count; i++) copy.Add(rows[i]);
+            Order(copy);
+            return RankOf(copy, clientId);
         }
 
         public static int KillsOf(IReadOnlyList<ScoreEntry> rows, int clientId)

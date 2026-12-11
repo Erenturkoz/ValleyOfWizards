@@ -10,7 +10,7 @@ using UnityEngine.UIElements;
 namespace BuyucuArena.UI
 {
     /// <summary>
-    /// Tab skill tree screen (UIDocument SkillTree.uxml). Owns the Tab toggle (PlayerInputReader.TreeOpen):
+    /// K skill tree screen (UIDocument SkillTree.uxml). Owns the K toggle (PlayerInputReader.TreeOpen):
     /// while open the player still moves but cannot aim or cast, and the cursor is free. Works while
     /// dead (the retained owned player object keeps the tree RPCs). Clicks only send
     /// RequestTake/RequestRelease; the screen repaints from the synchronised state (TreeChanged).

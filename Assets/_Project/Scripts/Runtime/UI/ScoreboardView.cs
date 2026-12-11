@@ -32,6 +32,9 @@ namespace BuyucuArena.UI
         private readonly List<ScoreEntry> _list = new(8);
         private readonly Dictionary<int, byte> _liveLevels = new(8);
         private float _nextRefresh;
+        private PlayerProgression[] _progressions;
+        private int _progressionCount = -1;
+        private int _shownSignature, _shownAlive = -1, _shownCount = -1, _shownSeconds = -1;
 
         private void OnEnable()
         {
@@ -72,6 +75,11 @@ namespace BuyucuArena.UI
             {
                 SetOpen(held);
                 _nextRefresh = 0f;
+                if (held)
+                {
+                    _progressions = null;
+                    _shownSignature = 0;
+                }
             }
             if (!held || Time.unscaledTime < _nextRefresh) return;
             _nextRefresh = Time.unscaledTime + RefreshSeconds;
@@ -86,29 +94,51 @@ namespace BuyucuArena.UI
 
         private void Refresh(MatchDirector director)
         {
-            _list.Clear();
-            for (int i = 0; i < director.Scores.Count; i++) _list.Add(director.Scores[i]);
-            CollectLiveLevels();
-            for (int i = 0; i < _list.Count; i++)
+            var scores = director.Scores;
+            if (_progressions == null || scores.Count != _progressionCount)
             {
-                var entry = _list[i];
-                if (_liveLevels.TryGetValue(entry.ClientId, out byte level)) entry.Level = level;
-                _list[i] = entry;
+                _progressionCount = scores.Count;
+                _progressions = FindObjectsByType<PlayerProgression>(FindObjectsSortMode.None);
             }
-            ScoreboardRules.Order(_list);
-            Populate(_rows, _list, director.LocalClientId, director.Stocks.Value);
+            CollectLiveLevels();
+
+            _list.Clear();
+            for (int i = 0; i < scores.Count; i++)
+            {
+                var entry = scores[i];
+                if (_liveLevels.TryGetValue(entry.ClientId, out byte level)) entry.Level = level;
+                _list.Add(entry);
+            }
+            int signature = ScoreboardRules.Signature(_list) * 31 + director.LocalClientId;
+            if (signature != _shownSignature)
+            {
+                _shownSignature = signature;
+                ScoreboardRules.Order(_list);
+                Populate(_rows, _list, director.LocalClientId, director.Stocks.Value);
+                int alive = ScoreboardRules.AliveCount(_list);
+                if (alive != _shownAlive || _list.Count != _shownCount)
+                {
+                    _shownAlive = alive;
+                    _shownCount = _list.Count;
+                    _alive.text = alive + " / " + _list.Count;
+                }
+            }
 
             int seconds = Mathf.CeilToInt(director.SecondsRemaining);
-            _time.text = (seconds / 60) + ":" + (seconds % 60).ToString("00");
-            _alive.text = ScoreboardRules.AliveCount(_list) + " / " + _list.Count;
+            if (seconds != _shownSeconds)
+            {
+                _shownSeconds = seconds;
+                _time.text = (seconds / 60) + ":" + (seconds % 60).ToString("00");
+            }
         }
 
         private void CollectLiveLevels()
         {
             _liveLevels.Clear();
-            foreach (var progression in FindObjectsByType<PlayerProgression>(FindObjectsSortMode.None))
+            for (int i = 0; i < _progressions.Length; i++)
             {
-                if (!progression.IsSpawned || progression.OwnerId < 0) continue;
+                var progression = _progressions[i];
+                if (progression == null || !progression.IsSpawned || progression.OwnerId < 0) continue;
                 _liveLevels[progression.OwnerId] = progression.Level.Value;
             }
         }
@@ -133,7 +163,7 @@ namespace BuyucuArena.UI
             Color color = ClassPalette.ColorOf(entry.Kit);
             row.style.borderLeftColor = color;
 
-            row.Add(Cell(rank.ToString(), "sb-col sb-col--rank numeric"));
+            row.Add(Cell(rank.ToString(), "sb-col", "sb-col--rank", "numeric"));
             var classCell = new VisualElement { pickingMode = PickingMode.Ignore };
             classCell.AddToClassList("sb-col--class");
             var diamond = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -156,9 +186,9 @@ namespace BuyucuArena.UI
             else if (entry.Eliminated) name.Add(Cell("ELENDİ", "sb-out"));
             row.Add(name);
 
-            row.Add(Cell(entry.Level.ToString(), "sb-col sb-col--level numeric"));
-            row.Add(Cell(entry.Kills.ToString(), "sb-col sb-col--kills numeric"));
-            row.Add(Cell(entry.Deaths.ToString(), "sb-col sb-col--deaths numeric"));
+            row.Add(Cell(entry.Level.ToString(), "sb-col", "sb-col--level", "numeric"));
+            row.Add(Cell(entry.Kills.ToString(), "sb-col", "sb-col--kills", "numeric"));
+            row.Add(Cell(entry.Deaths.ToString(), "sb-col", "sb-col--deaths", "numeric"));
 
             var stocks = new VisualElement { pickingMode = PickingMode.Ignore };
             stocks.AddToClassList("row");
@@ -175,10 +205,12 @@ namespace BuyucuArena.UI
             return row;
         }
 
-        private static Label Cell(string text, string classes)
+        private static Label Cell(string text, string first, string second = null, string third = null)
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore, enableRichText = false };
-            foreach (var c in classes.Split(' ')) label.AddToClassList(c);
+            label.AddToClassList(first);
+            if (second != null) label.AddToClassList(second);
+            if (third != null) label.AddToClassList(third);
             return label;
         }
     }

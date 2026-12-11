@@ -13,13 +13,34 @@ namespace BuyucuArena.Tests.Match
         };
 
         [Test]
-        public void Order_MostKillsFirst_ThenFewestDeaths()
+        public void Order_MostKillsFirst_AmongSurvivors()
         {
-            var rows = new List<ScoreEntry> { Row(1, 2, 1), Row(2, 5, 4), Row(3, 5, 2), Row(4, 0, 0) };
+            var rows = new List<ScoreEntry> { Row(1, 2, 1), Row(2, 5, 4), Row(3, 6, 2), Row(4, 0, 0) };
 
             ScoreboardRules.Order(rows);
 
             Assert.That(rows.ConvertAll(r => r.ClientId), Is.EqualTo(new[] { 3, 2, 1, 4 }));
+        }
+
+        [Test]
+        public void Order_MoreStocksBeatMoreKills()
+        {
+            var rows = new List<ScoreEntry> { Row(1, 5, 0, stocks: 1), Row(2, 1, 0, stocks: 3) };
+
+            ScoreboardRules.Order(rows);
+
+            Assert.That(rows[0].ClientId, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Order_EliminatedWithMostKills_StaysBehindSurvivors()
+        {
+            var rows = new List<ScoreEntry> { Row(1, 9, 3, stocks: 0), Row(2, 0, 0), Row(3, 1, 0) };
+
+            ScoreboardRules.Order(rows);
+
+            Assert.That(rows.ConvertAll(r => r.ClientId), Is.EqualTo(new[] { 3, 2, 1 }));
+            Assert.That(ScoreboardRules.RankOfClient(rows, 1), Is.EqualTo(3));
         }
 
         [Test]
@@ -33,14 +54,35 @@ namespace BuyucuArena.Tests.Match
         }
 
         [Test]
-        public void RankOfClient_MatchesOrderedPosition_WithoutSorting()
+        public void Order_DepartedPlayersGoLast()
         {
-            var rows = new List<ScoreEntry> { Row(1, 2, 1), Row(2, 5, 4), Row(3, 5, 2), Row(4, 0, 0) };
+            var gone = Row(1, 9, 0);
+            gone.Left = true;
+            var rows = new List<ScoreEntry> { gone, Row(2, 0, 0, stocks: 0), Row(3, 0, 0) };
+
+            ScoreboardRules.Order(rows);
+
+            Assert.That(rows.ConvertAll(r => r.ClientId), Is.EqualTo(new[] { 3, 2, 1 }));
+        }
+
+        [Test]
+        public void RankOfClient_MatchesOrderedPosition()
+        {
+            var rows = new List<ScoreEntry> { Row(1, 2, 1), Row(2, 5, 4), Row(3, 6, 2), Row(4, 0, 0, stocks: 0) };
 
             Assert.That(ScoreboardRules.RankOfClient(rows, 3), Is.EqualTo(1));
             Assert.That(ScoreboardRules.RankOfClient(rows, 2), Is.EqualTo(2));
             Assert.That(ScoreboardRules.RankOfClient(rows, 4), Is.EqualTo(4));
             Assert.That(ScoreboardRules.RankOfClient(rows, 99), Is.Zero);
+        }
+
+        [Test]
+        public void Signature_ChangesWhenAScoreChanges()
+        {
+            var rows = new List<ScoreEntry> { Row(1, 2, 1), Row(2, 5, 4) };
+            int before = ScoreboardRules.Signature(rows);
+            rows[1] = Row(2, 6, 4);
+            Assert.That(ScoreboardRules.Signature(rows), Is.Not.EqualTo(before));
         }
 
         [Test]

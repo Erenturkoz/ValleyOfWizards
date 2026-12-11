@@ -491,8 +491,8 @@
     right: 0;
     top: 0;
     background-color: rgba(6, 4, 12, 0.86);
-    border-bottom-width: 2px;
-    border-color: var(--ba-gold-hi);
+    border-bottom-width: 1px;
+    border-color: rgba(212, 175, 90, 0.45);
 }
 
 .hud-slot__time {
@@ -500,7 +500,7 @@
     color: #FFFFFF;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    -unity-text-outline-width: 2px;
+    -unity-text-outline-width: 3px;
     -unity-text-outline-color: var(--ba-outline);
     min-width: 44px;
 }

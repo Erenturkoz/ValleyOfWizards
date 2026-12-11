@@ -93,7 +93,7 @@ namespace BuyucuArena.UI
     }
 
     /// <summary>
-    /// Plain C# model of the Tab skill tree screen: five columns (Sol, Sağ, Q, E, F) of rows of
+    /// Plain C# model of the K skill tree screen: five columns (Sol, Sağ, Q, E, F) of rows of
     /// two-option nodes, each option with a state the screen paints. Built from the kit's
     /// SkillTreeAsset, the synchronised SkillTreeState and the level; uses SkillTreeRules for every
     /// decision so the screen can never disagree with the server's rules.

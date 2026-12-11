@@ -39,7 +39,8 @@ namespace BuyucuArena.UI
         private Label _timer, _remaining, _reaction, _milestone, _death, _deathSub;
         private VisualElement _player, _hearts, _healthFill, _healthLag, _xpFill, _statuses;
         private Label _rank, _kills;
-        private string _shownRank;
+        private int _shownRank = -1, _shownRankTotal = -1;
+        private int _scoreSignature;
         private int _shownKills = -1;
         private Label _level, _class, _protected, _healthText, _xpText, _power, _pointsText;
         private VisualElement _points;
@@ -161,7 +162,8 @@ namespace BuyucuArena.UI
         private void InvalidateCaches()
         {
             _shownSeconds = _shownRemaining = _shownHealth = _shownMax = -1;
-            _shownRank = null;
+            _shownRank = _shownRankTotal = -1;
+            _scoreSignature = 0;
             _shownKills = -1;
             _shownStocks = _shownTotal = _shownLevel = _shownPower = _shownXp = _shownKit = -1;
             _shownPoints = -1;
@@ -253,11 +255,17 @@ namespace BuyucuArena.UI
             if (!director.IsClientStarted) return;
             int me = director.LocalClientId;
             var scores = director.Scores;
-            string rank = ScoreboardRules.RankLabel(ScoreboardRules.RankOfClient(scores, me), scores.Count);
-            if (rank != _shownRank)
+            int signature = ScoreboardRules.Signature(scores);
+            if (signature != _scoreSignature)
             {
-                _shownRank = rank;
-                _rank.text = rank;
+                _scoreSignature = signature;
+                int rank = ScoreboardRules.RankOfClient(scores, me);
+                if (rank != _shownRank || scores.Count != _shownRankTotal)
+                {
+                    _shownRank = rank;
+                    _shownRankTotal = scores.Count;
+                    _rank.text = ScoreboardRules.RankLabel(rank, scores.Count);
+                }
             }
             int kills = ScoreboardRules.KillsOf(scores, me);
             if (kills != _shownKills)
