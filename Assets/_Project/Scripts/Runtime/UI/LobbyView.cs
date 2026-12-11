@@ -74,7 +74,6 @@ namespace BuyucuArena.UI
         private readonly Button _start;
         private readonly Button _leave;
         private readonly Label _readyHint;
-        private readonly Label _startReason;
         private readonly VisualElement[] _pickerCards = new VisualElement[LobbyViewRules.ClassOptions.Length];
         private readonly Button[] _stockOptions;
         private readonly Button[] _durationOptions;
@@ -88,8 +87,7 @@ namespace BuyucuArena.UI
             if (root == null) return null;
             string[] names = { "lobby-header", "lobby-col-left", "lobby-col-right", "lobby-invite", "lobby-stocks",
                 "lobby-durations", "lobby-stocks-value", "lobby-duration-value", "lobby-cname", "lobby-ctag",
-                "lobby-spells", "lobby-classes", "lobby-ready", "lobby-start", "lobby-leave", "lobby-ready-hint",
-                "lobby-start-reason" };
+                "lobby-spells", "lobby-classes", "lobby-ready", "lobby-start", "lobby-leave", "lobby-ready-hint" };
             foreach (var name in names)
             {
                 if (root.Q(name) != null) continue;
@@ -119,7 +117,6 @@ namespace BuyucuArena.UI
             _start = root.Q<Button>("lobby-start");
             _leave = root.Q<Button>("lobby-leave");
             _readyHint = root.Q<Label>("lobby-ready-hint");
-            _startReason = root.Q<Label>("lobby-start-reason");
 
             _header.enableRichText = false;
             _stocksButtons.Clear();
@@ -160,12 +157,11 @@ namespace BuyucuArena.UI
             ApplySettings(model);
 
             _ready.EnableInClassList("lobby-ready--on", model.LocalReady);
-            _readyHint.text = model.ReadyLabel;
-            _readyHint.EnableInClassList("hidden", model.IsHost && !model.CanStart);
+            bool blocked = model.IsHost && !model.CanStart;
+            _readyHint.text = blocked ? model.StartReason : model.ReadyLabel;
+            _readyHint.EnableInClassList("lobby-ready-hint--blocked", blocked);
             _start.EnableInClassList("hidden", !model.IsHost);
             _start.SetEnabled(model.IsHost && model.CanStart);
-            _startReason.EnableInClassList("hidden", !model.IsHost || model.CanStart);
-            _startReason.text = model.StartReason;
         }
 
         private void BuildCards(LobbyViewModel model)

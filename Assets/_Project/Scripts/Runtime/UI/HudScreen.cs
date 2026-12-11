@@ -40,7 +40,7 @@ namespace BuyucuArena.UI
         private VisualElement _player, _hearts, _healthFill, _healthLag, _xpFill, _statuses;
         private Label _rank, _kills;
         private int _shownRank = -1, _shownRankTotal = -1;
-        private int _scoreSignature;
+        private int _scoreSignature = int.MinValue;
         private int _shownKills = -1;
         private Label _level, _class, _protected, _healthText, _xpText, _power, _pointsText;
         private VisualElement _points;
@@ -163,7 +163,7 @@ namespace BuyucuArena.UI
         {
             _shownSeconds = _shownRemaining = _shownHealth = _shownMax = -1;
             _shownRank = _shownRankTotal = -1;
-            _scoreSignature = 0;
+            _scoreSignature = int.MinValue;
             _shownKills = -1;
             _shownStocks = _shownTotal = _shownLevel = _shownPower = _shownXp = _shownKit = -1;
             _shownPoints = -1;

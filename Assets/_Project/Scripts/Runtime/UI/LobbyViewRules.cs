@@ -67,9 +67,11 @@ namespace BuyucuArena.UI
 
         public static string ReadyLabel(int ready, int players) => ready + "/" + players + " oyuncu hazır";
 
+        public static bool CanStart(int ready, int players) => ready >= players;
+
         /// <summary>Why the host's Başlat button is off, or an empty string when the match can start.</summary>
         public static string StartReason(int ready, int players) =>
-            ready >= players ? string.Empty : ReadyLabel(ready, players);
+            CanStart(ready, players) ? string.Empty : ReadyLabel(ready, players);
 
         public static string Upper(string text) => (text ?? string.Empty).ToUpper(Turkish);
     }

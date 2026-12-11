@@ -34,7 +34,8 @@ namespace BuyucuArena.UI
         private float _nextRefresh;
         private PlayerProgression[] _progressions;
         private int _progressionCount = -1;
-        private int _shownSignature, _shownAlive = -1, _shownCount = -1, _shownSeconds = -1;
+        private int _shownSignature = int.MinValue;
+        private int _shownAlive = -1, _shownCount = -1, _shownSeconds = -1;
 
         private void OnEnable()
         {
@@ -78,7 +79,7 @@ namespace BuyucuArena.UI
                 if (held)
                 {
                     _progressions = null;
-                    _shownSignature = 0;
+                    _shownSignature = int.MinValue;
                 }
             }
             if (!held || Time.unscaledTime < _nextRefresh) return;
@@ -95,7 +96,7 @@ namespace BuyucuArena.UI
         private void Refresh(MatchDirector director)
         {
             var scores = director.Scores;
-            if (_progressions == null || scores.Count != _progressionCount)
+            if (_progressions == null || scores.Count != _progressionCount || HasDestroyed(_progressions))
             {
                 _progressionCount = scores.Count;
                 _progressions = FindObjectsByType<PlayerProgression>(FindObjectsSortMode.None);
@@ -130,6 +131,13 @@ namespace BuyucuArena.UI
                 _shownSeconds = seconds;
                 _time.text = (seconds / 60) + ":" + (seconds % 60).ToString("00");
             }
+        }
+
+        private static bool HasDestroyed(PlayerProgression[] list)
+        {
+            for (int i = 0; i < list.Length; i++)
+                if (list[i] == null) return true;
+            return false;
         }
 
         private void CollectLiveLevels()

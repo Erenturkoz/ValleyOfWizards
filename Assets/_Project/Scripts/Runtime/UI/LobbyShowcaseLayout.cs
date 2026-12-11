@@ -4,8 +4,8 @@ namespace BuyucuArena.UI
 {
     /// <summary>
     /// Arc slot positions for the lobby showcase. The arc sits at a fixed world anchor west of the arena
-    /// centre, in the left strip the centred lobby panel leaves free for the static lobby overview camera
-    /// (yaw 0, looking north), clear of every obstacle for up to 8 Mages.
+    /// centre, clear of every obstacle for up to 8 Mages. The static lobby overview camera (yaw 0, looking north)
+    /// pivots on this anchor so the arc is centred between the lobby's two card columns.
     /// </summary>
     public static class LobbyShowcaseLayout
     {

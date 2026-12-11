@@ -57,6 +57,12 @@ namespace BuyucuArena.Tests.UI
             Assert.AreEqual(string.Empty, LobbyViewRules.StartReason(1, 1));
         }
 
+        [TestCase(1, 1, true)]
+        [TestCase(5, 5, true)]
+        [TestCase(3, 5, false)]
+        public void CanStartOnlyWhenEveryoneIsReady(int ready, int players, bool expected) =>
+            Assert.AreEqual(expected, LobbyViewRules.CanStart(ready, players));
+
         [Test]
         public void UpperUsesTurkishCasing()
         {

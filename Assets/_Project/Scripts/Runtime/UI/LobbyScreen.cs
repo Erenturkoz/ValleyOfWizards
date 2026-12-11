@@ -150,7 +150,7 @@ namespace BuyucuArena.UI
                 DurationSeconds = director.DurationSeconds.Value,
                 ReadyLabel = LobbyViewRules.ReadyLabel(ready, players),
                 StartReason = LobbyViewRules.StartReason(ready, players),
-                CanStart = ready >= players,
+                CanStart = LobbyViewRules.CanStart(ready, players),
                 KitEmblems = _kitEmblems,
                 KitSpells = _kitSpells
             };

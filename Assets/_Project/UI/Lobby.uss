@@ -266,7 +266,7 @@
     left: 500px;
     right: 500px;
     top: 108px;
-    bottom: 138px;
+    bottom: 150px;
 }
 
 .lobby-mid__head {
@@ -410,10 +410,10 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 120px;
+    height: 136px;
     flex-direction: row;
     align-items: center;
-    padding: 0 44px;
+    padding: 0 44px 24px 44px;
     background-color: rgba(8, 6, 12, 0.82);
     border-top-width: 1px;
     border-top-color: var(--ba-panel-rim);
@@ -441,13 +441,7 @@
     color: var(--ba-good);
 }
 
-.lobby-start-wrap {
-    align-items: flex-end;
-}
-
-.lobby-start-reason {
-    margin: 0 0 4px 20px;
-    font-size: 20px;
+.lobby-ready-hint--blocked {
     color: var(--ba-bad);
     -unity-font-style: bold;
 }

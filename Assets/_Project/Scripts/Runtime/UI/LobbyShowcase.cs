@@ -7,7 +7,7 @@ namespace BuyucuArena.UI
 {
     /// <summary>
     /// Client-local lobby showcase: one class-tinted Mage per lobby member, standing on an arc at a fixed
-    /// world anchor (<see cref="LobbyShowcaseLayout"/>) in the strip of the static lobby overview the panel leaves free. Visible in the Lobby and Countdown phases; they vanish
+    /// world anchor (<see cref="LobbyShowcaseLayout"/>) which the static lobby overview camera centres on screen between the two card columns. Visible in the Lobby and Countdown phases; they vanish
     /// when Playing begins (real players spawn then).
     /// Plain GameObjects, pooled, never networked. The Spawn trigger is the one-shot "ready" flourish
     /// (the player controller has no Use_Item state).

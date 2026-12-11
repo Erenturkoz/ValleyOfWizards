@@ -43,10 +43,7 @@
             <ui:VisualElement class="spacer" picking-mode="Ignore" />
             <ui:Label name="lobby-ready-hint" text="" class="lobby-ready-hint" picking-mode="Ignore" />
             <ui:Button name="lobby-ready" text="Hazırım" class="button lobby-ready" />
-            <ui:VisualElement class="lobby-start-wrap">
-                <ui:Label name="lobby-start-reason" text="" class="lobby-start-reason hidden" picking-mode="Ignore" />
-                <ui:Button name="lobby-start" text="Başlat" class="button button--primary lobby-start hidden" />
-            </ui:VisualElement>
+            <ui:Button name="lobby-start" text="Başlat" class="button button--primary lobby-start hidden" />
         </ui:VisualElement>
     </ui:VisualElement>
 
