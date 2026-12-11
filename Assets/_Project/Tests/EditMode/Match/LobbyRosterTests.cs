@@ -134,8 +134,14 @@ namespace BuyucuArena.Tests.Match
             var roster = new LobbyRoster();
             roster.TryJoin(1);
             roster.SetReady(1, true);
-            Assert.That(roster.SetKit(1, 3), Is.False);
+            Assert.That(roster.SetKit(1, 5), Is.False);
             Assert.That(roster.Members[0].Kit, Is.Zero);
+            for (byte kit = 0; kit < BuyucuArena.UI.ClassPalette.KitCount; kit++)
+            {
+                Assert.That(roster.SetKit(1, kit), Is.True);
+                Assert.That(roster.Members[0].Kit, Is.EqualTo(kit));
+            }
+            Assert.That(roster.SetKit(1, 255), Is.False);
             Assert.That(roster.SetKit(1, 1), Is.True);
             Assert.That(roster.Members[0].Ready, Is.True);
             Assert.That(roster.SetKit(99, 1), Is.False);

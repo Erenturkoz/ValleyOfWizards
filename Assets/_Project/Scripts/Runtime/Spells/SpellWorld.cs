@@ -416,7 +416,7 @@ namespace BuyucuArena.Spells
 
         private ProjectileVisual CreateProjectile(SpellDefinition spell, Vector3 origin, Vector3 direction, float speed, float range, float radius, float ahead)
         {
-            var go = spell.ProjectileVisual != null ? Instantiate(spell.ProjectileVisual) : Placeholder(false);
+            var go = spell.ProjectileVisual != null ? Instantiate(spell.ProjectileVisual) : Placeholder(false, spell.Element);
             var visual = go.GetComponent<ProjectileVisual>();
             if (visual == null) visual = go.AddComponent<ProjectileVisual>();
             // Authored projectile prefabs represent the base radius; preserve their proportions.
@@ -431,7 +431,7 @@ namespace BuyucuArena.Spells
         private void AddAreaVisual(SpellDefinition spell, Vector3 point, float radius, bool predicted, float lifetime,
             float remainingSeconds, float delaySeconds)
         {
-            var go = spell.TelegraphVisual != null ? Instantiate(spell.TelegraphVisual) : Placeholder(true);
+            var go = spell.TelegraphVisual != null ? Instantiate(spell.TelegraphVisual) : Placeholder(true, spell.Element);
             go.transform.position = point + Vector3.up * 0.015f;
             go.transform.localScale = new Vector3(radius, go.transform.localScale.y, radius);
             if (delaySeconds > 0f) go.AddComponent<TelegraphPulse>().Begin(remainingSeconds, delaySeconds);
@@ -463,7 +463,7 @@ namespace BuyucuArena.Spells
         private void PlayImpact(SpellDefinition spell, Vector3 point, float radius)
         {
             ImpactVisualStarted?.Invoke(spell, point);
-            var go = spell.ImpactVisual != null ? Instantiate(spell.ImpactVisual, point, Quaternion.identity) : Placeholder(false);
+            var go = spell.ImpactVisual != null ? Instantiate(spell.ImpactVisual, point, Quaternion.identity) : Placeholder(false, spell.Element);
             go.transform.position = point;
             if (spell.Radius > 0f) go.transform.localScale *= radius / spell.Radius;
             _impacts.Add(go);
@@ -479,7 +479,7 @@ namespace BuyucuArena.Spells
             Destroy(go, seconds);
         }
 
-        private GameObject Placeholder(bool disc)
+        private GameObject Placeholder(bool disc, ElementKind element)
         {
             var go = GameObject.CreatePrimitive(disc ? PrimitiveType.Cylinder : PrimitiveType.Sphere);
             go.name = disc ? "Spell Telegraph" : "Spell Projectile";
@@ -498,7 +498,17 @@ namespace BuyucuArena.Spells
             if (_projectileMaterial == null) _projectileMaterial = CreateMaterial(false);
             if (_discMaterial == null) _discMaterial = CreateMaterial(true);
             var material = disc ? _discMaterial : _projectileMaterial;
-            if (material != null) go.GetComponentInChildren<Renderer>().sharedMaterial = material;
+            if (material != null)
+            {
+                var renderer = go.GetComponentInChildren<Renderer>();
+                renderer.sharedMaterial = material;
+                var tint = BuyucuArena.UI.ClassPalette.ColorOfElement(element);
+                tint.a = disc ? 0.3f : 1f;
+                var properties = new MaterialPropertyBlock();
+                properties.SetColor("_BaseColor", tint);
+                properties.SetColor("_Color", tint);
+                renderer.SetPropertyBlock(properties);
+            }
             return go;
         }
 

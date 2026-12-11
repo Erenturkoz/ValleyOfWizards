@@ -18,21 +18,27 @@ namespace BuyucuArena.Tests.Spells
         [Test]
         public void Builder_ReusesAssetsAndKeepsExistingIds()
         {
-            var originalTrees = new[] { Tree("Fire"), Tree("Frost"), Tree("Storm") };
+            var originalTrees = new[] { Tree("Fire"), Tree("Frost"), Tree("Storm"), Tree("Water"), Tree("Earth") };
             var catalog = AssetDatabase.LoadAssetAtPath<SpellCatalog>(SpellAssetBuilder.CatalogPath);
             var originalSpells = catalog.Spells.ToArray();
+            Assert.That(originalSpells.Length, Is.EqualTo(27));
+            Assert.That(originalSpells.Select(s => s.Id).Distinct().Count(), Is.EqualTo(27));
             SpellAssetBuilder.Build();
-            Assert.That(new[] { Tree("Fire"), Tree("Frost"), Tree("Storm") }, Is.EqualTo(originalTrees));
+            Assert.That(new[] { Tree("Fire"), Tree("Frost"), Tree("Storm"), Tree("Water"), Tree("Earth") }, Is.EqualTo(originalTrees));
             Assert.That(catalog.Spells, Is.EqualTo(originalSpells));
-            Assert.That(catalog.Spells.Select(s => s.Id), Is.EqualTo(Enumerable.Range(1, 16).Select(i => (byte)i)));
+            Assert.That(catalog.Spells.Select(s => s.Id), Is.EqualTo(Enumerable.Range(1, 27).Select(i => (byte)i)));
             Assert.That(catalog.Spells.Select(s => s.name), Is.EqualTo(new[] {
                 "FireBolt", "Blast", "IceLance", "Shatter", "RainCloud", "Lightning", "WindBlast",
-                "Meteor", "GlacialAge", "Cyclone", "Spark", "LavaPool", "Blizzard", "IceShards", "Tornado", "StaticRain" }));
+                "Meteor", "GlacialAge", "Cyclone", "Spark", "LavaPool", "Blizzard", "IceShards", "Tornado", "StaticRain",
+                "WaterBead", "Undertow", "Shallows", "FoamRing", "Tide",
+                "Pebble", "RockHammer", "FaultStrike", "RubbleVolley", "Collapse", "Quake" }));
         }
 
         [TestCase("Fire", 1, 2, new byte[] { 11, 12, 7, 3 })]
         [TestCase("Frost", 3, 4, new byte[] { 13, 14, 5, 6 })]
         [TestCase("Storm", 6, 7, new byte[] { 5, 15, 16 })]
+        [TestCase("Water", 17, 18, new byte[] { 19, 20, 5, 6 })]
+        [TestCase("Earth", 22, 23, new byte[] { 24, 25, 13, 3, 26 })]
         public void Trees_HaveContiguousValidColumnsAndExpectedPools(string name, int left, int right, byte[] pool)
         {
             var tree = Tree(name);
@@ -63,7 +69,7 @@ namespace BuyucuArena.Tests.Spells
             Assert.That(AssetDatabase.LoadAssetAtPath<SpellKit>(Root + "Kits/" + name + "Kit.asset").Tree, Is.SameAs(tree));
         }
 
-        [TestCase("Fire")][TestCase("Frost")][TestCase("Storm")]
+        [TestCase("Fire")][TestCase("Frost")][TestCase("Storm")][TestCase("Water")][TestCase("Earth")]
         public void Conflict_DetectsOtherColumnButAllowsSameColumnAndReleasedRoot(string name)
         {
             var tree = Tree(name);
@@ -87,7 +93,7 @@ namespace BuyucuArena.Tests.Spells
             Assert.That(checkedDuplicate, Is.True);
         }
 
-        [TestCase("Fire")][TestCase("Frost")][TestCase("Storm")]
+        [TestCase("Fire")][TestCase("Frost")][TestCase("Storm")][TestCase("Water")][TestCase("Earth")]
         public void TakenModifiers_AreInRowOrderAndChoiceChangeClearsUpgrades(string name)
         {
             var tree = Tree(name);
@@ -139,7 +145,7 @@ namespace BuyucuArena.Tests.Spells
                     s => s.Radius, s => s.DelaySeconds, s => System.Math.Abs(s.KnockbackStrength) })
                     Assert.That(value(spell), Is.InRange(baseline.Min(value), baseline.Max(value)), spell.name);
                 var resolved = SpellResolver.Resolve(spell, null, 1f, 1f);
-                if (spell.Id == 11 || spell.Id == 14) Assert.That(resolved.ProjectileCount, Is.EqualTo(3));
+                if (spell.Id == 11 || spell.Id == 14 || spell.Id == 25) Assert.That(resolved.ProjectileCount, Is.EqualTo(3));
             }
             catalog.TryGet(12, out var lava); Assert.That(lava.LeavesZone.Kind, Is.EqualTo(1));
             catalog.TryGet(13, out var blizzard); Assert.That(blizzard.AppliesStatus, Is.EqualTo(StatusKind.Chilled));
@@ -150,7 +156,7 @@ namespace BuyucuArena.Tests.Spells
             Assert.That(rain.AppliesStatus, Is.EqualTo(StatusKind.Stunned));
         }
 
-        [TestCase(11)][TestCase(14)]
+        [TestCase(11)][TestCase(14)][TestCase(25)]
         public void InnateSpread_ComposesWithTierModifiersWithoutDuplicatingBaseDamage(int id)
         {
             var catalog = AssetDatabase.LoadAssetAtPath<SpellCatalog>(SpellAssetBuilder.CatalogPath);
@@ -161,7 +167,7 @@ namespace BuyucuArena.Tests.Spells
                 tier.DamageMultiplier = 2f;
                 var resolved = SpellResolver.Resolve(spell, new[] { tier }, 1f, 1f);
                 Assert.That(resolved.ProjectileCount, Is.EqualTo(3));
-                Assert.That(resolved.SpreadDegrees, Is.EqualTo(id == 11 ? 10f : 14f));
+                Assert.That(resolved.SpreadDegrees, Is.EqualTo(id == 14 ? 14f : 10f));
                 Assert.That(resolved.Damage, Is.EqualTo(spell.Damage * 2));
                 Assert.That(resolved.Range, Is.EqualTo(spell.Range));
             }

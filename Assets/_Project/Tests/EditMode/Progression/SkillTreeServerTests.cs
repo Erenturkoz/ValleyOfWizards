@@ -132,7 +132,7 @@ namespace BuyucuArena.Tests.Progression
         public void IdleCast_IsDefaultEvenWithKitAndTree()
         {
             var tree = new SkillTreeState { Taken = 7, OptionBits = 5 };
-            for (byte kit = 0; kit < 3; kit++)
+            for (byte kit = 0; kit < BuyucuArena.UI.ClassPalette.KitCount; kit++)
                 Assert.That(PlayerCaster.CastData.Create(0, kit, tree, Vector3.one, 42),
                     Is.EqualTo(default(PlayerCaster.CastData)));
             var cast = PlayerCaster.CastData.Create(4, 2, tree, Vector3.one, 42);

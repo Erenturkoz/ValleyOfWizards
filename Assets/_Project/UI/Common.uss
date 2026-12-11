@@ -357,6 +357,9 @@
     color: var(--ba-storm);
 }
 
+.class-water { border-color: var(--ba-water); color: var(--ba-water); }
+.class-earth { border-color: var(--ba-earth); color: var(--ba-earth); }
+
 .class-none {
     border-color: var(--ba-none);
     color: var(--ba-none);
@@ -365,11 +368,15 @@
 .bar__fill.class-fire { background-color: var(--ba-fire); }
 .bar__fill.class-frost { background-color: var(--ba-frost); }
 .bar__fill.class-storm { background-color: var(--ba-storm); }
+.bar__fill.class-water { background-color: var(--ba-water); }
+.bar__fill.class-earth { background-color: var(--ba-earth); }
 .bar__fill.class-none { background-color: var(--ba-none); }
 
 .button.class-fire:hover,
 .button.class-frost:hover,
-.button.class-storm:hover {
+.button.class-storm:hover,
+.button.class-water:hover,
+.button.class-earth:hover {
     color: #FFFFFF;
 }
 
@@ -644,3 +651,6 @@
 .numeric {
     -unity-font-definition: url("Fonts/Inter-SemiBold.asset");
 }
+
+.button--selected.class-water { background-color: rgba(43, 198, 165, 0.35); }
+.button--selected.class-earth { background-color: rgba(192, 142, 85, 0.35); }

@@ -20,7 +20,7 @@ namespace BuyucuArena.UI
     {
         [SerializeField] private SpellCatalog catalog;
         [SerializeField] private ProgressionSettings progression;
-        [SerializeField] private SpellKit[] kits = new SpellKit[3];
+        [SerializeField] private SpellKit[] kits = new SpellKit[ClassPalette.KitCount];
 
         private LobbyView _view;
         private bool _shown;

@@ -47,14 +47,14 @@ namespace BuyucuArena.Tests.Audio
         }
 
         [Test]
-        public void SpellLookup_EveryDefinitionHasItsOwnCastAndImpact()
+        public void SpellLookup_EveryDefinitionHasCastAndImpactOrElementFallback()
         {
             var bank = ScriptableObject.CreateInstance<SoundBank>();
             try
             {
                 bank.spells = AudioAssetBuilder.BuildSpellEntries();
-                Assert.That(bank.spells.Length, Is.EqualTo(16));
-                Assert.That(bank.spells.Select(s => s.spellId).Distinct().Count(), Is.EqualTo(16));
+                Assert.That(bank.spells.Length, Is.GreaterThanOrEqualTo(16));
+                Assert.That(bank.spells.Select(s => s.spellId).Distinct().Count(), Is.EqualTo(bank.spells.Length));
                 foreach (byte id in Enumerable.Range(1, 16).Select(i => (byte)i))
                 {
                     Assert.That(bank.TryGetSpell(id, out var sound), Is.True, $"Spell {id}");
@@ -73,10 +73,10 @@ namespace BuyucuArena.Tests.Audio
                 foreach (var guid in AssetDatabase.FindAssets("t:SpellDefinition", new[] { "Assets/_Project" }))
                 {
                     var spell = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-                    Assert.That(bank.TryGetSpell(spell.Id, out _), Is.True, spell.name);
+                    Assert.That(bank.TryGetSpell(spell, out _), Is.True, spell.name);
                 }
                 Assert.That(bank.TryGetSpell(0, out _), Is.False);
-                Assert.That(bank.spells.Count(s => s.loop != null), Is.EqualTo(5));
+                Assert.That(bank.spells.Count(s => s.loop != null), Is.GreaterThanOrEqualTo(5));
                 foreach (var sound in bank.spells.Where(s => s.loop != null))
                     foreach (var clip in sound.loop.layers.SelectMany(layer => layer.clips))
                     {

@@ -16,6 +16,8 @@ namespace BuyucuArena.Tests.UI
         [TestCase("fire", 0)]
         [TestCase("frost", 1)]
         [TestCase("storm", 2)]
+        [TestCase("water", 3)]
+        [TestCase("earth", 4)]
         public void UssVariableMatchesPalette(string name, int kit)
         {
             var match = Regex.Match(Uss, @"--ba-" + name + @":\s*(#[0-9A-Fa-f]{6})\s*;");
@@ -26,6 +28,8 @@ namespace BuyucuArena.Tests.UI
         [TestCase("fire", 0)]
         [TestCase("frost", 1)]
         [TestCase("storm", 2)]
+        [TestCase("water", 3)]
+        [TestCase("earth", 4)]
         public void SelectedClassLiteralMatchesPaletteRgb(string name, int kit)
         {
             var match = Regex.Match(Uss,

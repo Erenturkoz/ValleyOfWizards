@@ -80,7 +80,7 @@ namespace BuyucuArena.Audio
             // corrected spell/position never enter the key. Areas use the same owner suppression.
             if (sequence.HasValue && !_casts.TryAccept(new CastSoundKey(caster, sequence.Value), Time.unscaledTimeAsDouble)) return;
             var player = SoundPlayer.Instance;
-            if (player == null || player.bank == null || !player.bank.TryGetSpell(spell.Id, out var sound)) return;
+            if (player == null || player.bank == null || !player.bank.TryGetSpell(spell, out var sound)) return;
             player.TryPlayEntry(sound.cast, point, local);
             // Blizzard and GlacialAge contain a baked-in swell: start their landing layer at cast.
             if (sound.impactAtCastMs >= 0f)
@@ -89,7 +89,7 @@ namespace BuyucuArena.Audio
         private void OnImpact(SpellDefinition spell, Vector3 point)
         {
             var player = SoundPlayer.Instance;
-            if (player == null || player.bank == null || !player.bank.TryGetSpell(spell.Id, out var sound)) return;
+            if (player == null || player.bank == null || !player.bank.TryGetSpell(spell, out var sound)) return;
             if (sound.impactAtCastMs < 0f && (!sound.throttleImpacts ||
                 _impacts.TryAccept(spell.Id, Time.unscaledTimeAsDouble)))
                 player.TryPlayEntry(sound.impact, point);
@@ -102,7 +102,7 @@ namespace BuyucuArena.Audio
         {
             if (spell.LeavesZone != null) return;
             var player = SoundPlayer.Instance;
-            if (player == null || player.bank == null || !player.bank.TryGetSpell(spell.Id, out var sound) || sound.loop == null) return;
+            if (player == null || player.bank == null || !player.bank.TryGetSpell(spell, out var sound) || sound.loop == null) return;
             int voice = player.TryPlayEntry(sound.loop, point, loop: true);
             if (voice != 0) _areas.Add((visual, voice));
         }

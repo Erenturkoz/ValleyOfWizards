@@ -37,8 +37,8 @@ namespace BuyucuArena.UI
             new LobbyClassOption(0, "Ateş", "Alan baskısı, yıkıcı güç", ClassPalette.UssFire),
             new LobbyClassOption(1, "Buz", "Nişan al, yavaşlat, kır", ClassPalette.UssFrost),
             new LobbyClassOption(2, "Fırtına", "Sürükle, savur, zincirle", ClassPalette.UssStorm),
-            new LobbyClassOption(LockedKit, "Su", "Akıntıyla yeniden konumla", "class-water"),
-            new LobbyClassOption(LockedKit, "Toprak", "Ağır vuruş, dar geçit", "class-earth")
+            new LobbyClassOption(3, "Su", "AKINTIYLA SÜRÜKLE, ISLAT", ClassPalette.UssWater),
+            new LobbyClassOption(4, "Toprak", "KAÇIŞI KES, AĞIR VUR", ClassPalette.UssEarth)
         };
 
         public static int EmptySlots(int playerCount) => SlotCount - System.Math.Max(0, System.Math.Min(playerCount, SlotCount));

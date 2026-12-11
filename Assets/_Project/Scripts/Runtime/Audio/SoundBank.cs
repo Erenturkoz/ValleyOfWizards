@@ -80,6 +80,19 @@ namespace BuyucuArena.Audio
             return false;
         }
 
+        public bool TryGetSpell(BuyucuArena.Spells.SpellDefinition spell, out SpellSoundEntry entry)
+        {
+            if (spell == null) { entry = null; return false; }
+            if (TryGetSpell(spell.Id, out entry)) return true;
+            byte fallback = spell.Element switch
+            {
+                BuyucuArena.Elements.ElementKind.Water => 5,
+                BuyucuArena.Elements.ElementKind.Earth => spell.Kind == BuyucuArena.Spells.SpellKind.Projectile ? (byte)4 : (byte)2,
+                _ => 0
+            };
+            return fallback != 0 && TryGetSpell(fallback, out entry);
+        }
+
         public bool TryGet(SoundEvent soundEvent, out SoundEntry entry)
         {
             // Small fixed table; no stale dictionary when entries are edited in the inspector.

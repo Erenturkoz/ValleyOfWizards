@@ -67,7 +67,8 @@ namespace BuyucuArena.Editor
             var elements = LoadOrCreate<ElementCatalog>(ElementCatalogPath);
             elements.SetStatuses(statuses);
             elements.SetReactions(reactions);
-            elements.SetZones(new[] { burningGround, firestorm });
+            var shallows = ConfigureZone("Shallows", 3, "Sığlık", 3f, 0, StatusKind.Wet);
+            elements.SetZones(new[] { burningGround, firestorm, shallows });
             SetValues(elements, ("controlImmunitySeconds", 1f));
 
             var spells = new[]
@@ -105,12 +106,36 @@ namespace BuyucuArena.Editor
                 ConfigureSpell(FolderPath + "/Tornado.asset", 15, "Hortum", SpellKind.GroundArea,
                     ElementKind.Wind, 6, 0f, 4f, 18f, 6f, 0.6f, -9f),
                 ConfigureSpell(FolderPath + "/StaticRain.asset", 16, "Statik Yağmur", SpellKind.GroundArea,
-                    ElementKind.Lightning, 10, 0f, 4f, 25f, 7f, 1f, 0f, StatusKind.Stunned)
+                    ElementKind.Lightning, 10, 0f, 4f, 25f, 7f, 1f, 0f, StatusKind.Stunned),
+                ConfigureSpell(FolderPath + "/WaterBead.asset", 17, "Su Boncuğu", SpellKind.Projectile,
+                    ElementKind.Water, 12, 28f, 0.3f, 35f, 0.8f, 0f, 2f, StatusKind.Wet),
+                ConfigureSpell(FolderPath + "/Undertow.asset", 18, "Ters Akıntı", SpellKind.GroundArea,
+                    ElementKind.Water, 6, 0f, 4f, 18f, 6f, 0.6f, -9f),
+                ConfigureSpell(FolderPath + "/Shallows.asset", 19, "Sığlık", SpellKind.GroundArea,
+                    ElementKind.Water, 0, 0f, 4f, 25f, 6f, 0.5f, 0f, StatusKind.Wet, leavesZone: shallows),
+                ConfigureSpell(FolderPath + "/FoamRing.asset", 20, "Köpük Halkası", SpellKind.GroundArea,
+                    ElementKind.Water, 15, 0f, 3.5f, 18f, 5f, 0.6f, 12f),
+                ConfigureSpell(FolderPath + "/Tide.asset", 21, "Gelgit", SpellKind.GroundArea,
+                    ElementKind.Water, 25, 0f, 6f, 30f, 25f, 1f, 16f, StatusKind.Wet),
+                ConfigureSpell(FolderPath + "/Pebble.asset", 22, "Çakıl", SpellKind.Projectile,
+                    ElementKind.Earth, 12, 30f, 0.25f, 35f, 0.6f, 0f, 2f),
+                ConfigureSpell(FolderPath + "/RockHammer.asset", 23, "Kaya Çekici", SpellKind.Projectile,
+                    ElementKind.Earth, 20, 22f, 0.5f, 25f, 3f, 0f, 4f, tags: SpellTags.Shatters),
+                ConfigureSpell(FolderPath + "/FaultStrike.asset", 24, "Fay Vuruşu", SpellKind.GroundArea,
+                    ElementKind.Earth, 30, 0f, 3f, 25f, 6f, 0.8f, 9f),
+                ConfigureSpell(FolderPath + "/RubbleVolley.asset", 25, "Moloz Yağmuru", SpellKind.Projectile,
+                    ElementKind.Earth, 10, 25f, 0.3f, 20f, 3f, 0f, 3f),
+                ConfigureSpell(FolderPath + "/Collapse.asset", 26, "Çökme", SpellKind.GroundArea,
+                    ElementKind.Earth, 15, 0f, 3f, 18f, 4f, 0.2f, 6f),
+                ConfigureSpell(FolderPath + "/Quake.asset", 27, "Yer Sarsıntısı", SpellKind.GroundArea,
+                    ElementKind.Earth, 45, 0f, 6f, 30f, 25f, 1.2f, 14f)
             };
             spells[10].BaseModifier = ConfigureModifier("Spark_Base", "Kıvılcım Saçılması",
                 "Üç küçük ateş mermisi, 10° yayılma.", 0, count: 3, spread: 10f);
             spells[13].BaseModifier = ConfigureModifier("IceShards_Base", "Buz Saçılması",
                 "Üç buz parçası, 14° yayılma.", 0, count: 3, spread: 14f);
+            spells[24].BaseModifier = ConfigureModifier("RubbleVolley_Base", "Moloz Saçılması",
+                "Üç taş, 10° yayılma.", count: 3, spread: 10f);
             var catalog = LoadOrCreate<SpellCatalog>(CatalogPath);
             catalog.SetSpells(spells);
             EditorUtility.SetDirty(catalog);
@@ -121,6 +146,8 @@ namespace BuyucuArena.Editor
             ConfigureKit("FireKit", "Ateş", 8);
             ConfigureKit("FrostKit", "Buz", 9);
             ConfigureKit("StormKit", "Fırtına", 10);
+            ConfigureKit("WaterKit", "Su", 21);
+            ConfigureKit("EarthKit", "Toprak", 27);
             SkillTreeBuilder.BuildTrees();
             ProgressionAssetBuilder.Build();
             AssetDatabase.SaveAssets();
@@ -255,12 +282,12 @@ namespace BuyucuArena.Editor
         }
 
         private static ZoneDefinition ConfigureZone(string assetName, byte kind, string displayName,
-            float radius, int damagePerHit)
+            float radius, int damagePerHit, StatusKind appliesStatus = StatusKind.Burning)
         {
             var asset = LoadOrCreate<ZoneDefinition>(ElementsPath + "/Zones/" + assetName + ".asset");
             SetValues(asset, ("kind", kind), ("displayName", displayName), ("radius", radius),
                 ("durationSeconds", 4f), ("damagePerHit", damagePerHit),
-                ("periodSeconds", 0.5f), ("appliesStatus", StatusKind.Burning));
+                ("periodSeconds", 0.5f), ("appliesStatus", appliesStatus));
             return asset;
         }
 
@@ -281,7 +308,14 @@ namespace BuyucuArena.Editor
             asset.CooldownSeconds = cooldownSeconds;
             asset.DelaySeconds = delaySeconds;
             asset.KnockbackStrength = knockbackStrength;
-            asset.Icon = SpellIconImporter.LoadIcon(System.IO.Path.GetFileNameWithoutExtension(path));
+            string iconId = System.IO.Path.GetFileNameWithoutExtension(path);
+            asset.Icon = SpellIconImporter.LoadIcon(iconId);
+            if (asset.Icon == null)
+            {
+                Debug.LogWarning($"[SpellAssetBuilder] Missing icon {SpellIconImporter.IconFolder}/{iconId}.png; using an existing icon.");
+                asset.Icon = SpellIconImporter.LoadIcon(element == ElementKind.Water ? "RainCloud" : "Shatter")
+                    ?? SpellIconImporter.LoadIcon("FireBolt");
+            }
             SetValues(asset, ("element", element), ("appliesStatus", appliesStatus),
                 ("tags", tags), ("leavesZone", leavesZone));
             return asset;

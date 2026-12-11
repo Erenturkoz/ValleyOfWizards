@@ -473,3 +473,6 @@
     transition-duration: 0.8s;
     transition-timing-function: ease-out;
 }
+
+.lobby-class--selected.class-water { background-color: rgba(43, 198, 165, 0.30); }
+.lobby-class--selected.class-earth { background-color: rgba(192, 142, 85, 0.30); }

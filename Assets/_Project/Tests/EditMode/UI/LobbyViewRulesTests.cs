@@ -71,17 +71,17 @@ namespace BuyucuArena.Tests.UI
         }
 
         [Test]
-        public void ThreePlayableClassesThenTwoLocked()
+        public void FivePlayableClasses()
         {
             var options = LobbyViewRules.ClassOptions;
             Assert.AreEqual(5, options.Length);
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < ClassPalette.KitCount; i++)
             {
                 Assert.IsFalse(options[i].Locked);
                 Assert.AreEqual(ClassPalette.NameOf(options[i].Kit), options[i].Name);
             }
-            Assert.IsTrue(options[3].Locked);
-            Assert.IsTrue(options[4].Locked);
+            Assert.AreEqual("AKINTIYLA SÜRÜKLE, ISLAT", options[3].Tagline);
+            Assert.AreEqual("KAÇIŞI KES, AĞIR VUR", options[4].Tagline);
         }
     }
 }

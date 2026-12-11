@@ -19,7 +19,7 @@ namespace BuyucuArena.UI
         private static readonly int SpawnTrigger = Animator.StringToHash("Spawn");
 
         [SerializeField] private GameObject magePrefab;
-        [SerializeField] private Material[] classMaterials = new Material[3];
+        [SerializeField] private Material[] classMaterials = new Material[ClassPalette.KitCount];
 
         private sealed class Slot
         {

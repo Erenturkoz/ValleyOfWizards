@@ -79,7 +79,7 @@ namespace BuyucuArena.Editor
             samples.skillTree = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(HudSetup.SkillTreeUxmlPath);
             samples.spells = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellCatalog>(SpellAssetBuilder.CatalogPath);
             samples.sampleKit = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellKit>("Assets/_Project/Spells/Kits/FireKit.asset");
-            string[] kitNames = { "FireKit", "FrostKit", "StormKit" };
+            string[] kitNames = { "FireKit", "FrostKit", "StormKit", "WaterKit", "EarthKit" };
             samples.kits = new BuyucuArena.Spells.SpellKit[kitNames.Length];
             for (int i = 0; i < kitNames.Length; i++)
                 samples.kits[i] = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellKit>($"Assets/_Project/Spells/Kits/{kitNames[i]}.asset");

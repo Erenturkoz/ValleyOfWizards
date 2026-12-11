@@ -18,6 +18,20 @@ namespace BuyucuArena.Tests.Combat
         }
 
         [Test]
+        public void NegativeStrength_PullsTowardAreaCentreOnPlane()
+        {
+            var centre = new Vector3(2f, 0f, -3f);
+            var victim = new Vector3(5f, 7f, 1f);
+            var impulse = KnockbackMath.Impulse(centre, victim, -9f);
+            var toward = centre - victim;
+            toward.y = 0f;
+            Assert.That(Vector3.Dot(impulse, toward), Is.GreaterThan(0f));
+            Assert.That(impulse.y, Is.Zero);
+            Assert.That(impulse.magnitude, Is.EqualTo(9f).Within(Tolerance));
+            Assert.That(KnockbackMath.Impulse(centre, centre, -9f), Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
         public void Impulse_SamePoint_IsZero()
         {
             var point = new Vector3(2f, 5f, 3f);

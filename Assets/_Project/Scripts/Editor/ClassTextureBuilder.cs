@@ -56,7 +56,7 @@ namespace BuyucuArena.Editor
         [MenuItem("Buyucu Arena/Build Mage Class Materials")]
         public static void BuildFromMenu() => BuildClassMaterials();
 
-        /// <summary>Creates or updates MageClass{0,1,2}.png/.mat (kit order as in <see cref="ClassPalette"/>).</summary>
+        /// <summary>Creates or updates MageClass{0,1,2,3,4}.png/.mat (kit order as in <see cref="ClassPalette"/>).</summary>
         public static Material[] BuildClassMaterials()
         {
             EnsureFolders();
