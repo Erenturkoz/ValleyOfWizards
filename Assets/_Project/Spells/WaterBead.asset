@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: WaterBead
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 5
+  appliesStatus: 2
+  tags: 0
+  leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
+  Id: 17
+  DisplayName: "Su Boncu\u011Fu"
+  Kind: 0
+  Damage: 12
+  CooldownSeconds: 0.8
+  Range: 35
+  Speed: 28
+  Radius: 0.3
+  DelaySeconds: 0
+  KnockbackStrength: 2
+  ProjectileVisual: {fileID: 0}
+  ImpactVisual: {fileID: 0}
+  TelegraphVisual: {fileID: 0}
+  CastVisual: {fileID: 0}
+  CastGroundVisual: {fileID: 0}
+  LinkVisual: {fileID: 0}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
+  Icon: {fileID: 21300000, guid: 0633e6837b6235a4596d4823edb576de, type: 3}
