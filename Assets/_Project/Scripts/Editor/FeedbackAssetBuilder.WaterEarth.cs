@@ -23,6 +23,7 @@ namespace BuyucuArena.Editor
         private const string RockTexturePath = TexturesFolder + "/RockNoise.asset";
         private const string CrackTexturePath = TexturesFolder + "/GroundCracks.asset";
         private const string RockMaterialPath = MaterialsFolder + "/RockChunk.mat";
+        private const string RockBodyMaterialPath = MaterialsFolder + "/RockBody.mat";
         private const string CrackMaterialPath = MaterialsFolder + "/GroundCracks.mat";
         private const string WaterTelegraphMaterialPath = MaterialsFolder + "/WaterTelegraph.mat";
         private const string EarthTelegraphMaterialPath = MaterialsFolder + "/EarthTelegraph.mat";
@@ -353,12 +354,12 @@ namespace BuyucuArena.Editor
             body.transform.localScale = Vector3.one * size * 2.4f;
             body.AddComponent<MeshFilter>().sharedMesh = _rockMeshes[0];
             var renderer = body.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _rRock;
+            // Property blocks are not saved in prefabs, so the clay tint lives in its own material asset.
+            var bodyMaterial = LoadOrCreateMaterial(RockBodyMaterialPath, ParticlesLitShader);
+            SetupOpaque(bodyMaterial, _rRock.mainTexture as Texture2D, Color.Lerp(p.Mid, p.Core, 0.25f));
+            renderer.sharedMaterial = bodyMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
-            var tint = new MaterialPropertyBlock();
-            tint.SetColor("_BaseColor", Color.Lerp(p.Mid, p.Core, 0.25f));
-            renderer.SetPropertyBlock(tint);
 
             var dust = CreateSystem("DustTrail", root.transform, K.Smoke);
             var main = dust.main;
