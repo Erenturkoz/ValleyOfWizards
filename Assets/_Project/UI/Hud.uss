@@ -784,7 +784,7 @@
 /* Energy bar under the health bar; flashes when a cast is refused for lack of energy. */
 
 .hud-energy-bar {
-    height: 16px;
+    height: 24px;
     margin-top: 5px;
     justify-content: flex-start;
     transition-property: border-color;
@@ -792,7 +792,7 @@
 }
 
 .bar__fill--energy {
-    background-color: #3F8CFF;
+    background-color: #2F74DB;
 }
 
 .hud-energy-text {
@@ -803,10 +803,10 @@
     bottom: 0;
     margin: 0;
     padding: 0;
-    font-size: 13px;
+    font-size: 18px;
     -unity-text-align: middle-center;
     color: #FFFFFF;
-    -unity-text-outline-width: 2px;
+    -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--ba-outline);
 }
 
@@ -819,9 +819,10 @@
 
 .hud-slot--nopower {
     border-color: #9CCBF2;
-    background-color: rgba(120, 170, 225, 0.30);
+    background-color: rgba(96, 152, 225, 0.60);
 }
 
 .hud-slot--nopower .hud-slot__icon {
-    -unity-background-image-tint-color: rgb(150, 190, 235);
+    -unity-background-image-tint-color: rgb(120, 165, 235);
+    opacity: 0.4;
 }

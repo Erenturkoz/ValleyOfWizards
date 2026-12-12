@@ -23,7 +23,7 @@ namespace BuyucuArena.Editor
         private const string Lit = "Universal Render Pipeline/Lit";
         private const float BottleHeight = 0.8f;
         private const float GlowDiameter = 2.4f;
-        private static readonly string[] CrateModels = { "box_large", "barrel_large", "box_stacked" };
+        private static readonly string[] CrateModels = { "box_large", "barrel_large" };
         private static readonly Color HealthColor = new(1f, 0.22f, 0.2f);
         private static readonly Color EnergyColor = new(0.25f, 0.55f, 1f);
 
@@ -388,11 +388,11 @@ namespace BuyucuArena.Editor
         {
             var material = LoadOrCreateMaterial(path, Lit);
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(KayKitPaths.DungeonFolder + "/dungeon_texture.png"));
-            material.SetColor("_BaseColor", Color.Lerp(Color.white, tint, 0.55f));
+            material.SetColor("_BaseColor", Color.Lerp(Color.white, tint, 0.9f));
             material.SetFloat("_Smoothness", 0.6f);
             material.SetFloat("_Metallic", 0f);
             material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", tint * 1.1f);
+            material.SetColor("_EmissionColor", tint * 0.35f);
             material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             EditorUtility.SetDirty(material);
             return material;

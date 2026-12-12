@@ -260,25 +260,7 @@ namespace BuyucuArena.Editor
                 var inner = side.Outward * ArenaHalfSize + side.Tangent * bannerSlots[i].along;
                 piece.transform.position = new Vector3(inner.x, 2.3f, inner.z) - side.Outward * (size.z * 0.5f + 0.01f);
             }
-
-            // Barrels hug the wall bases and never extend more than ~1 m into the arena.
-            foreach (var side in Sides)
-            {
-                foreach (float along in new[] { -31f, 31f })
-                {
-                    PlaceBarrel("barrel_large_decorated", parent, side, along, 1.1f);
-                    PlaceBarrel("barrel_small_stack", parent, side, along * 0.94f, 0.9f);
-                }
-            }
-        }
-
-        private static void PlaceBarrel(string key, Transform parent, Side side, float along, float height)
-        {
-            var size = ScaledSize(key, height);
-            var piece = Fit(key, parent, Vector3.zero, side.Yaw, size, false, false);
-            var inner = side.Outward * ArenaHalfSize + side.Tangent * along;
-            float depth = Mathf.Max(size.x, size.z);
-            piece.transform.position = new Vector3(inner.x, size.y * 0.5f, inner.z) - side.Outward * (depth * 0.5f + 0.05f);
+            // No loose barrels here: breakable crates use the same models and must stay recognisable.
         }
 
         private static Side SideOf(Vector3 position)

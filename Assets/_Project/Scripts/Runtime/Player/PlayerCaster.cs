@@ -374,8 +374,9 @@ namespace BuyucuArena.Player
             // PredictionManager still transports state updates as Unreliable. Refresh
             // once per second even at full energy so a lost pickup/final regen snapshot
             // recovers without requiring another cast (or changing predicted state by RPC).
-            bool forceReconcile = _forcedReconcilesLeft > 0 ||
-                ++_ticksSinceForcedReconcile >= TimeManager.TickRate;
+            if (++_ticksSinceForcedReconcile >= TimeManager.TickRate && _forcedReconcilesLeft == 0)
+                _forcedReconcilesLeft = ForcedReconcileRepeats;
+            bool forceReconcile = _forcedReconcilesLeft > 0;
             // Depends on FishNet 4.7.4 internals: synchronous reconcile serialization/copy.
             // Recheck this observer-reference swap whenever FishNet is upgraded.
             // Forward motor state normally, but never disclose private cooldowns or energy to observers.
