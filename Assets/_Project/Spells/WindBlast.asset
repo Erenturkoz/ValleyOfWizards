@@ -26,7 +26,7 @@ MonoBehaviour:
   Speed: 0
   Radius: 3.5
   DelaySeconds: 0.2
-  KnockbackStrength: 12
+  KnockbackStrength: 10
   ProjectileVisual: {fileID: 0}
   ImpactVisual: {fileID: 928242445183051965, guid: f576bf8926d52e04a9275e5f9707db29, type: 3}
   TelegraphVisual: {fileID: 7622540048071539309, guid: bf867c4c41498ca418a0d92abcf3a9a2, type: 3}

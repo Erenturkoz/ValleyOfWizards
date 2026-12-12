@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Elements.StatusDefinition
   kind: 8
   displayName: "Donmu\u015F"
-  durationSeconds: 1.5
+  durationSeconds: 1.2
   periodicDamage: 0
   periodSeconds: 0
   moveMultiplier: 1

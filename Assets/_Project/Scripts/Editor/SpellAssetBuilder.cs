@@ -35,15 +35,15 @@ namespace BuyucuArena.Editor
                 ConfigureStatus("Wet", StatusKind.Wet, "Islak", 5f, Color.blue),
                 ConfigureStatus("Chilled", StatusKind.Chilled, "Üşümüş", 3f,
                     new Color(0.5f, 0.75f, 1f), moveMultiplier: 0.7f),
-                ConfigureStatus("Frozen", StatusKind.Frozen, "Donmuş", 1.5f,
+                ConfigureStatus("Frozen", StatusKind.Frozen, "Donmuş", 1.2f,
                     new Color(0.7f, 1f, 1f), locksControl: true),
-                ConfigureStatus("Stunned", StatusKind.Stunned, "Sersem", 1f,
+                ConfigureStatus("Stunned", StatusKind.Stunned, "Sersem", 0.8f,
                     Color.yellow, locksControl: true)
             };
             var reactions = new[]
             {
                 ConfigureReaction("Shatter", 1, "Parçalanma", requiredStatus: StatusKind.Frozen,
-                    requiredTags: SpellTags.Shatters, bonusDamage: 25, knockbackStrength: 14f,
+                    requiredTags: SpellTags.Shatters, bonusDamage: 25, knockbackStrength: 11f,
                     consumesStatus: StatusKind.Frozen),
                 ConfigureReaction("Melt", 2, "Erime", requiredStatus: StatusKind.Frozen,
                     triggerElement: ElementKind.Fire, bonusDamage: 15,
@@ -69,7 +69,7 @@ namespace BuyucuArena.Editor
             elements.SetReactions(reactions);
             var shallows = ConfigureZone("Shallows", 3, "Sığlık", 3f, 0, StatusKind.Wet);
             elements.SetZones(new[] { burningGround, firestorm, shallows });
-            SetValues(elements, ("controlImmunitySeconds", 1f));
+            SetValues(elements, ("controlImmunitySeconds", 3f));
 
             var spells = new[]
             {
@@ -82,18 +82,18 @@ namespace BuyucuArena.Editor
                 ConfigureSpell(FolderPath + "/Shatter.asset", 4, "Parçala", SpellKind.Projectile,
                     ElementKind.Frost, 10, 22f, 0.5f, 15f, 3f, 0f, 3f, tags: SpellTags.Shatters),
                 ConfigureSpell(FolderPath + "/RainCloud.asset", 5, "Yağmur Bulutu", SpellKind.GroundArea,
-                    ElementKind.Water, 0, 0f, 4f, 25f, 5f, 0.5f, 0f, StatusKind.Wet),
+                    ElementKind.Water, 6, 0f, 4f, 25f, 5f, 0.5f, 0f, StatusKind.Wet),
                 ConfigureSpell(FolderPath + "/Lightning.asset", 6, "Yıldırım", SpellKind.Projectile,
                     ElementKind.Lightning, 14, 45f, 0.25f, 35f, 1f, 0f, 2f),
                 ConfigureSpell(FolderPath + "/WindBlast.asset", 7, "Rüzgâr Darbesi", SpellKind.GroundArea,
-                    ElementKind.Wind, 6, 0f, 3.5f, 18f, 4f, 0.2f, 12f),
+                    ElementKind.Wind, 6, 0f, 3.5f, 18f, 4f, 0.2f, 10f),
                 ConfigureSpell(FolderPath + "/Meteor.asset", 8, "Meteor", SpellKind.GroundArea,
                     ElementKind.Fire, 45, 0f, 6f, 30f, 25f, 1.2f, 10f, StatusKind.Burning,
                     leavesZone: burningGround),
                 ConfigureSpell(FolderPath + "/GlacialAge.asset", 9, "Buzul Çağı", SpellKind.GroundArea,
                     ElementKind.Frost, 20, 0f, 7f, 30f, 25f, 0.8f, 4f, StatusKind.Frozen),
                 ConfigureSpell(FolderPath + "/Cyclone.asset", 10, "Kasırga", SpellKind.GroundArea,
-                    ElementKind.Wind, 25, 0f, 6f, 30f, 25f, 0.5f, 16f, StatusKind.Wet),
+                    ElementKind.Wind, 25, 0f, 6f, 30f, 25f, 0.5f, 13f, StatusKind.Wet),
                 ConfigureSpell(FolderPath + "/Spark.asset", 11, "Kıvılcım", SpellKind.Projectile,
                     ElementKind.Fire, 10, 25f, 0.25f, 20f, 1f, 0f, 2f, StatusKind.Burning),
                 ConfigureSpell(FolderPath + "/LavaPool.asset", 12, "Lav Gölü", SpellKind.GroundArea,
@@ -112,11 +112,11 @@ namespace BuyucuArena.Editor
                 ConfigureSpell(FolderPath + "/Undertow.asset", 18, "Ters Akıntı", SpellKind.GroundArea,
                     ElementKind.Water, 8, 0f, 5f, 20f, 7f, 0.45f, -9f, StatusKind.Wet),
                 ConfigureSpell(FolderPath + "/Shallows.asset", 19, "Sığlık", SpellKind.GroundArea,
-                    ElementKind.Water, 0, 0f, 4f, 25f, 6f, 0.5f, 0f, StatusKind.Wet, leavesZone: shallows),
+                    ElementKind.Water, 6, 0f, 4f, 25f, 6f, 0.5f, 0f, StatusKind.Wet, leavesZone: shallows),
                 ConfigureSpell(FolderPath + "/FoamRing.asset", 20, "Köpük Halkası", SpellKind.GroundArea,
-                    ElementKind.Water, 14, 0f, 4f, 18f, 5f, 0.9f, 13f),
+                    ElementKind.Water, 14, 0f, 4f, 18f, 5f, 0.9f, 10f),
                 ConfigureSpell(FolderPath + "/Tide.asset", 21, "Gelgit", SpellKind.GroundArea,
-                    ElementKind.Water, 30, 0f, 7f, 30f, 25f, 1.2f, 16f, StatusKind.Wet),
+                    ElementKind.Water, 30, 0f, 7f, 30f, 25f, 1.2f, 13f, StatusKind.Wet),
                 ConfigureSpell(FolderPath + "/Pebble.asset", 22, "Çakıl", SpellKind.Projectile,
                     ElementKind.Earth, 12, 30f, 0.25f, 35f, 0.6f, 0f, 2f),
                 ConfigureSpell(FolderPath + "/RockHammer.asset", 23, "Kaya Çekici", SpellKind.Projectile,
@@ -128,7 +128,7 @@ namespace BuyucuArena.Editor
                 ConfigureSpell(FolderPath + "/Collapse.asset", 26, "Çökme", SpellKind.GroundArea,
                     ElementKind.Earth, 15, 0f, 3f, 18f, 4f, 0.2f, 6f),
                 ConfigureSpell(FolderPath + "/Quake.asset", 27, "Yer Sarsıntısı", SpellKind.GroundArea,
-                    ElementKind.Earth, 45, 0f, 6f, 30f, 25f, 1.2f, 14f)
+                    ElementKind.Earth, 45, 0f, 6f, 30f, 25f, 1.2f, 12f)
             };
             spells[10].BaseModifier = ConfigureModifier("Spark_Base", "Kıvılcım Saçılması",
                 "Üç küçük ateş mermisi, 10° yayılma.", 0, count: 3, spread: 10f);

@@ -12,10 +12,10 @@ Numbers from `SpellAssetBuilder.cs` (damage, radius, cooldown s, delay s).
 | Tier | Rule of thumb | Spells |
 |---|---|---|
 | Small | Projectile, cooldown 0.6-3 s, damage 10-20 | FireBolt (20, cd 0.6), Spark (10 x3, cd 1), IceLance (12, cd 0.8), IceShards (10 x3, cd 3), Lightning (14, cd 1) |
-| Medium | Utility/area, cooldown 3-7 s, radius 3.5-5 | Shatter (10, cd 3, knock 3, +25 vs frozen), Blast (30, r3, cd 4), RainCloud (0, r4, cd 5), WindBlast (6, r3.5, cd 4, knock 12), LavaPool (15, r4, cd 6), Blizzard (10, r5, cd 6), Tornado (6, r4, cd 6, pull), StaticRain (10, r4, cd 7) |
-| Ultimate | Kit ultimates, cooldown 25 s, radius 6-7 | Meteor (45, r6, delay 1.2, Fire kit), GlacialAge (20, r7, delay 0.8, Frost kit), Cyclone (25, r6, knock 16, Storm kit), Tide (30, r7, delay 1.2, Water kit), Quake (45, r6, delay 1.2, Earth kit) |
+| Medium | Utility/area, cooldown 3-7 s, radius 3.5-5 | Shatter (10, cd 3, knock 3, +25 vs frozen), Blast (30, r3, cd 4), RainCloud (6, r4, cd 5), WindBlast (6, r3.5, cd 4, knock 10), LavaPool (15, r4, cd 6), Blizzard (10, r5, cd 6), Tornado (6, r4, cd 6, pull), StaticRain (10, r4, cd 7) |
+| Ultimate | Kit ultimates, cooldown 25 s, radius 6-7 | Meteor (45, r6, delay 1.2, Fire kit), GlacialAge (20, r7, delay 0.8, Frost kit), Cyclone (25, r6, knock 13, Storm kit), Tide (30, r7, delay 1.2, Water kit), Quake (45, r6, delay 1.2, Earth kit) |
 
-Plan 11 additions to the tiers: Small = WaterBead (12, cd 0.8), Pebble (12, cd 0.6), RubbleVolley (10 x3, cd 3, throttled like Spark/IceShards); Medium = Undertow (pull, cd 7), Shallows (0 dmg zone, cd 6), FoamRing (14, cd 5), RockHammer (20, cd 3), FaultStrike (30, r3, cd 6), Collapse (15, r3, cd 4).
+Plan 11 additions to the tiers: Small = WaterBead (12, cd 0.8), Pebble (12, cd 0.6), RubbleVolley (10 x3, cd 3, throttled like Spark/IceShards); Medium = Undertow (pull, cd 7), Shallows (6 initial damage, 0 dmg zone, cd 6), FoamRing (14, cd 5), RockHammer (20, cd 3), FaultStrike (30, r3, cd 6), Collapse (15, r3, cd 4).
 
 Weight was judged with: effective length (time until the signal falls below -40 dB), loud-body length (time within 15 dB of peak), peak RMS, share of energy below 200 Hz and spectral centroid (lower = heavier). Small picks: body 0.2-0.7 s, centroid mostly 1-6 kHz, little sub energy. Medium: body 0.7-2.5 s. Ultimates: body 2-8 s, 60-90 % energy below 200 Hz where the element allows it.
 

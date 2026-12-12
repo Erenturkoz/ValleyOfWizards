@@ -22,15 +22,17 @@ namespace BuyucuArena.Player
             public float CameraYaw;
             public bool Dodge;
             public bool Jump;
+            public ushort CastFacing;
 
             private uint _tick;
 
-            public MoveData(Vector2 move, float cameraYaw, bool dodge, bool jump = false)
+            public MoveData(Vector2 move, float cameraYaw, bool dodge, bool jump = false, ushort castFacing = 0)
             {
                 Move = move;
                 CameraYaw = cameraYaw;
                 Dodge = dodge;
                 Jump = jump;
+                CastFacing = castFacing;
                 _tick = 0;
             }
 
@@ -43,6 +45,8 @@ namespace BuyucuArena.Player
         {
             public Vector3 Position;
             public float FacingYaw;
+            public float CastFacingYaw;
+            public ushort CastFacingTicksRemaining;
             public float VerticalVelocity;
             public Vector3 HorizontalVelocity;
             public uint DodgeStartTick;
@@ -60,10 +64,12 @@ namespace BuyucuArena.Player
             public ReconcileData(Vector3 position, float facingYaw, float verticalVelocity, uint dodgeStartTick,
                 Vector3 dodgeDirection, Vector3 knockbackVelocity, ushort lockTicksRemaining,
                 ushort slowTicksRemaining, float slowMultiplier, AirMoveState airState, bool grounded, bool airDodgeActive,
-                Vector3 horizontalVelocity)
+                Vector3 horizontalVelocity, float castFacingYaw, ushort castFacingTicksRemaining)
             {
                 Position = position;
                 FacingYaw = facingYaw;
+                CastFacingYaw = castFacingYaw;
+                CastFacingTicksRemaining = castFacingTicksRemaining;
                 VerticalVelocity = verticalVelocity;
                 HorizontalVelocity = horizontalVelocity;
                 DodgeStartTick = dodgeStartTick;
@@ -96,6 +102,10 @@ namespace BuyucuArena.Player
         private PlayerCombat _combat;
         private DodgeState _dodge;
         private ServerDodgeGate _serverDodgeGate;
+        private KnockbackGate _knockbackGate;
+        private float _castFacingYaw;
+        private ushort _castFacingTicksRemaining;
+        private ushort _queuedCastFacing;
         private float _verticalVelocity;
         private Vector3 _horizontalVelocity;
         private AirMoveState _air = new AirMoveState { TicksSinceGrounded = ushort.MaxValue };
@@ -165,7 +175,11 @@ namespace BuyucuArena.Player
             _horizontalVelocity = Vector3.zero;
             _verticalVelocity = 0f;
             _airDodgeActive = false;
+            _castFacingYaw = 0f;
+            _castFacingTicksRemaining = 0;
+            _queuedCastFacing = 0;
             float tickDelta = (float)TimeManager.TickDelta;
+            _knockbackGate = new KnockbackGate(tickDelta);
             _dodge = new DodgeState(settings.DodgeDuration, settings.DodgeCooldown, tickDelta);
             _serverDodgeGate = new ServerDodgeGate(settings.DodgeCooldown, tickDelta, ServerDodgeToleranceTicks);
         }
@@ -185,7 +199,9 @@ namespace BuyucuArena.Player
             if (!IsOwner)
                 return default;
             // Always drain the input reader's one-press buffer, including while locked.
-            return new MoveData(_input.Move, _input.CameraYaw, _input.ConsumeDodgePressed(), _input.ConsumeJumpPressed());
+            ushort castFacing = _queuedCastFacing;
+            _queuedCastFacing = 0;
+            return new MoveData(_input.Move, _input.CameraYaw, _input.ConsumeDodgePressed(), _input.ConsumeJumpPressed(), castFacing);
         }
 
         public override void CreateReconcile()
@@ -193,7 +209,7 @@ namespace BuyucuArena.Player
             var data = new ReconcileData(
                 transform.position, transform.eulerAngles.y, _verticalVelocity, _dodge.StartTick,
                 _dodge.Direction, _knockbackVelocity, _lockTicksRemaining, _slowTicksRemaining, _slowMultiplier, _air, _grounded, _airDodgeActive,
-                _horizontalVelocity);
+                _horizontalVelocity, _castFacingYaw, _castFacingTicksRemaining);
             Reconcile(data);
         }
 
@@ -203,8 +219,14 @@ namespace BuyucuArena.Player
             if (!IsServerStarted || !float.IsFinite(impulse.x) || !float.IsFinite(impulse.y) || !float.IsFinite(impulse.z))
                 return;
 
-            impulse.y = 0f;
-            _pendingKnockback += impulse;
+            Vector3 filtered = _knockbackGate.Filter(impulse, TimeManager.LocalTick);
+            _pendingKnockback = KnockbackGate.Strongest(_pendingKnockback, filtered);
+        }
+
+        /// <summary>Queues owner input only; simulation state changes in this motor's replicate.</summary>
+        public void QueueCastFacing(float yaw)
+        {
+            if (IsOwner) _queuedCastFacing = MovementMath.EncodeCastFacing(yaw);
         }
 
         /// <summary>Queues a control lock, extending the remaining duration if longer.</summary>
@@ -250,6 +272,13 @@ namespace BuyucuArena.Player
         {
             if (_combat != null && _combat.Health.Value <= 0) return;
             data = PredictSpectatorInput(data, state);
+            // This input only turns the body: a server-refused cast may still turn it.
+            // Both owner and server use the decoded yaw, including motor-only replays.
+            if (MovementMath.TryDecodeCastFacing(data.CastFacing, out float castYaw))
+            {
+                _castFacingYaw = castYaw;
+                _castFacingTicksRemaining = EffectTicks(settings.CastFacingSeconds);
+            }
 
             uint tick = data.GetTick();
             float delta = (float)TimeManager.TickDelta;
@@ -258,7 +287,7 @@ namespace BuyucuArena.Player
             // Consume once on a ticked server simulation (including host), never during replay.
             if (IsServerStarted && state.ContainsTicked() && !state.ContainsReplayed())
             {
-                _knockbackVelocity += _pendingKnockback;
+                _knockbackVelocity = KnockbackGate.Strongest(_knockbackVelocity, _pendingKnockback);
                 _pendingKnockback = Vector3.zero;
                 // Clear then extend preserves call order, including clear followed by set.
                 if (_pendingClearControlLock)
@@ -317,6 +346,7 @@ namespace BuyucuArena.Player
                 _dodge.TryStart(planar.sqrMagnitude > 0f ? planar : transform.forward, tick);
             if (dodgeStarted)
             {
+                _knockbackVelocity = Vector3.zero;
                 _air = AirMoveRules.ConsumeAirDodge(_air, grounded);
                 _airDodgeActive = !grounded;
                 if (serverChecksDodge)
@@ -344,11 +374,19 @@ namespace BuyucuArena.Player
                 _airDodgeActive = true;
             }
 
+            // Refresh at the exit tick too: a slow may have expired on the last dodge tick.
+            if (!controlLocked && !dodgeActive && takingOff && _dodge.IsActive(unchecked(tick - 1)))
+                _horizontalVelocity = _dodge.Direction * (settings.MoveSpeed * _slowMultiplier);
+
             Vector3 desired = planar * _slowMultiplier;
             if (controlLocked)
                 _horizontalVelocity = Vector3.zero;
+            else if (grounded && dodgeActive)
+                // Store the walk-speed exit heading throughout a ground dodge, including its last tick.
+                _horizontalVelocity = _dodge.Direction * (settings.MoveSpeed * _slowMultiplier);
             else if (grounded)
-                _horizontalVelocity = desired;
+                _horizontalVelocity = MovementMath.GroundVelocity(_horizontalVelocity, desired,
+                    settings.MoveSpeed, settings.AccelerationSeconds, settings.StopSeconds, delta);
             else if (!dodgeActive)
             {
                 AirMoveRules.SteerHorizontal(_horizontalVelocity.x, _horizontalVelocity.z,
@@ -359,8 +397,18 @@ namespace BuyucuArena.Player
             Vector3 horizontal = dodgeActive
                 ? _dodge.DodgeVelocity(tick, settings.DodgeDistance)
                 : _horizontalVelocity;
-            if (horizontal.sqrMagnitude > 0f)
-                transform.rotation = Quaternion.LookRotation(horizontal);
+            if (!controlLocked)
+            {
+                Vector3 facing = dodgeActive ? _dodge.Direction : planar;
+                float targetYaw = transform.eulerAngles.y;
+                if (!dodgeActive && _castFacingTicksRemaining > 0)
+                    targetYaw = _castFacingYaw;
+                else if (facing.sqrMagnitude > 0f)
+                    targetYaw = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
+                float turnSpeed = dodgeActive ? settings.DodgeTurnDegreesPerSecond : settings.TurnDegreesPerSecond;
+                transform.rotation = Quaternion.Euler(0f,
+                    MovementMath.TurnYaw(transform.eulerAngles.y, targetYaw, turnSpeed, delta), 0f);
+            }
 
             // Knockback affects movement, never facing. This tick uses the velocity before decay.
             horizontal += _knockbackVelocity;
@@ -396,6 +444,8 @@ namespace BuyucuArena.Player
             }
 
             // Count the tick just simulated, including replays; one remaining tick still applies.
+            if (_castFacingTicksRemaining > 0)
+                _castFacingTicksRemaining--;
             if (_lockTicksRemaining > 0)
                 _lockTicksRemaining--;
             if (_slowTicksRemaining > 0)
@@ -444,6 +494,7 @@ namespace BuyucuArena.Player
                 data = _lastTickedMoveData;
                 data.Dodge = false;
                 data.Jump = false;
+                data.CastFacing = 0;
                 data.SetTick(tick);
             }
             return data;
@@ -458,6 +509,8 @@ namespace BuyucuArena.Player
             _controller.enabled = _combat == null || _combat.Health.Value > 0;
 
             _verticalVelocity = data.VerticalVelocity;
+            _castFacingYaw = data.CastFacingYaw;
+            _castFacingTicksRemaining = data.CastFacingTicksRemaining;
             _horizontalVelocity = data.HorizontalVelocity;
             _air = data.AirState;
             _grounded = data.Grounded;

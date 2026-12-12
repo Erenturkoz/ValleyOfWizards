@@ -237,7 +237,7 @@ namespace BuyucuArena.Player
             _volleyReactions.Record(hit.VolleyId);
             damage += reaction.BonusDamage;
             if (reaction.KnockbackStrength > 0f)
-                // Catalog strength is the resulting impulse (Shatter: 14), not a bonus of 14.
+                // Catalog strength is the resulting impulse (Shatter), not an added bonus.
                 knockback = hit.Knockback.normalized * reaction.KnockbackStrength;
             // Credit each consumed flag before removing it. Rejected result locks do not undo reactions.
             for (int i = 0; i < _status.Catalog.StatusRules.Count; i++)

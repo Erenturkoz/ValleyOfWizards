@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using FishNet.Connection;
 using BuyucuArena.Match;
+using BuyucuArena.Movement;
 using BuyucuArena.Progression;
 using BuyucuArena.Spells;
 using FishNet.Object;
@@ -58,6 +59,7 @@ namespace BuyucuArena.Player
         private PlayerInputReader _input;
         private PlayerAim _aim;
         private PlayerCombat _combat;
+        private NetworkPlayerMotor _motor;
         private PlayerStatus _status;
         private PlayerProgression _progression;
         private SpellKit[] _kits;
@@ -86,7 +88,7 @@ namespace BuyucuArena.Player
         private SkillCooldownState ServerCooldowns => _progression?.ServerCooldowns;
         private SpellKit Definition(int kit) => _kits != null && kit >= 0 && kit < _kits.Length ? _kits[kit] : null;
         public SkillTreeAsset Tree => Definition(Kit.Value)?.Tree;
-        public Vector3 CastOrigin => transform.position + transform.forward * 0.6f + Vector3.up * 1.4f;
+        public Vector3 CastOriginFor(Vector3 aim) => MovementMath.CastOrigin(transform.position, transform.forward, aim);
         public int SlotCount => FixedSlotCount;
         public string KitName => Definition(Kit.Value)?.DisplayName ?? "";
         public SpellDefinition SpellIn(int slot) => slot >= 0 && slot < FixedSlotCount ? _spells[slot] : null;
@@ -108,6 +110,7 @@ namespace BuyucuArena.Player
             _input = GetComponent<PlayerInputReader>();
             _aim = GetComponent<PlayerAim>();
             _combat = GetComponent<PlayerCombat>();
+            _motor = GetComponent<NetworkPlayerMotor>();
             _status = GetComponent<PlayerStatus>();
             _progression = GetComponent<PlayerProgression>();
             _configured = false;
@@ -253,7 +256,7 @@ namespace BuyucuArena.Player
             if (!_aimHolds[slot].PreviewVisible(Time.unscaledTimeAsDouble)) return false;
             definition = SpellIn(slot);
             spell = _resolved[slot];
-            point = AimMath.ClampToRange(CastOrigin, _aim.AimPoint, spell.Range);
+            point = AimMath.ClampToRange(CastOriginFor(_aim.AimPoint), _aim.AimPoint, spell.Range);
             return true;
         }
         private void ResolveVisuals()
@@ -378,10 +381,15 @@ namespace BuyucuArena.Player
                 if ((data.Mask & (1 << slot)) == 0 || !SkillTreeRules.SlotUnlocked(slot, level)) continue;
                 var spell = IsServerStarted ? _resolved[slot] : Resolve(kit, slot, tree, level, power);
                 if (spell.SpellId == 0 || cooldowns.Remaining(slot, spell.SpellId) > 0f) continue;
-                Vector3 origin = CastOrigin;
-                Vector3 aim = AimMath.ClampToRange(origin, data.Aim, spell.Range);
+                Vector3 origin = CastOriginFor(data.Aim);
+                Vector3 castTarget = MovementMath.CastTarget(transform.position, transform.forward,
+                    data.Aim, origin, spell.Kind == SpellKind.GroundArea, out Vector3 facing);
+                Vector3 aim = AimMath.ClampToRange(origin, castTarget, spell.Range);
                 if (!AimMath.TryGetDirection(origin, aim, out _)) continue;
                 cooldowns.Record(slot, spell.SpellId, spell.CooldownSeconds);
+                // Queue live owner input once; motor replay restores it from its own MoveData history.
+                if (IsOwner && state.ContainsTicked() && state.ContainsCreated() && !state.ContainsReplayed())
+                    _motor?.QueueCastFacing(Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg);
                 byte sequence = unchecked((byte)(data.Sequence + slot));
                 if (IsOwner && !state.ContainsReplayed() && world.IsClientStarted)
                     world.PlayLocalCast(this, spell, origin, aim, sequence);

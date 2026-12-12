@@ -20,7 +20,7 @@ MonoBehaviour:
   triggerElement: 0
   requiredTags: 1
   bonusDamage: 25
-  knockbackStrength: 14
+  knockbackStrength: 11
   consumesStatus: 8
   resultStatus: 0
   areaRadius: 0

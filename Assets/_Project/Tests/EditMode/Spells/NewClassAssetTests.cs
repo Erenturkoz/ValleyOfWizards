@@ -58,7 +58,7 @@ namespace BuyucuArena.Tests.Spells
         public void Shallows_PulsesWetWithoutDamageOrFirestormReaction()
         {
             Assert.That(_catalog.TryGet(19, out var shallows), Is.True);
-            Assert.That(shallows.Damage, Is.Zero);
+            Assert.That(shallows.Damage, Is.EqualTo(6));
             Assert.That(shallows.AppliesStatus, Is.EqualTo(StatusKind.Wet));
             var elements = AssetDatabase.LoadAssetAtPath<ElementCatalog>(SpellAssetBuilder.ElementCatalogPath);
             elements.BuildRules(1f / 60f);

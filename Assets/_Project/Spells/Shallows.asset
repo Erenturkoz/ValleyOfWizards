@@ -20,7 +20,7 @@ MonoBehaviour:
   Id: 19
   DisplayName: "S\u0131\u011Fl\u0131k"
   Kind: 1
-  Damage: 0
+  Damage: 6
   CooldownSeconds: 6
   Range: 25
   Speed: 0

@@ -51,7 +51,7 @@ namespace BuyucuArena.Feedback
             Vector3 forward;
             if (ground)
             {
-                if (!local) hand = caster != null ? caster.CastOrigin : aimPoint + Vector3.up * StaffHeightFallback;
+                if (!local) hand = caster != null ? caster.CastOriginFor(aimPoint) : aimPoint + Vector3.up * StaffHeightFallback;
                 forward = aimPoint - hand;
                 forward.y = 0f;
             }

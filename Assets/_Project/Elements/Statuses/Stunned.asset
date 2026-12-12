@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Elements.StatusDefinition
   kind: 16
   displayName: Sersem
-  durationSeconds: 1
+  durationSeconds: 0.8
   periodicDamage: 0
   periodSeconds: 0
   moveMultiplier: 1
