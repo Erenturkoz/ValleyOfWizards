@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "R\xFCzg\xE2r Darbesi"
   Kind: 1
   Damage: 6
+  EnergyCost: 20
   CooldownSeconds: 4
   Range: 18
   Speed: 0

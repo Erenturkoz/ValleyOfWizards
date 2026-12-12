@@ -131,6 +131,26 @@ namespace BuyucuArena.Tests.Progression
             Assert.That(ledger.XpOf(1), Is.EqualTo(3));
         }
 
+        [Test] public void AddFlatXp_IgnoresCatchUp_AndRejectsInvalidOrEliminatedEntries()
+        {
+            ledger.AddXp(2, rules.XpToReach(20));
+            Assert.That(ledger.AverageLevel, Is.EqualTo(10.5f));
+            int changed = 0;
+            ledger.Changed += () => changed++;
+            ledger.AddFlatXp(1, 5);
+            Assert.That(ledger.XpOf(1), Is.EqualTo(5));
+            Assert.That(changed, Is.EqualTo(1));
+            ledger.AddFlatXp(1, 0);
+            ledger.AddFlatXp(1, -1);
+            ledger.AddFlatXp(1, float.NaN);
+            ledger.AddFlatXp(1, float.PositiveInfinity);
+            ledger.AddFlatXp(99, 5);
+            Assert.That(changed, Is.EqualTo(1));
+            ledger.SetEliminated(1);
+            ledger.AddFlatXp(1, 5);
+            Assert.That(ledger.XpOf(1), Is.EqualTo(5));
+        }
+
         private void MakeLeaderAndFollower()
         {
             ledger.AddXp(1, rules.XpToReach(7));

@@ -135,6 +135,15 @@ namespace BuyucuArena.Player
         }
 
         [Server]
+        public bool ServerHeal(int amount)
+        {
+            if (!ServerMatchLive || IsTrainingDummy || _health == null || _health.Heal(amount) == 0)
+                return false;
+            Health.Value = _health.Current;
+            return true;
+        }
+
+        [Server]
         public DamageResult ServerApplyHit(HitInfo hit)
         {
             // 1. Reject self hits and unavailable/protected targets.

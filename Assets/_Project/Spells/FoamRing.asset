@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "K\xF6p\xFCk Halkas\u0131"
   Kind: 1
   Damage: 14
+  EnergyCost: 20
   CooldownSeconds: 5
   Range: 18
   Speed: 0

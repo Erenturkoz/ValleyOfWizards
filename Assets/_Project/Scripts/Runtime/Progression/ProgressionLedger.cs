@@ -84,6 +84,15 @@ namespace BuyucuArena.Progression
             Changed?.Invoke();
         }
 
+        public void AddFlatXp(int id, float xp)
+        {
+            if (!(xp > 0f) || float.IsInfinity(xp) ||
+                !_entries.TryGetValue(id, out var entry) || entry.Eliminated) return;
+            if (!Add(entry, xp)) return;
+            Recalculate();
+            Changed?.Invoke();
+        }
+
         public void AddPassive(float seconds)
         {
             if (!(seconds > 0f) || float.IsInfinity(seconds)) return;

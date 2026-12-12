@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Yer Sars\u0131nt\u0131s\u0131"
   Kind: 1
   Damage: 45
+  EnergyCost: 45
   CooldownSeconds: 25
   Range: 30
   Speed: 0

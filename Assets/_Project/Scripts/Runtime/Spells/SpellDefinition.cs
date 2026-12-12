@@ -29,6 +29,7 @@ namespace BuyucuArena.Spells
         public string DisplayName;
         public SpellKind Kind;
         public int Damage;
+        public int EnergyCost;
         public float CooldownSeconds;
         public float Range;
         public float Speed;

@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Lav G\xF6l\xFC"
   Kind: 1
   Damage: 15
+  EnergyCost: 20
   CooldownSeconds: 6
   Range: 25
   Speed: 0

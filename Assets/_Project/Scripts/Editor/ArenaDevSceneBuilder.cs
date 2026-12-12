@@ -50,6 +50,7 @@ namespace BuyucuArena.Editor
             ConfigureDummies(systems, dummyPrefab.GetComponent<NetworkObject>(), dummyAnchors);
             systems.AddComponent<NetworkObject>();
             systems.AddComponent<MatchDirector>();
+            PickupSceneBuilder.ConfigureScene(systems);
             BuyucuArena.Editor.HudSetup.ConfigureScene();
             LobbyUiSetup.ConfigureScene();
             SpectatorSetup.ConfigureScene();
@@ -213,14 +214,16 @@ namespace BuyucuArena.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        public static readonly Vector3[] SpawnPositions =
+        {
+            new(29f, 0f, 0f), new(28f, 0f, 28f), new(12f, 0f, 29f), new(28f, 0f, -28f),
+            new(0f, 0f, -29f), new(-28f, 0f, -28f), new(-29f, 0f, -12f), new(-16f, 0f, -18f),
+        };
+
         private static Transform[] CreateSpawnPoints()
         {
             var parent = new GameObject("SpawnPoints").transform;
-            Vector3[] positions =
-            {
-                new(29f, 0f, 0f), new(28f, 0f, 28f), new(12f, 0f, 29f), new(28f, 0f, -28f),
-                new(0f, 0f, -29f), new(-28f, 0f, -28f), new(-29f, 0f, -12f), new(-16f, 0f, -18f),
-            };
+            var positions = SpawnPositions;
             for (int i = 0; i < positions.Length; i++)
             {
                 var point = new GameObject($"SpawnPoint_{i + 1}").transform;

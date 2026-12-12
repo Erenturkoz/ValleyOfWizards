@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Fay Vuru\u015Fu"
   Kind: 1
   Damage: 30
+  EnergyCost: 20
   CooldownSeconds: 6
   Range: 25
   Speed: 0

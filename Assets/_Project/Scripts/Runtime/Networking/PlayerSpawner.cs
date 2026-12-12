@@ -140,6 +140,24 @@ namespace BuyucuArena.Networking
                 _progression.AddXp(attacker, damageDealt * _progressionRules.Xp.PerDamage);
         }
 
+        public void ServerAwardCrateXp(int clientId)
+        {
+            if (ServerMatchLive && clientId >= 0)
+                _progression.AddFlatXp(clientId, BuyucuArena.Pickups.PickupRules.CrateXp);
+        }
+
+        // Only current, connected lives are eligible: no dummies, dead endpoints or spectators.
+        public int ServerCopyLivingPlayers(PlayerCombat[] into)
+        {
+            int count = 0;
+            if (!ServerMatchLive) return count;
+            foreach (var pair in _players)
+                if (pair.Key.IsActive && pair.Value != null && pair.Value.IsServerStarted &&
+                    pair.Value.Health.Value > 0 && count < into.Length)
+                    into[count++] = pair.Value;
+            return count;
+        }
+
         public void ServerAwardReactionXp(int attacker)
         {
             if (ServerMatchLive && attacker >= 0)

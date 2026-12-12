@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Buzul \xC7a\u011F\u0131"
   Kind: 1
   Damage: 20
+  EnergyCost: 45
   CooldownSeconds: 25
   Range: 30
   Speed: 0

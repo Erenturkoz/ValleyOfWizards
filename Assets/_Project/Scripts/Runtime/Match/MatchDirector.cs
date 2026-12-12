@@ -345,6 +345,7 @@ namespace BuyucuArena.Match
             _players.ServerResetToLobby();
             SpellWorld.Instance?.ServerClearAll();
             ZoneWorld.Instance?.ServerClearAll();
+            BuyucuArena.Pickups.PickupWorld.Instance?.ServerResetAll();
             _dummies.ServerClearDummies();
             _participants.Clear();
             _countdownParticipants.Clear();

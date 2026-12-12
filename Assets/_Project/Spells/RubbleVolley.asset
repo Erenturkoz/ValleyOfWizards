@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Moloz Ya\u011Fmuru"
   Kind: 0
   Damage: 10
+  EnergyCost: 20
   CooldownSeconds: 3
   Range: 20
   Speed: 25

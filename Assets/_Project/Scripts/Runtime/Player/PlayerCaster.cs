@@ -46,6 +46,7 @@ namespace BuyucuArena.Player
         public struct CooldownData : IReconcileData
         {
             public SkillCooldownState.Snapshot Cooldowns;
+            public float Energy;
             public SkillTreeState Tree;
             public byte Kit;
             public byte Level;
@@ -68,6 +69,7 @@ namespace BuyucuArena.Player
         private byte _sequence;
         private bool _configured;
         private bool _reliableReconcilePending;
+        private uint _ticksSinceForcedReconcile;
         private readonly HashSet<NetworkConnection> _cooldownRecipients = new();
         private readonly SpellDefinition[] _spells = new SpellDefinition[FixedSlotCount];
         private readonly ResolvedSpell[] _resolved = new ResolvedSpell[FixedSlotCount];
@@ -81,6 +83,8 @@ namespace BuyucuArena.Player
         private readonly Vector3[] _releaseAim = new Vector3[FixedSlotCount];
         private int _escapeConsumedFrame = -1;
         private readonly SkillCooldownState _predictedCooldowns = new();
+        private readonly EnergyState _serverEnergy = new();
+        private readonly EnergyState _predictedEnergy = new();
         private SkillTreeState _predictedTree;
         private byte _predictedKit;
         private byte _predictedLevel;
@@ -95,6 +99,15 @@ namespace BuyucuArena.Player
         public string SlotName(int slot) => SpellIn(slot)?.DisplayName ?? "";
         public bool IsSlotUnlocked(int slot) => _progression != null && SkillTreeRules.SlotUnlocked(slot, _progression.Level.Value);
         public bool SlotUnlocked(int slot) => IsSlotUnlocked(slot);
+        public float Energy => IsServerStarted ? _serverEnergy.Current : IsOwner ? _predictedEnergy.Current : 0f;
+        public float MaxEnergy => IsServerStarted || IsOwner ? EnergyState.DefaultMax : 0f;
+        public event Action<int> CastRefusedNoEnergy;
+        public bool CanAfford(int slot)
+        {
+            var spell = SpellIn(slot);
+            return (IsServerStarted || IsOwner) && spell != null &&
+                (IsServerStarted ? _serverEnergy : _predictedEnergy).CanSpend(spell.EnergyCost);
+        }
         public float CooldownRemaining(int slot)
         {
             if (!IsOwner || slot < 0 || slot >= FixedSlotCount) return 0f;
@@ -114,6 +127,11 @@ namespace BuyucuArena.Player
             _status = GetComponent<PlayerStatus>();
             _progression = GetComponent<PlayerProgression>();
             _configured = false;
+            _serverEnergy.Fill();
+            _ticksSinceForcedReconcile = 0;
+            _reliableReconcilePending = true;
+            // Spawn initialization; subsequent predicted mutations occur only in replicate/reconcile.
+            _predictedEnergy.Fill();
             _kits = GetComponent<SpellLoadout>()?.Kits;
             if (catalog == null || progressionSettings == null || _kits == null || _kits.Length == 0 ||
                 _progression == null || _combat == null || _input == null || _aim == null)
@@ -167,7 +185,7 @@ namespace BuyucuArena.Player
         }
         private void OnProgressionChanged(byte previous, byte next, bool asServer) => ResolveVisuals();
 
-        private bool CanAimGround(int slot)
+        private bool CanPressSlot(int slot)
         {
             var director = MatchDirector.Instance;
             return _configured && IsOwner && isActiveAndEnabled && _input.isActiveAndEnabled &&
@@ -175,15 +193,26 @@ namespace BuyucuArena.Player
                 Cursor.lockState == CursorLockMode.Locked && _combat.Health.Value > 0 &&
                 (_status == null || !_status.IsControlLocked) && director != null &&
                 director.Phase.Value == MatchPhase.Playing && IsSlotUnlocked(slot) &&
-                SpellIn(slot) != null && SpellIn(slot).Kind == SpellKind.GroundArea &&
+                SpellIn(slot) != null &&
                 CooldownRemaining(slot) <= 0f;
         }
 
+        private bool CanAimGround(int slot) => CanPressSlot(slot) &&
+            SpellIn(slot).Kind == SpellKind.GroundArea && CanAfford(slot);
+
         private void OnCastPressed(int slot)
         {
-            if (!IsOwner) return;
+            if (!IsOwner || slot < 0 || slot >= FixedSlotCount) return;
             // Preserve how this press was routed even if the slot changes before the next tick.
             _groundPressQueued[slot] = SpellIn(slot)?.Kind == SpellKind.GroundArea;
+            if (CanPressSlot(slot) && !CanAfford(slot))
+            {
+                // InputReader queues before raising this event. Consume the refused edge now,
+                // so regeneration before the next tick cannot turn it into a cast.
+                _input.ConsumeCastPressed(slot);
+                CastRefusedNoEnergy?.Invoke(slot);
+                return;
+            }
             if (!CanAimGround(slot)) return;
             _heldSpells[slot] = SpellIn(slot);
             _heldInputVersions[slot] = _input.CastVersion;
@@ -296,7 +325,11 @@ namespace BuyucuArena.Player
         {
             if (!_configured) return;
             // Server time advances once per real tick, never once per queued client input.
-            if (IsServerStarted) ServerCooldowns?.Advance((float)TimeManager.TickDelta);
+            if (IsServerStarted)
+            {
+                ServerCooldowns?.Advance((float)TimeManager.TickDelta);
+                _serverEnergy.Advance((float)TimeManager.TickDelta);
+            }
             var data = new CastData();
             if (IsOwner && _input != null)
             {
@@ -335,9 +368,15 @@ namespace BuyucuArena.Player
         public override void CreateReconcile()
         {
             if (!_configured || !IsServerStarted || ServerCooldowns == null || !Owner.IsValid) return;
+            // FishNet 4.7.4 uses Reliable to bypass idle resend suppression, but its
+            // PredictionManager still transports state updates as Unreliable. Refresh
+            // once per second even at full energy so a lost pickup/final regen snapshot
+            // recovers without requiring another cast (or changing predicted state by RPC).
+            bool forceReconcile = _reliableReconcilePending ||
+                ++_ticksSinceForcedReconcile >= TimeManager.TickRate;
             // Depends on FishNet 4.7.4 internals: synchronous reconcile serialization/copy.
             // Recheck this observer-reference swap whenever FishNet is upgraded.
-            // Forward motor state normally, but never disclose private cooldowns to observers.
+            // Forward motor state normally, but never disclose private cooldowns or energy to observers.
             // Swap the collection reference only for this call; do not change observer membership.
             var observers = NetworkObject.Observers;
             _cooldownRecipients.Clear();
@@ -345,9 +384,11 @@ namespace BuyucuArena.Player
             NetworkObject.Observers = _cooldownRecipients;
             try
             {
-                ReconcileCooldowns(new CooldownData { Cooldowns = ServerCooldowns.Capture(), Tree = _progression.TreeState,
+                ReconcileCooldowns(new CooldownData { Cooldowns = ServerCooldowns.Capture(), Energy = _serverEnergy.Current,
+                    Tree = _progression.TreeState,
                     Kit = Kit.Value, Level = _progression.Level.Value, Power = _progression.PowerLevel.Value },
-                    _reliableReconcilePending ? Channel.Reliable : Channel.Unreliable);
+                    forceReconcile ? Channel.Reliable : Channel.Unreliable);
+                if (forceReconcile) _ticksSinceForcedReconcile = 0;
                 _reliableReconcilePending = false;
             }
             finally { NetworkObject.Observers = observers; }
@@ -356,13 +397,25 @@ namespace BuyucuArena.Player
         // Flush after simulation so the snapshot and FishNet's tick refer to the same state.
         internal void ServerTreeEdited() => _reliableReconcilePending = true;
 
+        public bool ServerAddEnergy(float amount)
+        {
+            if (!IsServerStarted || !_configured || _serverEnergy.Add(amount) <= 0f) return false;
+            _reliableReconcilePending = true;
+            return true;
+        }
+
         [Replicate]
         private void Simulate(CastData data, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
         {
             if (!_configured || (!IsServerStarted && !IsOwner)) return;
             var cooldowns = IsServerStarted ? ServerCooldowns : _predictedCooldowns;
+            var energy = IsServerStarted ? _serverEnergy : _predictedEnergy;
             if (cooldowns == null) return;
-            if (!IsServerStarted) cooldowns.Advance((float)TimeManager.TickDelta);
+            if (!IsServerStarted)
+            {
+                cooldowns.Advance((float)TimeManager.TickDelta);
+                energy.Advance((float)TimeManager.TickDelta);
+            }
             // Never extrapolate a press, or execute server side effects during replay.
             if (!state.ContainsCreated() || (IsServerStarted && state.ContainsReplayed())) return;
             var director = MatchDirector.Instance;
@@ -381,11 +434,14 @@ namespace BuyucuArena.Player
                 if ((data.Mask & (1 << slot)) == 0 || !SkillTreeRules.SlotUnlocked(slot, level)) continue;
                 var spell = IsServerStarted ? _resolved[slot] : Resolve(kit, slot, tree, level, power);
                 if (spell.SpellId == 0 || cooldowns.Remaining(slot, spell.SpellId) > 0f) continue;
+                float tolerance = IsServerStarted ? EnergyState.ServerTolerance : 0f;
+                if (!energy.CanSpend(spell.EnergyCost, tolerance)) continue;
                 Vector3 origin = CastOriginFor(data.Aim);
                 Vector3 castTarget = MovementMath.CastTarget(transform.position, transform.forward,
                     data.Aim, origin, spell.Kind == SpellKind.GroundArea, out Vector3 facing);
                 Vector3 aim = AimMath.ClampToRange(origin, castTarget, spell.Range);
                 if (!AimMath.TryGetDirection(origin, aim, out _)) continue;
+                if (!energy.TrySpend(spell.EnergyCost, tolerance)) continue;
                 cooldowns.Record(slot, spell.SpellId, spell.CooldownSeconds);
                 // Queue live owner input once; motor replay restores it from its own MoveData history.
                 if (IsOwner && state.ContainsTicked() && state.ContainsCreated() && !state.ContainsReplayed())
@@ -401,6 +457,7 @@ namespace BuyucuArena.Player
         private void ReconcileCooldowns(CooldownData data, Channel channel = Channel.Unreliable)
         {
             _predictedCooldowns.Restore(data.Cooldowns);
+            _predictedEnergy.Restore(data.Energy);
             _predictedTree = data.Tree;
             _predictedKit = data.Kit;
             _predictedLevel = data.Level;

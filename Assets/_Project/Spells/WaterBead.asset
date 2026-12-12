@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Su Boncu\u011Fu"
   Kind: 0
   Damage: 12
+  EnergyCost: 6
   CooldownSeconds: 0.8
   Range: 35
   Speed: 28

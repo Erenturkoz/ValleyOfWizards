@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "\xC7\xF6kme"
   Kind: 1
   Damage: 15
+  EnergyCost: 20
   CooldownSeconds: 4
   Range: 18
   Speed: 0

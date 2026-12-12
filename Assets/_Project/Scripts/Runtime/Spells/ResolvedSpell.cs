@@ -7,6 +7,7 @@ namespace BuyucuArena.Spells
         public byte SpellId { get; }
         public SpellKind Kind { get; }
         public int Damage { get; }
+        public int EnergyCost { get; }
         public float CooldownSeconds { get; }
         public float Speed { get; }
         public float Radius { get; }
@@ -23,11 +24,12 @@ namespace BuyucuArena.Spells
         public ResolvedSpell(byte spellId, SpellKind kind, int damage, float cooldownSeconds,
             float speed, float radius, float range, float delaySeconds, float knockbackStrength,
             int projectileCount, float spreadDegrees, ElementKind element, StatusKind appliesStatus,
-            SpellTags tags, ZoneDefinition leavesZone)
+            SpellTags tags, ZoneDefinition leavesZone, int energyCost)
         {
             SpellId = spellId;
             Kind = kind;
             Damage = damage;
+            EnergyCost = energyCost;
             CooldownSeconds = cooldownSeconds;
             Speed = speed;
             Radius = radius;

@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Ya\u011Fmur Bulutu"
   Kind: 1
   Damage: 6
+  EnergyCost: 20
   CooldownSeconds: 5
   Range: 25
   Speed: 0

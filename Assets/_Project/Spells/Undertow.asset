@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Ters Ak\u0131nt\u0131"
   Kind: 1
   Damage: 8
+  EnergyCost: 20
   CooldownSeconds: 7
   Range: 20
   Speed: 0

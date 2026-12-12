@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: Gelgit
   Kind: 1
   Damage: 30
+  EnergyCost: 45
   CooldownSeconds: 25
   Range: 30
   Speed: 0

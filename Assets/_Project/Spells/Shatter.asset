@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Par\xE7ala"
   Kind: 0
   Damage: 10
+  EnergyCost: 20
   CooldownSeconds: 3
   Range: 15
   Speed: 22

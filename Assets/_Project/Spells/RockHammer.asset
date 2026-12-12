@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Kaya \xC7ekici"
   Kind: 0
   Damage: 20
+  EnergyCost: 20
   CooldownSeconds: 3
   Range: 25
   Speed: 22

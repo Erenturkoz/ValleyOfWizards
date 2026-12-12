@@ -302,6 +302,9 @@ namespace BuyucuArena.Editor
             asset.DisplayName = displayName;
             asset.Kind = kind;
             asset.Damage = damage;
+            // Stable spell identities: five basic attacks and the five kit ultimates.
+            asset.EnergyCost = id == 1 || id == 3 || id == 6 || id == 17 || id == 22 ? 6
+                : id == 8 || id == 9 || id == 10 || id == 21 || id == 27 ? 45 : 20;
             asset.Speed = speed;
             asset.Radius = radius;
             asset.Range = range;

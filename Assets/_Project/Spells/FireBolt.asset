@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Ate\u015F Topu"
   Kind: 0
   Damage: 20
+  EnergyCost: 6
   CooldownSeconds: 0.6
   Range: 40
   Speed: 25

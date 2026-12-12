@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "K\u0131v\u0131lc\u0131m"
   Kind: 0
   Damage: 10
+  EnergyCost: 20
   CooldownSeconds: 1
   Range: 20
   Speed: 25

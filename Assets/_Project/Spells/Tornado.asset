@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: Hortum
   Kind: 1
   Damage: 6
+  EnergyCost: 20
   CooldownSeconds: 6
   Range: 18
   Speed: 0

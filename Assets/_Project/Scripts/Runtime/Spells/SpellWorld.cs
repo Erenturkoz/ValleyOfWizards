@@ -6,6 +6,7 @@ using BuyucuArena.Elements;
 using BuyucuArena.Feedback;
 using BuyucuArena.Match;
 using BuyucuArena.Player;
+using BuyucuArena.Pickups;
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -86,10 +87,12 @@ namespace BuyucuArena.Spells
         private readonly List<AreaVisual> _areaVisuals = new();
         private readonly List<(int, byte, int)> _expiredPredictions = new();
         private readonly List<GameObject> _impacts = new();
-        private const int PhysicsBufferSize = 16;
-        private readonly Collider[] _overlapHits = new Collider[PhysicsBufferSize];
-        private readonly RaycastHit[] _sweepHits = new RaycastHit[PhysicsBufferSize];
-        private readonly RaycastHit[] _groundHits = new RaycastHit[PhysicsBufferSize];
+        // Arena budget: 10 players, 6 dummies, 14 obstacles, walls, ground and 12 crates.
+        // Leave room for multiple colliders per combatant and large upgraded area spells.
+        private const int PhysicsBufferSize = 256;
+        private Collider[] _overlapHits = new Collider[PhysicsBufferSize];
+        private RaycastHit[] _sweepHits = new RaycastHit[PhysicsBufferSize];
+        private RaycastHit[] _groundHits = new RaycastHit[PhysicsBufferSize];
         private readonly HashSet<PlayerCombat> _areaVictims = new(PhysicsBufferSize);
         private ushort _nextProjectileId;
         private static ulong _nextVolleyId;
@@ -220,8 +223,14 @@ namespace BuyucuArena.Spells
 
         private Vector3 GroundPoint(Vector3 point)
         {
-            int count = Physics.RaycastNonAlloc(point + Vector3.up * 2f, Vector3.down,
-                _groundHits, Mathf.Infinity, hitMask, QueryTriggerInteraction.Ignore);
+            int count;
+            while (true)
+            {
+                count = Physics.RaycastNonAlloc(point + Vector3.up * 2f, Vector3.down,
+                    _groundHits, Mathf.Infinity, hitMask, QueryTriggerInteraction.Ignore);
+                if (count < _groundHits.Length) break;
+                Array.Resize(ref _groundHits, checked(_groundHits.Length * 2));
+            }
             float nearest = float.PositiveInfinity;
             Vector3 ground = point;
             // NonAlloc results are unordered; choose the nearest non-player surface.
@@ -252,9 +261,9 @@ namespace BuyucuArena.Spells
                 float nearest = float.PositiveInfinity;
                 Vector3 end = next;
                 PlayerCombat victim = null;
+                BreakableCrate crate = null;
                 // SphereCast ignores initial overlaps, so check the starting volume as well.
-                int overlapCount = Physics.OverlapSphereNonAlloc(projectile.Position, spell.Radius,
-                    _overlapHits, hitMask, QueryTriggerInteraction.Ignore);
+                int overlapCount = OverlapSphere(projectile.Position, spell.Radius);
                 for (int j = 0; j < overlapCount; j++)
                 {
                     var combat = _overlapHits[j].GetComponentInParent<PlayerCombat>();
@@ -264,26 +273,37 @@ namespace BuyucuArena.Spells
                     end = projectile.Position;
                     // Keep scanning: an overlapping player takes precedence over a wall.
                     if (victim == null && combat != null) victim = combat;
+                    if (crate == null && combat == null)
+                        crate = _overlapHits[j].GetComponentInParent<BreakableCrate>();
                 }
                 if (!collided && step.sqrMagnitude > 0f)
                 {
-                    int sweepCount = Physics.SphereCastNonAlloc(projectile.Position, spell.Radius, step.normalized,
-                        _sweepHits, step.magnitude, hitMask, QueryTriggerInteraction.Ignore);
+                    int sweepCount;
+                    while (true)
+                    {
+                        sweepCount = Physics.SphereCastNonAlloc(projectile.Position, spell.Radius, step.normalized,
+                            _sweepHits, step.magnitude, hitMask, QueryTriggerInteraction.Ignore);
+                        if (sweepCount < _sweepHits.Length) break;
+                        Array.Resize(ref _sweepHits, checked(_sweepHits.Length * 2));
+                    }
                     for (int j = 0; j < sweepCount; j++)
                     {
                         var hit = _sweepHits[j];
                         var combat = hit.collider.GetComponentInParent<PlayerCombat>();
-                        if ((combat != null && combat.Owner.ClientId == projectile.Attacker) || hit.distance >= nearest) continue;
+                        if ((combat != null && combat.Owner.ClientId == projectile.Attacker) || hit.distance > nearest ||
+                            (hit.distance == nearest && (combat == null || victim != null))) continue;
                         collided = true;
                         nearest = hit.distance;
                         end = hit.point;
                         victim = combat;
+                        crate = combat == null ? hit.collider.GetComponentInParent<BreakableCrate>() : null;
                     }
                 }
                 if (collided || spell.Speed <= 0f || ProjectileMath.IsExpired(projectile.Seconds, spell.Speed, spell.Range))
                 {
                     _projectiles.RemoveAt(i);
                     if (victim != null) ApplyHit(victim, projectile.Attacker, spell, projectile.Origin, projectile.VolleyId);
+                    else if (crate != null) crate.ServerBreak(projectile.Attacker);
                     RpcProjectileEnded(projectile.Id, end, victim != null);
                 }
                 else projectile.Position = next;
@@ -301,8 +321,7 @@ namespace BuyucuArena.Spells
                         zones.ServerAdd(area.Spell.LeavesZone.Kind, area.Point, area.Attacker);
                 }
                 _areaVictims.Clear();
-                int overlapCount = Physics.OverlapSphereNonAlloc(area.Point, area.Spell.Radius,
-                    _overlapHits, hitMask, QueryTriggerInteraction.Ignore);
+                int overlapCount = OverlapSphere(area.Point, area.Spell.Radius);
                 for (int j = 0; j < overlapCount; j++)
                 {
                     var victim = _overlapHits[j].GetComponentInParent<PlayerCombat>();
@@ -311,7 +330,26 @@ namespace BuyucuArena.Spells
                 foreach (var victim in _areaVictims)
                     if (victim != null && victim.IsServerStarted) ApplyHit(victim, area.Attacker, area.Spell, area.Point, area.VolleyId);
                 _areaVictims.Clear();
+                // Only the detonation breaks crates; lingering zone pulses never use this path.
+                for (int j = 0; j < overlapCount; j++)
+                {
+                    var crate = _overlapHits[j].GetComponentInParent<BreakableCrate>();
+                    if (crate != null) crate.ServerBreak(area.Attacker);
+                }
                 RpcAreaDetonated(area.Spell.SpellId, area.Point, area.Spell.Radius);
+            }
+        }
+
+        private int OverlapSphere(Vector3 position, float radius)
+        {
+            while (true)
+            {
+                int count = Physics.OverlapSphereNonAlloc(position, radius,
+                    _overlapHits, hitMask, QueryTriggerInteraction.Ignore);
+                if (count < _overlapHits.Length) return count;
+                // Grow only on exceptional saturation; reuse the enlarged buffer thereafter.
+                // Physics does not promise which colliders a truncated NonAlloc result keeps.
+                Array.Resize(ref _overlapHits, checked(_overlapHits.Length * 2));
             }
         }
 

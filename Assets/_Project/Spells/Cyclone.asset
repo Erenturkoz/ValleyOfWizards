@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Kas\u0131rga"
   Kind: 1
   Damage: 25
+  EnergyCost: 45
   CooldownSeconds: 25
   Range: 30
   Speed: 0
