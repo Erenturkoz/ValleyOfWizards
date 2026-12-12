@@ -1,3 +1,4 @@
+using BuyucuArena.Feedback;
 using BuyucuArena.Pickups;
 using UnityEditor;
 using UnityEngine;
@@ -8,18 +9,18 @@ namespace BuyucuArena.Editor
     {
         public static void ConfigureScene(GameObject systems)
         {
+            var assets = PickupPrefabBuilder.Build();
             var world = systems.AddComponent<PickupWorld>();
             var serialized = new SerializedObject(world);
             var crates = serialized.FindProperty("crates");
             crates.arraySize = PickupRules.CrateCount;
             for (int i = 0; i < crates.arraySize; i++)
             {
-                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                cube.name = $"BreakableCrate_{i}";
-                cube.transform.SetParent(systems.transform, false);
-                cube.transform.position = PickupLayout.Crates[i] + Vector3.up * (PickupLayout.CrateSize * 0.5f);
-                cube.transform.localScale = Vector3.one * PickupLayout.CrateSize;
-                var crate = cube.AddComponent<BreakableCrate>();
+                var prefab = assets.Crates[i % assets.Crates.Length];
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, systems.transform);
+                instance.name = $"BreakableCrate_{i}";
+                instance.transform.position = PickupLayout.Crates[i] + Vector3.up * (PickupLayout.CrateSize * 0.5f);
+                var crate = instance.GetComponent<BreakableCrate>();
                 var crateData = new SerializedObject(crate);
                 crateData.FindProperty("index").intValue = i;
                 crateData.ApplyModifiedPropertiesWithoutUndo();
@@ -29,15 +30,20 @@ namespace BuyucuArena.Editor
             points.arraySize = PickupRules.PointCount;
             for (int i = 0; i < points.arraySize; i++)
             {
-                var point = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                point.name = $"PotionPoint_{i}";
-                Object.DestroyImmediate(point.GetComponent<Collider>());
-                point.transform.SetParent(systems.transform, false);
-                point.transform.position = PickupLayout.Point(i) + Vector3.up * 0.5f;
-                point.transform.localScale = Vector3.one * 0.5f;
-                points.GetArrayElementAtIndex(i).objectReferenceValue = point;
+                var instance = (PotionVisual)PrefabUtility.InstantiatePrefab(assets.Potion, systems.transform);
+                instance.name = $"PotionPoint_{i}";
+                instance.transform.position = PickupLayout.Point(i);
+                points.GetArrayElementAtIndex(i).objectReferenceValue = instance;
             }
+            serialized.FindProperty("dropPrefab").objectReferenceValue = assets.Potion;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var visuals = systems.AddComponent<PickupVisuals>();
+            var visualData = new SerializedObject(visuals);
+            visualData.FindProperty("healthBurst").objectReferenceValue = assets.HealthBurst;
+            visualData.FindProperty("energyBurst").objectReferenceValue = assets.EnergyBurst;
+            visualData.FindProperty("crateBurst").objectReferenceValue = assets.CrateBurst;
+            visualData.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

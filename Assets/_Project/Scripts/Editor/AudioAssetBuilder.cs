@@ -51,6 +51,10 @@ namespace BuyucuArena.Editor
                 Entry(SoundEvent.UiHover, -22, true, Layer("I/tick_001")),
                 Entry(SoundEvent.UiClick, -14, true, Layer("I/click_001")),
                 Entry(SoundEvent.UiBack, -14, true, Layer("I/back_001|I/back_002")),
+                Entry(SoundEvent.HealthPotion, -8, false, Layer("I/glass_004", -4), Magic("Wa/drown_bubble_01", -8)),
+                Entry(SoundEvent.EnergyPotion, -8, false, Layer("I/glass_003", -4), Magic("L/zap_blast_sparkle_bright_03", -9)),
+                Entry(SoundEvent.CrateBreak, -6, false, Layer("P/impactSoft_heavy_000", -2), Magic("E/stone_dry_impact_01|E/stone_dry_impact_02", -8), Layer("R/dropLeather", -12, 0.05f)),
+                Entry(SoundEvent.NoEnergy, -14, true, Layer("I/error_001")),
                 Entry(SoundEvent.MenuMusic, 0, false, new SoundLayer { clips = new[] { LoadClip("Assets/ThirdParty/Audio/Music/The_Old_Tower_Inn.mp3") } })
             };
             bank.spells = BuildSpellEntries();

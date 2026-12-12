@@ -66,6 +66,7 @@ namespace BuyucuArena.Editor
             if (mage != null) PlayerCameraShots(mage);
             Shot("05_dummies", new Vector3(6f, 1.8f, -5f), new Vector3(6f, 1.0f, 1f), 50f);
             Shot("04_corner",new Vector3(25f, 6f, 25f), new Vector3(35f, 1f, 35f), 60f);
+            PickupShots();
             VfxShots();
             Debug.Log("[SceneSnapshot] done → " + Path.GetFullPath(OutFolder));
         }
@@ -148,6 +149,27 @@ namespace BuyucuArena.Editor
                 ("Elements/ReactionSteam", 0.5f), ("Elements/ZoneBurningGround", 1.5f),
                 ("WindBlastBurst", 0.2f), ("FireBoltProjectile", 0.6f),
             });
+        }
+
+        // Potions pick their model in Awake at run time, so the stills set the kind themselves.
+        static void PickupShots()
+        {
+            foreach (var potion in Object.FindObjectsByType<BuyucuArena.Feedback.PotionVisual>(FindObjectsSortMode.None))
+            {
+                foreach (var health in BuyucuArena.Pickups.PickupLayout.HealthPoints)
+                {
+                    bool isHealth = (potion.transform.position - health).sqrMagnitude < 1f;
+                    potion.SetKind(isHealth ? BuyucuArena.Pickups.PotionKind.Health : BuyucuArena.Pickups.PotionKind.Energy);
+                    if (isHealth) break;
+                }
+                foreach (var ps in potion.GetComponentsInChildren<ParticleSystem>()) ps.Simulate(1.5f, false, true, true);
+            }
+            Shot("14_potion_health", new Vector3(6f, 1.6f, 2.8f), new Vector3(6f, 0.5f, 6f), 45f);
+            Shot("15_potion_energy", new Vector3(17f, 1.6f, -3.2f), new Vector3(17f, 0.5f, 0f), 45f);
+            Shot("16_potions_far", new Vector3(0f, 4f, -22f), new Vector3(0f, 0.5f, 4f), 60f);
+            Shot("17_crate_a", new Vector3(19.5f, 2f, 18f), new Vector3(16.7f, 0.6f, 15f), 45f);
+            Shot("18_crate_b", new Vector3(-14.5f, 2f, -17f), new Vector3(-12f, 0.6f, -13.7f), 45f);
+            Shot("19_crate_c", new Vector3(17.5f, 2f, -20f), new Vector3(15f, 0.6f, -16.7f), 45f);
         }
 
         static bool IsAirborne(string path) => path.Contains("Lightning") || path.Contains("FireBolt") || path.Contains("IceLance");

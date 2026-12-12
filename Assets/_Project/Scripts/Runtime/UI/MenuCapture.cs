@@ -104,19 +104,19 @@ namespace BuyucuArena.UI
             {
                 var slots = HudSlotView.CreateRow(hud.Q("hud-slots"));
                 FillHud(hud, slots, samples, 1, 150, 150, 3, 3, 0.3f, "12/40", 0,
-                    new float[6], new float[6]);
+                    new float[6], new float[6], 100f);
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("hud_level1.png");
 
                 // Level 8: Q chosen, E not chosen yet, Patlama on cooldown, Q in its 5 s tree-change lock.
                 FillHud(hud, slots, samples, 8, 112, 165, 2, 3, 0.55f, "520/700", 2,
-                    new[] { 0f, 2.1f, 4.2f, 0f, 0f, 0f }, new[] { 0f, 3f, 5f, 0f, 0f, 0f });
+                    new[] { 0f, 2.1f, 4.2f, 0f, 0f, 0f }, new[] { 0f, 3f, 5f, 0f, 0f, 0f }, 64f);
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("hud_level8.png");
 
                 // Level 16: every slot open, Meteor cooling, low health.
                 FillHud(hud, slots, samples, 16, 38, 190, 1, 3, 0.2f, "2150/2400", 1,
-                    new[] { 0f, 0f, 0f, 0.6f, 0f, 14.3f }, new[] { 0f, 0f, 0f, 1f, 0f, 25f });
+                    new[] { 0f, 0f, 0f, 0.6f, 0f, 14.3f }, new[] { 0f, 0f, 0f, 1f, 0f, 25f }, 12f);
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("hud_level16.png");
 
@@ -257,7 +257,7 @@ namespace BuyucuArena.UI
 
         private static void FillHud(VisualElement root, HudSlotView[] slots, MenuCaptureSamples samples, int level,
             int health, int maxHealth, int stocks, int totalStocks, float xpFill, string xpText, int points,
-            float[] remaining, float[] total)
+            float[] remaining, float[] total, float energy)
         {
             root.Q("hud-root")?.RemoveFromClassList("hidden");
             SetText(root, "hud-timer", "4:07");
@@ -270,6 +270,9 @@ namespace BuyucuArena.UI
             if (cls != null) cls.style.color = ClassPalette.ColorOf(0);
             SetText(root, "hud-health-text", health + " / " + maxHealth);
             SetText(root, "hud-xp-text", xpText);
+            SetText(root, "hud-energy-text", EnergyBarModel.Label(energy, 100f));
+            var energyFill = root.Q("hud-energy-fill");
+            if (energyFill != null) energyFill.style.width = Length.Percent(EnergyBarModel.Fraction(energy, 100f) * 100f);
             var fill = root.Q("hud-health-fill");
             if (fill != null)
             {
@@ -302,7 +305,8 @@ namespace BuyucuArena.UI
                 // Level 8 sample: E open but not chosen yet.
                 bool chosen = !(level < 12 && i == 3);
                 if (chosen && samples.spells != null) samples.spells.TryGet(SampleSpells[i], out spell);
-                slots[i].Apply(HudSlotViewModel.Create(i, level, spell, remaining[i], total[i]));
+                slots[i].Apply(HudSlotViewModel.Create(i, level, spell, remaining[i], total[i],
+                    spell == null || spell.EnergyCost <= energy));
             }
         }
 

@@ -6,6 +6,7 @@ namespace BuyucuArena.Audio
         IceShatter = 8, ElectricZap, Steam, Freeze, Shock, FlameStorm,
         PlayerHurt, PlayerDeath, Jump, Land, Dodge, LevelUp, SkillTake, SkillRelease,
         SkillLocked, CountdownBeep, MatchStart, Victory, UiHover, UiClick, UiBack, MenuMusic,
-        LevelUpRemote, Melt
+        LevelUpRemote, Melt,
+        HealthPotion, EnergyPotion, CrateBreak, NoEnergy
     }
 }

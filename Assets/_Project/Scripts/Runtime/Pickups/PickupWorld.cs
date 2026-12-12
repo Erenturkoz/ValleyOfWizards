@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using BuyucuArena.Feedback;
 using BuyucuArena.Match;
 using BuyucuArena.Networking;
 using BuyucuArena.Player;
@@ -19,16 +21,19 @@ namespace BuyucuArena.Pickups
     public sealed class PickupWorld : NetworkBehaviour
     {
         [SerializeField] private BreakableCrate[] crates;
-        [SerializeField] private GameObject[] points;
+        [SerializeField] private PotionVisual[] points;
+        [SerializeField] private PotionVisual dropPrefab;
         public static PickupWorld Instance { get; private set; }
         public readonly SyncVar<int> AvailableMask = new();
-        public readonly SyncVar<int> IntactMask = new();
+        // Send rate 0: a returning crate's collider must not wait for the default send interval.
+        public readonly SyncVar<int> IntactMask = new(new SyncTypeSettings(0f));
         public readonly SyncList<PotionDropSnapshot> Drops = new();
         public static event Action<int, PotionKind, Vector3, bool> PotionShown;
         public static event Action<int> PotionHidden;
         public static event Action<PotionKind, Vector3, int> PotionTaken;
-        public static event Action<int, Vector3> CrateBroken;
-        public static event Action<int, Vector3> CrateRestored;
+        // The bool is false while a late joiner replays the initial snapshot: no burst or sound for old events.
+        public static event Action<int, Vector3, bool> CrateBroken;
+        public static event Action<int, Vector3, bool> CrateRestored;
 
         private PickupRules _rules;
         private PlayerSpawner _spawner;
@@ -36,10 +41,10 @@ namespace BuyucuArena.Pickups
         private readonly PlayerCombat[] _candidates = new PlayerCombat[10];
         private readonly float[] _distances = new float[10];
         private readonly Collider[] _occupants = new Collider[256];
-        private readonly GameObject[] _dropVisuals = new GameObject[PickupRules.CrateCount];
-        private MaterialPropertyBlock _tint;
-        private bool _clientReady;
-        private int _knownPoints, _shownPoints, _knownCrates, _shownCrates, _shownDrops;
+        private readonly PotionVisual[] _dropVisuals = new PotionVisual[PickupRules.CrateCount];
+        private readonly PickupViewSync _sync = new();
+        private readonly List<PickupChange> _changes = new(32);
+        private bool _clientReady, _replaying;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -52,19 +57,15 @@ namespace BuyucuArena.Pickups
         private void Awake()
         {
             _spawner = GetComponent<PlayerSpawner>();
-            _tint = new MaterialPropertyBlock();
             Drops.Collection.Capacity = PickupRules.CrateCount;
-            // Prewarm every possible drop; no instantiation or material allocation in the tick.
+            for (int i = 0; i < points.Length; i++) points[i].SetKind(PickupRules.PointKind(i));
+            // Prewarm every possible drop; no instantiation in the tick.
             for (int i = 0; i < _dropVisuals.Length; i++)
             {
-                var visual = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                var visual = Instantiate(dropPrefab, transform);
                 visual.name = $"PotionDrop_{i}";
-                visual.transform.SetParent(transform, false);
-                visual.transform.localScale = Vector3.one * 0.3f;
-                var collider = visual.GetComponent<Collider>();
-                collider.enabled = false;
-                Destroy(collider);
-                visual.SetActive(false);
+                visual.SetSmall(true);
+                visual.gameObject.SetActive(false);
                 _dropVisuals[i] = visual;
             }
         }
@@ -87,18 +88,19 @@ namespace BuyucuArena.Pickups
         public override void OnStartClient()
         {
             base.OnStartClient();
-            _knownPoints = _shownPoints = _knownCrates = _shownCrates = _shownDrops = 0;
+            _sync.Reset();
             _clientReady = true;
-            // Sync callbacks may have happened before startup. Replay the complete snapshot.
-            for (int i = 0; i < PickupRules.PointCount; i++) SetPoint(i, (AvailableMask.Value & (1 << i)) != 0);
-            for (int i = 0; i < PickupRules.CrateCount; i++) SetCrate(i, (IntactMask.Value & (1 << i)) != 0);
-            for (int i = 0; i < Drops.Count; i++) ShowDrop(Drops[i]);
+            // Sync callbacks may have happened before startup. Replay the complete snapshot, marked as not live.
+            _replaying = true;
+            ApplyClientState();
+            _replaying = false;
         }
         public override void OnStopClient()
         {
             _clientReady = false;
-            for (int i = 0; i < PickupRules.PointCount; i++) SetPoint(i, false);
-            for (int i = 0; i < PickupRules.CrateCount; i++) HideDrop(i);
+            _sync.Reset();
+            for (int i = 0; i < points.Length; i++) points[i].gameObject.SetActive(false);
+            for (int i = 0; i < _dropVisuals.Length; i++) _dropVisuals[i].gameObject.SetActive(false);
             base.OnStopClient();
         }
         public override void OnStopServer()
@@ -117,6 +119,8 @@ namespace BuyucuArena.Pickups
             if (Instance == this) Instance = null;
             base.OnStopNetwork();
         }
+
+        public BreakableCrate CrateAt(int index) => crates[index];
 
         private bool Playing => IsServerStarted && _rules != null &&
             MatchDirector.Instance != null && MatchDirector.Instance.Phase.Value == MatchPhase.Playing;
@@ -239,77 +243,53 @@ namespace BuyucuArena.Pickups
             return clientId >= 0;
         }
 
-        private void OnPointsChanged(int previous, int next, bool asServer)
-        {
-            if (asServer || !_clientReady) return;
-            for (int i = 0; i < PickupRules.PointCount; i++)
-                if (((previous ^ next) & (1 << i)) != 0) SetPoint(i, (next & (1 << i)) != 0);
-        }
-        private void OnCratesChanged(int previous, int next, bool asServer)
-        {
-            if (asServer || !_clientReady) return;
-            for (int i = 0; i < PickupRules.CrateCount; i++)
-                if (((previous ^ next) & (1 << i)) != 0) SetCrate(i, (next & (1 << i)) != 0);
-        }
+        private void OnPointsChanged(int previous, int next, bool asServer) { if (!asServer) ApplyClientState(); }
+        private void OnCratesChanged(int previous, int next, bool asServer) { if (!asServer) ApplyClientState(); }
         private void OnDropsChanged(SyncListOperation operation, int index,
-            PotionDropSnapshot previous, PotionDropSnapshot next, bool asServer)
+            PotionDropSnapshot previous, PotionDropSnapshot next, bool asServer) { if (!asServer) ApplyClientState(); }
+
+        // A host's callbacks carry unreliable previous values and indices, so every change
+        // reconciles the current masks and drop list against what is shown.
+        private void ApplyClientState()
         {
-            if (asServer || !_clientReady) return;
-            if (operation == SyncListOperation.Add || operation == SyncListOperation.Insert) ShowDrop(next);
-            else if (operation == SyncListOperation.RemoveAt) HideDrop(previous.CrateIndex);
-            else if (operation == SyncListOperation.Clear)
-                for (int i = 0; i < PickupRules.CrateCount; i++) HideDrop(i);
-        }
-        private void SetPoint(int index, bool shown)
-        {
-            points[index].SetActive(shown);
-            int bit = 1 << index;
-            if ((_knownPoints & bit) != 0 && ((_shownPoints & bit) != 0) == shown) return;
-            _knownPoints |= bit;
-            if (shown) _shownPoints |= bit;
-            else _shownPoints &= ~bit;
-            if (shown)
+            if (!_clientReady) return;
+            _changes.Clear();
+            _sync.Sync(AvailableMask.Value, IntactMask.Value, Drops, !_replaying, _changes);
+            // Colliders follow the server's current mask, never a delayed callback's older one.
+            int intact = IntactMask.Value;
+            for (int i = 0; i < crates.Length; i++) crates[i].SetIntact((intact & (1 << i)) != 0);
+            for (int i = 0; i < _changes.Count; i++)
             {
-                Tint(points[index], PickupRules.PointKind(index));
-                PotionShown?.Invoke(index, PickupRules.PointKind(index), PickupLayout.Point(index), false);
+                var change = _changes[i];
+                switch (change.Kind)
+                {
+                    case PickupChangeKind.PointShown:
+                        points[change.Index].gameObject.SetActive(true);
+                        PotionShown?.Invoke(change.Index, change.Potion, change.Position, false);
+                        break;
+                    case PickupChangeKind.PointHidden:
+                        points[change.Index].gameObject.SetActive(false);
+                        PotionHidden?.Invoke(change.Index);
+                        break;
+                    case PickupChangeKind.CrateRestored:
+                        CrateRestored?.Invoke(change.Index, change.Position, change.Live);
+                        break;
+                    case PickupChangeKind.CrateBroken:
+                        CrateBroken?.Invoke(change.Index, change.Position, change.Live);
+                        break;
+                    case PickupChangeKind.DropShown:
+                        var visual = _dropVisuals[change.Index];
+                        visual.transform.position = change.Position;
+                        visual.SetKind(change.Potion);
+                        visual.gameObject.SetActive(true);
+                        PotionShown?.Invoke(PickupRules.PointCount + change.Index, change.Potion, change.Position, true);
+                        break;
+                    case PickupChangeKind.DropHidden:
+                        _dropVisuals[change.Index].gameObject.SetActive(false);
+                        PotionHidden?.Invoke(PickupRules.PointCount + change.Index);
+                        break;
+                }
             }
-            else PotionHidden?.Invoke(index);
-        }
-        private void SetCrate(int index, bool intact)
-        {
-            // A host's delayed client callback must never restore a server-broken collider.
-            crates[index].SetIntact(IsServerStarted ? (IntactMask.Value & (1 << index)) != 0 : intact);
-            int bit = 1 << index;
-            if ((_knownCrates & bit) != 0 && ((_shownCrates & bit) != 0) == intact) return;
-            _knownCrates |= bit;
-            if (intact) _shownCrates |= bit;
-            else _shownCrates &= ~bit;
-            if (intact) CrateRestored?.Invoke(index, PickupLayout.Crates[index]);
-            else CrateBroken?.Invoke(index, PickupLayout.Crates[index]);
-        }
-        private void ShowDrop(PotionDropSnapshot drop)
-        {
-            int bit = 1 << drop.CrateIndex;
-            if ((_shownDrops & bit) != 0) return;
-            _shownDrops |= bit;
-            var visual = _dropVisuals[drop.CrateIndex];
-            visual.transform.position = drop.Position + Vector3.up * 0.35f;
-            Tint(visual, drop.Kind);
-            visual.SetActive(true);
-            PotionShown?.Invoke(PickupRules.PointCount + drop.CrateIndex, drop.Kind, drop.Position, true);
-        }
-        private void HideDrop(int index)
-        {
-            _dropVisuals[index].SetActive(false);
-            int bit = 1 << index;
-            if ((_shownDrops & bit) == 0) return;
-            _shownDrops &= ~bit;
-            PotionHidden?.Invoke(PickupRules.PointCount + index);
-        }
-        private void Tint(GameObject visual, PotionKind kind)
-        {
-            _tint.SetColor("_BaseColor", kind == PotionKind.Health ? Color.red : Color.blue);
-            visual.GetComponent<Renderer>().SetPropertyBlock(_tint);
         }
         [ObserversRpc]
         private void RpcPotionTaken(PotionKind kind, Vector3 position, int clientId) =>

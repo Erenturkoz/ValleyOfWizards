@@ -68,7 +68,9 @@ namespace BuyucuArena.Player
         private byte? _pendingInitialKit;
         private byte _sequence;
         private bool _configured;
-        private bool _reliableReconcilePending;
+        // State updates travel unreliably, so a forced snapshot is repeated for a few ticks.
+        private const byte ForcedReconcileRepeats = 3;
+        private byte _forcedReconcilesLeft;
         private uint _ticksSinceForcedReconcile;
         private readonly HashSet<NetworkConnection> _cooldownRecipients = new();
         private readonly SpellDefinition[] _spells = new SpellDefinition[FixedSlotCount];
@@ -129,7 +131,7 @@ namespace BuyucuArena.Player
             _configured = false;
             _serverEnergy.Fill();
             _ticksSinceForcedReconcile = 0;
-            _reliableReconcilePending = true;
+            _forcedReconcilesLeft = ForcedReconcileRepeats;
             // Spawn initialization; subsequent predicted mutations occur only in replicate/reconcile.
             _predictedEnergy.Fill();
             _kits = GetComponent<SpellLoadout>()?.Kits;
@@ -179,7 +181,7 @@ namespace BuyucuArena.Player
             }
             Kit.OnChange -= OnProgressionChanged;
             _configured = false;
-            _reliableReconcilePending = false;
+            _forcedReconcilesLeft = 0;
             if (IsOwner) PlayerInputReader.TreeOpen = false;
             base.OnStopNetwork();
         }
@@ -372,7 +374,7 @@ namespace BuyucuArena.Player
             // PredictionManager still transports state updates as Unreliable. Refresh
             // once per second even at full energy so a lost pickup/final regen snapshot
             // recovers without requiring another cast (or changing predicted state by RPC).
-            bool forceReconcile = _reliableReconcilePending ||
+            bool forceReconcile = _forcedReconcilesLeft > 0 ||
                 ++_ticksSinceForcedReconcile >= TimeManager.TickRate;
             // Depends on FishNet 4.7.4 internals: synchronous reconcile serialization/copy.
             // Recheck this observer-reference swap whenever FishNet is upgraded.
@@ -389,18 +391,18 @@ namespace BuyucuArena.Player
                     Kit = Kit.Value, Level = _progression.Level.Value, Power = _progression.PowerLevel.Value },
                     forceReconcile ? Channel.Reliable : Channel.Unreliable);
                 if (forceReconcile) _ticksSinceForcedReconcile = 0;
-                _reliableReconcilePending = false;
+                if (_forcedReconcilesLeft > 0) _forcedReconcilesLeft--;
             }
             finally { NetworkObject.Observers = observers; }
         }
 
         // Flush after simulation so the snapshot and FishNet's tick refer to the same state.
-        internal void ServerTreeEdited() => _reliableReconcilePending = true;
+        internal void ServerTreeEdited() => _forcedReconcilesLeft = ForcedReconcileRepeats;
 
         public bool ServerAddEnergy(float amount)
         {
             if (!IsServerStarted || !_configured || _serverEnergy.Add(amount) <= 0f) return false;
-            _reliableReconcilePending = true;
+            _forcedReconcilesLeft = ForcedReconcileRepeats;
             return true;
         }
 

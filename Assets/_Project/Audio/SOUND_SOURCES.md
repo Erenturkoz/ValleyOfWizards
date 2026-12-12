@@ -38,6 +38,10 @@ All Kenney files are .ogg, CC0.
 | ui click | K/Int/click_001.ogg; K/Int/select_002.ogg; K/Int/toggle_001.ogg | Kenney interface | Clean click; click_001 main. |
 | ui back | K/Int/back_001.ogg; K/Int/back_002.ogg; K/Int/close_001.ogg | Kenney interface | back_001 main (variation back_002). |
 | menu music | Music/The_Old_Tower_Inn.mp3 | OpenGameArt, CC0 | Loop (105.48 s), ~1 s fade between scenes/phases. |
+| health potion | K/Int/glass_004.ogg; MagicSpellSFX Water drown_bubble_01 | Kenney interface + Magic Spell SFX | Plan 13. Glass clink with a soft bubble layer at -8 dB. Positional. |
+| energy potion | K/Int/glass_003.ogg; MagicSpellSFX Lightning zap_blast_sparkle_bright_03 | Kenney interface + Magic Spell SFX | Plan 13. Glass clink with a bright spark layer at -9 dB. Positional. |
+| crate break | K/Imp/impactSoft_heavy_000.ogg; MagicSpellSFX Earth stone_dry_impact_01/02; K/Rpg/dropLeather.ogg | Kenney + Magic Spell SFX | Plan 13. No wood clip exists in the repository: soft thud, dry stone crack at -8 dB, leather drop at -12 dB 0.05 s later as the rattle. Positional. |
+| no energy | K/Int/error_001.ogg | Kenney interface | Plan 13. Short dry denial, local UI sound, throttled in the HUD to one per 0.2 s. |
 
 ## Generated files (all 44.1 kHz, 16-bit, mono, peak -3 dBFS)
 fire_crackle_loop.wav (4.0 s, seamless loop), fire_cast.wav (0.6 s), wind_gust.wav (0.8 s), water_splash.wav (0.6 s), rain_loop.wav (4.0 s, seamless loop; reserved, not mapped to an event), steam_hiss.wav (0.8 s), frost_shimmer.wav (0.7 s), lightning_crackle.wav (0.5 s), victory_chime.wav (1.5 s).

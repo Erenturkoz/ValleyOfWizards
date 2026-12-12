@@ -41,7 +41,7 @@ namespace BuyucuArena.Player
                 foreach (var hit in Physics.RaycastAll(point + Vector3.up * 2f, Vector3.down,
                     Mathf.Infinity, SpellWorld.PlayerHitMask, QueryTriggerInteraction.Ignore))
                 {
-                    if (hit.distance >= nearest || hit.collider.GetComponentInParent<PlayerCombat>() != null) continue;
+                    if (hit.distance >= nearest || !SpellWorld.IsGround(hit.collider)) continue;
                     nearest = hit.distance;
                     ground = hit.point;
                 }

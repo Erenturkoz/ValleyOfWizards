@@ -102,13 +102,14 @@ namespace BuyucuArena.UI
 
         public void Apply(in HudSlotViewModel model)
         {
-            string state = model.Locked ? "locked" : model.Empty ? "empty" : model.OnCooldown ? "cooling" : "ready";
+            string state = model.State;
             if (state != _shownState)
             {
                 Root.EnableInClassList("hud-slot--locked", model.Locked);
                 Root.EnableInClassList("hud-slot--empty", model.Empty);
-                Root.EnableInClassList("hud-slot--cooling", state == "cooling");
-                Root.EnableInClassList("hud-slot--ready", state == "ready");
+                Root.EnableInClassList("hud-slot--cooling", state == HudSlotViewModel.StateCooling);
+                Root.EnableInClassList("hud-slot--nopower", state == HudSlotViewModel.StateNoPower);
+                Root.EnableInClassList("hud-slot--ready", state == HudSlotViewModel.StateReady);
                 _lock.EnableInClassList("hidden", !model.Locked);
                 _empty.EnableInClassList("hidden", !model.Empty);
                 if (HudBadgeRules.ShouldFlashReady(_shownState, state)) Flash();

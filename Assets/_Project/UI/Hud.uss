@@ -403,6 +403,7 @@
 /* Keep spell slots and death/countdown labels visible while the K tree is open. */
 .hud--tree-open .hud-info,
 .hud--tree-open .hud-health-bar,
+.hud--tree-open .hud-energy-bar,
 .hud--tree-open .hud-progress,
 .hud--tree-open .hud-statuses,
 .hud--tree-open .hud-match,
@@ -778,4 +779,49 @@
 .pause__panel .button {
     min-width: 0;
     align-self: stretch;
+}
+
+/* Energy bar under the health bar; flashes when a cast is refused for lack of energy. */
+
+.hud-energy-bar {
+    height: 16px;
+    margin-top: 5px;
+    justify-content: flex-start;
+    transition-property: border-color;
+    transition-duration: 0.15s;
+}
+
+.bar__fill--energy {
+    background-color: #3F8CFF;
+}
+
+.hud-energy-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    -unity-text-align: middle-center;
+    color: #FFFFFF;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
+.hud-energy--flash {
+    border-color: #FFFFFF;
+    background-color: rgba(110, 170, 255, 0.55);
+}
+
+/* Cooldown is over but there is not enough energy: pale blue, unlike cooling (dark shade) and locked (dim). */
+
+.hud-slot--nopower {
+    border-color: #9CCBF2;
+    background-color: rgba(120, 170, 225, 0.30);
+}
+
+.hud-slot--nopower .hud-slot__icon {
+    -unity-background-image-tint-color: rgb(150, 190, 235);
 }

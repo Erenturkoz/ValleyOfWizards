@@ -14,6 +14,9 @@ namespace BuyucuArena.Editor
         public const string SkeletonsFolder = Root + "/Skeletons";
         public const string DungeonFolder = Root + "/Dungeon";
 
+        public const string HealthBottleModel = DungeonFolder + "/bottle_A_brown.fbx";
+        public const string EnergyBottleModel = DungeonFolder + "/bottle_C_green.fbx";
+
         public const string MageModel = AdventurersFolder + "/Mage.fbx";
         public const string StaffModel = AdventurersFolder + "/staff.fbx";
         public const string MageTexture = AdventurersFolder + "/mage_texture.png";
@@ -39,7 +42,7 @@ namespace BuyucuArena.Editor
 
         static readonly Regex DungeonPattern = new Regex(
             "^(floor_tile_large.*|floor_tile_small.*|wall|wall_corner|wall_pillar|wall_half|wall_broken|wall_cracked|wall_arched" +
-            "|pillar|pillar_decorated|column|box_.*|crates_stacked|barrel_.*|torch_mounted|torch_lit" +
+            "|pillar|pillar_decorated|column|box_.*|crates_stacked|barrel_.*|bottle_[abc]_(brown|green)|torch_mounted|torch_lit" +
             "|banner_.*_(red|blue|yellow)|banner_(red|blue|yellow)|chest)\\.fbx$",
             RegexOptions.IgnoreCase);
 

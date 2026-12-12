@@ -71,6 +71,11 @@
                         <ui:Label name="hud-health-text" text="" class="numeric hud-health-text" picking-mode="Ignore" />
                     </ui:VisualElement>
 
+                    <ui:VisualElement name="hud-energy-bar" class="bar hud-energy-bar" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-energy-fill" class="bar__fill bar__fill--energy" picking-mode="Ignore" />
+                        <ui:Label name="hud-energy-text" text="" class="numeric hud-energy-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
                     <ui:VisualElement name="hud-slots" class="row hud-slots" picking-mode="Ignore" />
 
                     <ui:VisualElement class="row hud-progress" picking-mode="Ignore">

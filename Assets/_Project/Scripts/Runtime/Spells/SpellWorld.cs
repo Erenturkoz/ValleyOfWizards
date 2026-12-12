@@ -221,6 +221,11 @@ namespace BuyucuArena.Spells
             }
         }
 
+        /// <summary>Players move and crates break, so neither may carry a ground spell or its zone.</summary>
+        public static bool IsGround(Collider collider) =>
+            collider.GetComponentInParent<PlayerCombat>() == null &&
+            collider.GetComponentInParent<BreakableCrate>() == null;
+
         private Vector3 GroundPoint(Vector3 point)
         {
             int count;
@@ -233,11 +238,11 @@ namespace BuyucuArena.Spells
             }
             float nearest = float.PositiveInfinity;
             Vector3 ground = point;
-            // NonAlloc results are unordered; choose the nearest non-player surface.
+            // NonAlloc results are unordered; choose the nearest real surface.
             for (int i = 0; i < count; i++)
             {
                 var hit = _groundHits[i];
-                if (hit.distance >= nearest || hit.collider.GetComponentInParent<PlayerCombat>() != null) continue;
+                if (hit.distance >= nearest || !IsGround(hit.collider)) continue;
                 nearest = hit.distance;
                 ground = hit.point;
             }
