@@ -8,7 +8,7 @@ namespace BuyucuArena.Progression
         public static bool Handle(SkillTreeAsset tree, int playerClass, int requestedClass, int level,
             ref SkillTreeState state, SkillCooldownState cooldowns, byte node, byte option, bool release = false)
         {
-            if (tree == null || playerClass < 0 || playerClass >= 3 || requestedClass != playerClass || cooldowns == null)
+            if (tree == null || playerClass < 0 || requestedClass != playerClass || cooldowns == null)
                 return false;
             var layout = tree.BuildLayout();
             var next = state;

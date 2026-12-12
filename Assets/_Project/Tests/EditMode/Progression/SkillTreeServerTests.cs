@@ -51,6 +51,26 @@ namespace BuyucuArena.Tests.Progression
         private bool Release(byte node) =>
             SkillTreeAuthority.Handle(_tree, 0, 0, 20, ref _state, _cooldowns, node, 0, true);
 
+        [TestCase(0, "Fire")]
+        [TestCase(1, "Frost")]
+        [TestCase(2, "Storm")]
+        [TestCase(3, "Water")]
+        [TestCase(4, "Earth")]
+        public void EveryClass_CanSpendAllItsPointsInItsOwnTree(int playerClass, string name)
+        {
+            var kit = UnityEditor.AssetDatabase.LoadAssetAtPath<SpellKit>(
+                "Assets/_Project/Spells/Kits/" + name + "Kit.asset");
+            Assert.That(kit, Is.Not.Null);
+            var nodes = kit.Tree.BuildLayout().Nodes;
+            // Repeated passes: a node opens once the one above it is taken.
+            for (int pass = 0; pass < nodes.Count; pass++)
+                foreach (var node in nodes)
+                    for (byte option = 0; option < 2; option++)
+                        if ((_state.Taken & (1UL << node.Id)) == 0)
+                            SkillTreeAuthority.Handle(kit.Tree, playerClass, playerClass, 20,
+                                ref _state, _cooldowns, node.Id, option);
+            Assert.That(SkillTreeRules.UnspentPoints(_state, 20), Is.Zero);
+        }
         [TestCase(0, 0, 20, 1)] // Wrong class.
         [TestCase(255, 0, 20, 0)]
         [TestCase(0, 2, 20, 0)]
