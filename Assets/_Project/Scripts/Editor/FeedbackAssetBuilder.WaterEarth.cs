@@ -745,6 +745,14 @@ namespace BuyucuArena.Editor
             shape.radius = Mathf.Max(0.3f, radius * 0.15f);
         }
 
+        /// <summary>Random upward speed. Unity ignores the module unless x, y and z all use the same curve mode.</summary>
+        private static void SetRise(ParticleSystem.VelocityOverLifetimeModule velocity, float min, float max)
+        {
+            velocity.x = new ParticleSystem.MinMaxCurve(0f, 0f);
+            velocity.y = new ParticleSystem.MinMaxCurve(min, max);
+            velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+        }
+
         /// <summary>A ring of foam or dust racing outward from the centre along the ground.</summary>
         private static void AddFoamWave(Transform t, Palette p, float radius, float height, int count, float delay = 0f, bool dust = false)
         {
@@ -758,7 +766,7 @@ namespace BuyucuArena.Editor
             var rise = wave.velocityOverLifetime;
             rise.enabled = true;
             rise.space = ParticleSystemSimulationSpace.World;
-            rise.y = new ParticleSystem.MinMaxCurve(height * 0.6f, height);
+            SetRise(rise, height * 0.6f, height);
             wave.transform.localPosition = new Vector3(0f, 0.1f, 0f);
             if (!dust)
             {
@@ -770,7 +778,7 @@ namespace BuyucuArena.Editor
                 var cr = crest.velocityOverLifetime;
                 cr.enabled = true;
                 cr.space = ParticleSystemSimulationSpace.World;
-                cr.y = new ParticleSystem.MinMaxCurve(height * 0.4f, height * 0.9f);
+                SetRise(cr, height * 0.4f, height * 0.9f);
                 crest.transform.localPosition = new Vector3(0f, 0.1f, 0f);
             }
         }

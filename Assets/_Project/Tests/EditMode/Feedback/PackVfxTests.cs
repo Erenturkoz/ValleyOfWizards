@@ -348,6 +348,34 @@ namespace BuyucuArena.Tests.Feedback
         public void ShaderNameClassification(string shaderName, bool expected) =>
             Assert.AreEqual(expected, VfxPackImporter.IsUrpShaderName(shaderName));
 
+        /// <summary>
+        /// Unity ignores a velocity or force module whose axes use different curve modes and logs
+        /// "Particle Velocity curves must all be in the same mode" for it every time it plays.
+        /// </summary>
+        [Test]
+        public void VelocityAndForceAxesShareOneCurveMode()
+        {
+            var bad = new List<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                foreach (var ps in prefab.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    var v = ps.velocityOverLifetime;
+                    if (v.enabled && (Mixed(v.x, v.y, v.z) || Mixed(v.orbitalX, v.orbitalY, v.orbitalZ)
+                        || Mixed(v.orbitalOffsetX, v.orbitalOffsetY, v.orbitalOffsetZ)))
+                        bad.Add($"{path} -> {ps.name} (velocity)");
+                    var f = ps.forceOverLifetime;
+                    if (f.enabled && Mixed(f.x, f.y, f.z)) bad.Add($"{path} -> {ps.name} (force)");
+                }
+            }
+            Assert.IsEmpty(bad, string.Join("\n", bad));
+        }
+
+        private static bool Mixed(ParticleSystem.MinMaxCurve x, ParticleSystem.MinMaxCurve y, ParticleSystem.MinMaxCurve z) =>
+            x.mode != y.mode || y.mode != z.mode;
+
         [Test]
         public void TimedEffectTotalIsPlayPlusFade()
         {
