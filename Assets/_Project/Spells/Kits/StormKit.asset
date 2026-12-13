@@ -15,3 +15,4 @@ MonoBehaviour:
   displayName: "F\u0131rt\u0131na"
   ultimateSpellId: 10
   Tree: {fileID: 11400000, guid: c01af254588b33142b98d50a6b829fe9, type: 2}
+  Dash: {fileID: 11400000, guid: bef2ab61139dccb4da61d515f667e016, type: 2}

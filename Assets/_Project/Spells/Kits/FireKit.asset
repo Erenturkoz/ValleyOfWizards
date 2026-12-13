@@ -15,3 +15,4 @@ MonoBehaviour:
   displayName: "Ate\u015F"
   ultimateSpellId: 8
   Tree: {fileID: 11400000, guid: 5aa2ac7233ee344478bc7130dec31fec, type: 2}
+  Dash: {fileID: 11400000, guid: 3e70982b63aedaf459c0ba686c872ba7, type: 2}

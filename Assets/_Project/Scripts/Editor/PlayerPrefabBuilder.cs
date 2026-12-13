@@ -75,6 +75,7 @@ namespace BuyucuArena.Editor
             root.AddComponent<PlayerAim>();
             root.AddComponent<SpellLoadout>();
             var caster = root.AddComponent<PlayerCaster>();
+            root.AddComponent<PlayerDash>();
             root.AddComponent<GroundAimPreview>();
             var appearance = root.AddComponent<PlayerAppearance>();
             var animationDriver = root.AddComponent<PlayerAnimationDriver>();

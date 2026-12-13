@@ -18,7 +18,7 @@ namespace BuyucuArena.Tests.Elements
             catalog.BuildRules(TickDelta);
 
             Assert.That(catalog.StatusRules.Count, Is.EqualTo(5));
-            Assert.That(catalog.ZoneRules.Count, Is.EqualTo(3)); // lava pool, firestorm, shallows (Plan 11)
+            Assert.That(catalog.ZoneRules.Count, Is.EqualTo(4)); // Existing zones plus FireTrail.
             Assert.DoesNotThrow(() => new StatusSet(catalog.StatusRules, 60));
             Assert.DoesNotThrow(() => new ZoneSet(catalog.ZoneRules));
 

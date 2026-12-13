@@ -68,7 +68,9 @@ namespace BuyucuArena.Editor
             elements.SetStatuses(statuses);
             elements.SetReactions(reactions);
             var shallows = ConfigureZone("Shallows", 3, "Sığlık", 3f, 0, StatusKind.Wet);
-            elements.SetZones(new[] { burningGround, firestorm, shallows });
+            var fireTrail = ConfigureZone("FireTrail", 4, "Ateş İzi", 1f, 0);
+            SetValues(fireTrail, ("durationSeconds", 1.5f), ("periodSeconds", 0.25f));
+            elements.SetZones(new[] { burningGround, firestorm, shallows, fireTrail });
             SetValues(elements, ("controlImmunitySeconds", 3f));
 
             var spells = new[]
@@ -148,6 +150,7 @@ namespace BuyucuArena.Editor
             ConfigureKit("StormKit", "Fırtına", 10);
             ConfigureKit("WaterKit", "Su", 21);
             ConfigureKit("EarthKit", "Toprak", 27);
+            DashAssetBuilder.Build(fireTrail);
             SkillTreeBuilder.BuildTrees();
             ProgressionAssetBuilder.Build();
             AssetDatabase.SaveAssets();

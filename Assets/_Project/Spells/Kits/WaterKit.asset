@@ -15,3 +15,4 @@ MonoBehaviour:
   displayName: Su
   ultimateSpellId: 21
   Tree: {fileID: 11400000, guid: edc8fdc5682a7784daafb2b2e56129a7, type: 2}
+  Dash: {fileID: 11400000, guid: 625705c8622d52d44bbc1d264cc15d2d, type: 2}

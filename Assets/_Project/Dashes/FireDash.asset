@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 789b2e1c2933bc6419166b2bab065035, type: 3}
+  m_Name: FireDash
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Movement.DashDefinition
+  Kind: 0
+  Distance: 5
+  DurationSeconds: 0.2
+  CooldownSeconds: 2
+  Charges: 1
+  SteerDegreesPerSecond: 0
+  TrailZone: {fileID: 11400000, guid: 1543229d02b498945a2060a8e43c56d3, type: 2}
+  TrailSpacing: 1.25
+  SlamRadius: 0
+  SlamDamage: 0
+  SlamKnockback: 0
+  SlamElement: 0

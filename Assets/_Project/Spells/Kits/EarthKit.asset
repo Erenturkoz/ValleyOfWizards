@@ -15,3 +15,4 @@ MonoBehaviour:
   displayName: Toprak
   ultimateSpellId: 27
   Tree: {fileID: 11400000, guid: afdeef2390a7fa04a9bc2deba462847d, type: 2}
+  Dash: {fileID: 11400000, guid: 439bf9c4179af9b4bb953d06afb3c687, type: 2}

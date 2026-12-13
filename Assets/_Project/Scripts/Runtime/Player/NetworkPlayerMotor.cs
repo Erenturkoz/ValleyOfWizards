@@ -49,8 +49,9 @@ namespace BuyucuArena.Player
             public ushort CastFacingTicksRemaining;
             public float VerticalVelocity;
             public Vector3 HorizontalVelocity;
-            public uint DodgeStartTick;
-            public Vector3 DodgeDirection;
+            public DashState Dash;
+            public byte DashKit;
+            public bool DashConfigured;
             public Vector3 KnockbackVelocity;
             public ushort LockTicksRemaining;
             public ushort SlowTicksRemaining;
@@ -61,8 +62,7 @@ namespace BuyucuArena.Player
 
             private uint _tick;
 
-            public ReconcileData(Vector3 position, float facingYaw, float verticalVelocity, uint dodgeStartTick,
-                Vector3 dodgeDirection, Vector3 knockbackVelocity, ushort lockTicksRemaining,
+            public ReconcileData(Vector3 position, float facingYaw, float verticalVelocity, DashState dash, byte dashKit, bool dashConfigured, Vector3 knockbackVelocity, ushort lockTicksRemaining,
                 ushort slowTicksRemaining, float slowMultiplier, AirMoveState airState, bool grounded, bool airDodgeActive,
                 Vector3 horizontalVelocity, float castFacingYaw, ushort castFacingTicksRemaining)
             {
@@ -72,8 +72,9 @@ namespace BuyucuArena.Player
                 CastFacingTicksRemaining = castFacingTicksRemaining;
                 VerticalVelocity = verticalVelocity;
                 HorizontalVelocity = horizontalVelocity;
-                DodgeStartTick = dodgeStartTick;
-                DodgeDirection = dodgeDirection;
+                Dash = dash;
+                DashKit = dashKit;
+                DashConfigured = dashConfigured;
                 KnockbackVelocity = knockbackVelocity;
                 LockTicksRemaining = lockTicksRemaining;
                 SlowTicksRemaining = slowTicksRemaining;
@@ -91,8 +92,8 @@ namespace BuyucuArena.Player
 
         private const float GroundedStickVelocity = -1f;
         private const float MaxFallSpeed = -40f;
-        // ~100 ms at 60 Hz: covers honest jitter between the client's and the server's tick clocks.
-        private const uint ServerDodgeToleranceTicks = 6;
+        // Honest jitter allowance, converted for the actual tick rate (3 ticks at 30 Hz).
+        private const float ServerDashToleranceSeconds = 0.1f;
 
         [SerializeField] private MovementSettings settings;
         public MovementSettings Settings => settings;
@@ -100,8 +101,24 @@ namespace BuyucuArena.Player
         private CharacterController _controller;
         private PlayerInputReader _input;
         private PlayerCombat _combat;
-        private DodgeState _dodge;
-        private ServerDodgeGate _serverDodgeGate;
+        private DashState _dash;
+        private DashChargeClock _serverDashClock;
+        private PlayerDash _playerDash;
+        private byte _dashKit;
+        private bool _dashConfigured;
+        private bool _missingDashLogged;
+        private readonly RaycastHit[] _blinkHits = new RaycastHit[128];
+        private readonly Collider[] _blinkOverlaps = new Collider[128];
+        private CapsuleCollider _blinkProbe;
+
+        private DashDefinition CurrentDash => _playerDash != null ? _playerDash.Definition(out _) : null;
+        public int MaxDashCharges => IsOwner && CurrentDash != null ? CurrentDash.Charges : 0;
+        public int DashCharges => IsOwner && CurrentDash != null ?
+            _dash.Clock.Available(_dash.SimulationTick, CurrentDash.Charges, CurrentDash.CooldownTicks((float)TimeManager.TickDelta)) : 0;
+        public float DashRechargeFraction => IsOwner && CurrentDash != null ?
+            _dash.Clock.NextChargeFraction(_dash.SimulationTick, CurrentDash.Charges, CurrentDash.CooldownTicks((float)TimeManager.TickDelta)) : 0f;
+        public float DashRechargeSeconds => IsOwner && CurrentDash != null ?
+            _dash.Clock.NextChargeTicks(_dash.SimulationTick, CurrentDash.Charges, CurrentDash.CooldownTicks((float)TimeManager.TickDelta)) * (float)TimeManager.TickDelta : 0f;
         private KnockbackGate _knockbackGate;
         private float _castFacingYaw;
         private ushort _castFacingTicksRemaining;
@@ -151,7 +168,22 @@ namespace BuyucuArena.Player
             _controller = GetComponent<CharacterController>();
             _input = GetComponent<PlayerInputReader>();
             _combat = GetComponent<PlayerCombat>();
+            _playerDash = GetComponent<PlayerDash>();
+            PrepareBlinkProbe();
             SetTickCallbacks(TickCallback.Tick | TickCallback.PostTick);
+        }
+
+        private void PrepareBlinkProbe()
+        {
+            if (_blinkProbe != null) return;
+            // ComputePenetration explicitly supports CapsuleCollider, not CharacterController.
+            // An inactive child stays out of physics and PlayerCombat's active collider list.
+            var probe = new GameObject("Dash query capsule") { hideFlags = HideFlags.HideInHierarchy };
+            probe.SetActive(false);
+            probe.transform.SetParent(transform, false);
+            _blinkProbe = probe.AddComponent<CapsuleCollider>();
+            _blinkProbe.enabled = false;
+            _blinkProbe.direction = 1;
         }
 
         public override void OnStartNetwork()
@@ -180,8 +212,9 @@ namespace BuyucuArena.Player
             _queuedCastFacing = 0;
             float tickDelta = (float)TimeManager.TickDelta;
             _knockbackGate = new KnockbackGate(tickDelta);
-            _dodge = new DodgeState(settings.DodgeDuration, settings.DodgeCooldown, tickDelta);
-            _serverDodgeGate = new ServerDodgeGate(settings.DodgeCooldown, tickDelta, ServerDodgeToleranceTicks);
+            _dash = default;
+            _serverDashClock = default;
+            _dashConfigured = false;
         }
 
         public override void OnStartClient()
@@ -207,8 +240,7 @@ namespace BuyucuArena.Player
         public override void CreateReconcile()
         {
             var data = new ReconcileData(
-                transform.position, transform.eulerAngles.y, _verticalVelocity, _dodge.StartTick,
-                _dodge.Direction, _knockbackVelocity, _lockTicksRemaining, _slowTicksRemaining, _slowMultiplier, _air, _grounded, _airDodgeActive,
+                transform.position, transform.eulerAngles.y, _verticalVelocity, _dash, _dashKit, _dashConfigured, _knockbackVelocity, _lockTicksRemaining, _slowTicksRemaining, _slowMultiplier, _air, _grounded, _airDodgeActive,
                 _horizontalVelocity, _castFacingYaw, _castFacingTicksRemaining);
             Reconcile(data);
         }
@@ -270,7 +302,25 @@ namespace BuyucuArena.Player
         [Replicate]
         private void Simulate(MoveData data, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
         {
-            if (_combat != null && _combat.Health.Value <= 0) return;
+            if (_combat != null && _combat.Health.Value <= 0)
+            {
+                _dash.Cancel();
+                return;
+            }
+            var definition = _playerDash != null ? _playerDash.Definition(out _) : null;
+            if (definition == null)
+            {
+                if (!_missingDashLogged) Debug.LogError("[NetworkPlayerMotor] No dash definition; run Build Spell Assets and the player prefab builder.", this);
+                _missingDashLogged = true;
+                return;
+            }
+            _playerDash.Definition(out byte kit);
+            if (!_dashConfigured || kit != _dashKit)
+            {
+                _dash.Cancel();
+                _dashKit = kit;
+                _dashConfigured = true;
+            }
             data = PredictSpectatorInput(data, state);
             // This input only turns the body: a server-refused cast may still turn it.
             // Both owner and server use the decoded yaw, including motor-only replays.
@@ -280,12 +330,12 @@ namespace BuyucuArena.Player
                 _castFacingTicksRemaining = EffectTicks(settings.CastFacingSeconds);
             }
 
-            uint tick = data.GetTick();
             float delta = (float)TimeManager.TickDelta;
+            bool liveServerTick = IsServerStarted && state.ContainsTicked() && !state.ContainsReplayed();
             bool liveOwnerTick = IsOwner && state.ContainsTicked() && !state.ContainsReplayed();
 
             // Consume once on a ticked server simulation (including host), never during replay.
-            if (IsServerStarted && state.ContainsTicked() && !state.ContainsReplayed())
+            if (liveServerTick)
             {
                 _knockbackVelocity = KnockbackGate.Strongest(_knockbackVelocity, _pendingKnockback);
                 _pendingKnockback = Vector3.zero;
@@ -313,14 +363,13 @@ namespace BuyucuArena.Player
                 data.Jump = false;
                 _air.JumpBufferTicks = 0;
                 // Direction is reconciled, so a short lock cannot let the old dodge resume on replay.
-                _dodge.Cancel();
+                _dash.Cancel();
             }
 
-            // The tick in a remote client's data is client-supplied, so the server also checks
-            // the cooldown against its own clock before trusting a dodge.
-            bool serverChecksDodge = IsServerStarted && !IsOwner && state.ContainsTicked();
-            if (data.Dodge && serverChecksDodge && !_serverDodgeGate.CanAccept(TimeManager.LocalTick))
-                data.Dodge = false;
+            // Default input still advances simulation time; untrusted input ticks cannot
+            // skip dash movement or recharge. Only created input supplies a new press.
+            _dash.BeginTick(data.Dodge && state.ContainsCreated(),
+                (uint)Mathf.FloorToInt(0.15f / delta + 0.0001f));
 
             // Only server-owned simulation state decides charges; input carries a press, never a jump kind.
             // Use reconciled post-Move contact, not CharacterController's stale cache after teleporting.
@@ -328,11 +377,12 @@ namespace BuyucuArena.Player
             int coyoteTicks = TickMath.SecondsToTicks(settings.CoyoteTime, delta);
             int bufferTicks = TickMath.SecondsToTicks(settings.JumpBufferTime, delta);
             bool takingOff = grounded;
-            bool dodgeActive = !controlLocked && _dodge.IsActive(tick);
+            bool dodgeActive = !controlLocked && _dash.RemainingTicks > 0;
             _air = AirMoveRules.Tick(_air, grounded, data.Jump, coyoteTicks, bufferTicks,
                 out JumpKind jump, allowJump: !controlLocked && !dodgeActive);
             if (jump != JumpKind.None)
             {
+                _dash.ClearBuffer();
                 _verticalVelocity = AirMoveRules.LaunchVelocity(
                     jump == JumpKind.Ground ? settings.JumpHeight : settings.DoubleJumpHeight, settings.Gravity, delta);
                 grounded = false;
@@ -342,26 +392,33 @@ namespace BuyucuArena.Player
             Vector3 planar = controlLocked ? Vector3.zero :
                 MovementMath.PlanarVelocity(data.Move, data.CameraYaw, settings.MoveSpeed);
             // A jump and a new dodge on the same tick favor the jump, so its launch is not erased.
-            bool dodgeStarted = jump == JumpKind.None && data.Dodge && AirMoveRules.CanAirDodge(_air, grounded) &&
-                _dodge.TryStart(planar.sqrMagnitude > 0f ? planar : transform.forward, tick);
+            bool canStart = !controlLocked && jump == JumpKind.None &&
+                AirMoveRules.CanAirDodge(_air, grounded) && _dash.CanStart(definition.Charges, definition.CooldownTicks(delta));
+            uint tolerance = (uint)TickMath.SecondsToTicks(ServerDashToleranceSeconds, delta);
+            // Check at the actual buffered start, on our own clock; never mutate this gate on replay.
+            if (canStart && liveServerTick)
+                canStart = _serverDashClock.Available(TimeManager.LocalTick,
+                    definition.Charges, definition.CooldownTicks(delta), tolerance) > 0;
+            bool dodgeStarted = canStart && _dash.TryStart(
+                planar.sqrMagnitude > 0f ? planar : transform.forward, definition, delta);
             if (dodgeStarted)
             {
                 _knockbackVelocity = Vector3.zero;
                 _air = AirMoveRules.ConsumeAirDodge(_air, grounded);
                 _airDodgeActive = !grounded;
-                if (serverChecksDodge)
-                    _serverDodgeGate.Record(TimeManager.LocalTick);
+                if (liveServerTick)
+                    _serverDashClock.TrySpend(TimeManager.LocalTick, definition.Charges, definition.CooldownTicks(delta), tolerance);
                 if (liveOwnerTick) LocalDodgeStarted?.Invoke();
             }
 
-            dodgeActive = !controlLocked && _dodge.IsActive(tick);
+            dodgeActive = !controlLocked && _dash.RemainingTicks > 0;
             if (!dodgeActive && _airDodgeActive)
             {
                 _airDodgeActive = false;
                 // An ended air dodge keeps its heading at normal speed; a lock zeroes velocity below anyway.
                 if (!grounded && !controlLocked)
                 {
-                    AirMoveRules.AirDodgeExitVelocity(_dodge.Direction.x, _dodge.Direction.z,
+                    AirMoveRules.AirDodgeExitVelocity(_dash.Direction.x, _dash.Direction.z,
                         settings.MoveSpeed * _slowMultiplier, out float exitX, out float exitZ);
                     _horizontalVelocity = new Vector3(exitX, 0f, exitZ);
                 }
@@ -375,15 +432,15 @@ namespace BuyucuArena.Player
             }
 
             // Refresh at the exit tick too: a slow may have expired on the last dodge tick.
-            if (!controlLocked && !dodgeActive && takingOff && _dodge.IsActive(unchecked(tick - 1)))
-                _horizontalVelocity = _dodge.Direction * (settings.MoveSpeed * _slowMultiplier);
+            if (!controlLocked && !dodgeActive && takingOff && _dash.ExitPending)
+                _horizontalVelocity = _dash.Direction * (settings.MoveSpeed * _slowMultiplier);
 
             Vector3 desired = planar * _slowMultiplier;
             if (controlLocked)
                 _horizontalVelocity = Vector3.zero;
             else if (grounded && dodgeActive)
                 // Store the walk-speed exit heading throughout a ground dodge, including its last tick.
-                _horizontalVelocity = _dodge.Direction * (settings.MoveSpeed * _slowMultiplier);
+                _horizontalVelocity = _dash.Direction * (settings.MoveSpeed * _slowMultiplier);
             else if (grounded)
                 _horizontalVelocity = MovementMath.GroundVelocity(_horizontalVelocity, desired,
                     settings.MoveSpeed, settings.AccelerationSeconds, settings.StopSeconds, delta);
@@ -395,11 +452,11 @@ namespace BuyucuArena.Player
                 _horizontalVelocity = new Vector3(nextX, 0f, nextZ);
             }
             Vector3 horizontal = dodgeActive
-                ? _dodge.DodgeVelocity(tick, settings.DodgeDistance)
+                ? _dash.Velocity(definition, planar, delta)
                 : _horizontalVelocity;
             if (!controlLocked)
             {
-                Vector3 facing = dodgeActive ? _dodge.Direction : planar;
+                Vector3 facing = dodgeActive ? _dash.Direction : planar;
                 float targetYaw = transform.eulerAngles.y;
                 if (!dodgeActive && _castFacingTicksRemaining > 0)
                     targetYaw = _castFacingYaw;
@@ -414,7 +471,7 @@ namespace BuyucuArena.Player
             horizontal += _knockbackVelocity;
             _knockbackVelocity = KnockbackMath.Decay(_knockbackVelocity, settings.KnockbackDeceleration, delta);
 
-            if (dodgeActive && _airDodgeActive)
+            if (dodgeActive && (_airDodgeActive || definition.Kind == DashKind.Blink))
                 _verticalVelocity = 0f;
             else if (grounded && _verticalVelocity < 0f)
                 _verticalVelocity = GroundedStickVelocity;
@@ -424,8 +481,31 @@ namespace BuyucuArena.Player
             Vector3 velocity = horizontal;
             velocity.y = _verticalVelocity;
             Vector3 positionBeforeMove = transform.position;
-            CollisionFlags collisions = _controller.Move(velocity * delta);
+            CollisionFlags collisions;
+            if (dodgeActive && definition.Kind == DashKind.Blink)
+            {
+                Vector3 destination = BlinkDestination(positionBeforeMove, _dash.Direction, definition.Distance);
+                _controller.enabled = false;
+                transform.position = destination;
+                _controller.enabled = true;
+                // Press onto the floor, or the controller reports no ground contact for this tick.
+                collisions = _controller.Move(grounded ? Vector3.up * (GroundedStickVelocity * delta) : Vector3.zero);
+            }
+            else collisions = _controller.Move(velocity * delta);
+            bool completed = _dash.FinishTick();
+            if (dodgeStarted && liveOwnerTick)
+                _playerDash.LocalStarted(kit, positionBeforeMove, transform.position);
+            if (liveServerTick)
+                _playerDash.ServerStep(definition, kit, positionBeforeMove, transform.position,
+                    dodgeStarted, dodgeActive, completed);
             _grounded = _controller.isGrounded;
+            // Includes a blink or the last dash tick leaving a ledge: there may be no
+            // active dash on the next tick to notice this transition.
+            if (dodgeActive && !_grounded && !_airDodgeActive)
+            {
+                _air = AirMoveRules.ConsumeAirDodge(_air, false);
+                _airDodgeActive = true;
+            }
             if (liveOwnerTick && ShouldPlayLanding(_grounded, delta, positionBeforeMove)) LocalLanded?.Invoke();
             if ((collisions & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
                 _verticalVelocity = 0f;
@@ -436,6 +516,7 @@ namespace BuyucuArena.Player
                 // The compensated launch is integrated by the next Move.
                 if (landingJump != JumpKind.None)
                 {
+                    _dash.ClearBuffer();
                     _verticalVelocity = AirMoveRules.LaunchVelocity(
                         landingJump == JumpKind.Ground ? settings.JumpHeight : settings.DoubleJumpHeight,
                         settings.Gravity, delta);
@@ -452,6 +533,99 @@ namespace BuyucuArena.Player
                 _slowTicksRemaining--;
             if (_slowTicksRemaining == 0)
                 _slowMultiplier = 1f;
+        }
+
+        // All blink queries reuse fixed buffers. Saturation stops movement, rather than
+        // trusting a truncated set which may omit the nearest wall.
+        private Vector3 BlinkDestination(Vector3 from, Vector3 direction, float distance)
+        {
+            _blinkProbe.center = _controller.center;
+            _blinkProbe.height = _controller.height;
+            _blinkProbe.radius = _controller.radius;
+            float travel = BlinkSweep(from, direction, distance);
+            Vector3 destination = from + direction * travel;
+            float step = _controller.stepOffset;
+            if (_grounded && travel < distance && step > 0f &&
+                BlinkSweep(from, Vector3.up, step) >= step)
+            {
+                Vector3 raised = from + Vector3.up * step;
+                float raisedTravel = BlinkSweep(raised, direction, distance);
+                if (raisedTravel > travel)
+                {
+                    Vector3 above = raised + direction * raisedTravel;
+                    float down = BlinkSweep(above, Vector3.down, step);
+                    Vector3 stepped = above + Vector3.down * down;
+                    if (BlinkClear(stepped)) destination = stepped;
+                }
+            }
+            // A cast can miss starting overlaps and geometry at the destination.
+            // Back off along the safe segment; never search beyond an obstructing wall.
+            if (BlinkClear(destination)) return destination;
+            float low = 0f, high = travel;
+            for (int i = 0; i < 12; i++)
+            {
+                float mid = (low + high) * 0.5f;
+                if (BlinkClear(from + direction * mid)) low = mid;
+                else high = mid;
+            }
+            Vector3 backedOff = from + direction * low;
+            return BlinkClear(backedOff) ? backedOff : from;
+        }
+
+        private void BlinkCapsule(Vector3 position, out Vector3 bottom, out Vector3 top, out float radius)
+        {
+            Vector3 scale = transform.lossyScale;
+            radius = _controller.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+            float half = Mathf.Max(radius, _controller.height * Mathf.Abs(scale.y) * 0.5f);
+            Vector3 center = position + transform.TransformVector(_controller.center);
+            bottom = center - Vector3.up * (half - radius);
+            top = center + Vector3.up * (half - radius);
+        }
+
+        private bool BlinkOwn(Collider collider) => collider == _controller ||
+            collider.transform == transform || collider.transform.IsChildOf(transform);
+
+        private float BlinkSweep(Vector3 from, Vector3 direction, float distance)
+        {
+            BlinkCapsule(from, out var bottom, out var top, out float radius);
+            int count = Physics.CapsuleCastNonAlloc(bottom, top, radius, direction,
+                _blinkHits, distance + _controller.skinWidth, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            if (count == _blinkHits.Length) return 0f;
+            float nearest = distance;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = _blinkHits[i];
+                if (BlinkOwn(hit.collider)) continue;
+                if (hit.distance <= 0f)
+                {
+                    // Unity returns zero normal for initial overlaps. Probe just ahead
+                    // and use the actual separation direction, including at corners.
+                    if (Physics.ComputePenetration(_blinkProbe, from + direction * 0.002f, transform.rotation,
+                        hit.collider, hit.collider.transform.position, hit.collider.transform.rotation,
+                        out Vector3 separation, out float depth) && depth > 0.0001f &&
+                        Vector3.Dot(separation, direction) < -0.0001f) return 0f;
+                    continue; // Moving away from, or parallel to, this contact.
+                }
+                nearest = Mathf.Min(nearest, Mathf.Max(0f, hit.distance - _controller.skinWidth));
+            }
+            return nearest;
+        }
+
+        private bool BlinkClear(Vector3 position)
+        {
+            BlinkCapsule(position, out var bottom, out var top, out float radius);
+            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, _blinkOverlaps,
+                Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            if (count == _blinkOverlaps.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                var collider = _blinkOverlaps[i];
+                if (BlinkOwn(collider)) continue;
+                if (Physics.ComputePenetration(_blinkProbe, position, transform.rotation,
+                    collider, collider.transform.position, collider.transform.rotation, out _, out float depth) &&
+                    depth > 0.001f) return false;
+            }
+            return true;
         }
 
         private bool ShouldPlayLanding(bool grounded, float delta, Vector3 positionBeforeMove)
@@ -519,7 +693,9 @@ namespace BuyucuArena.Player
             _lockTicksRemaining = data.LockTicksRemaining;
             _slowTicksRemaining = data.SlowTicksRemaining;
             _slowMultiplier = _slowTicksRemaining > 0 ? data.SlowMultiplier : 1f;
-            _dodge.Restore(data.DodgeStartTick, data.DodgeDirection);
+            _dash = data.Dash;
+            _dashKit = data.DashKit;
+            _dashConfigured = data.DashConfigured;
         }
     }
 }

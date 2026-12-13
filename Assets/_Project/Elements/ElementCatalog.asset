@@ -29,4 +29,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: df4779c71d487a341825267696d056d8, type: 2}
   - {fileID: 11400000, guid: a60197beb373eb2458e3a532f78fbb1a, type: 2}
   - {fileID: 11400000, guid: a5f0a26b40d8af2479fb76656939cb01, type: 2}
+  - {fileID: 11400000, guid: 1543229d02b498945a2060a8e43c56d3, type: 2}
   controlImmunitySeconds: 3
