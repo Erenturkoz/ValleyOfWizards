@@ -26,6 +26,7 @@ namespace BuyucuArena.UI
             public const string VolumeMaster = "BuyucuArena.Volume.Master";
             public const string VolumeMusic = "BuyucuArena.Volume.Music";
             public const string VolumeSfx = "BuyucuArena.Volume.Sfx";
+            public const string HudScale = "BuyucuArena.HudScale";
         }
 
         /// <summary>Raised after any setting actually changes value.</summary>
@@ -65,6 +66,19 @@ namespace BuyucuArena.UI
                 float clamped = ClampSensitivity(value);
                 if (PlayerPrefs.HasKey(Keys.MouseSensitivity) && Mathf.Approximately(MouseSensitivity, clamped)) return;
                 PlayerPrefs.SetFloat(Keys.MouseSensitivity, clamped);
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>HUD size, 0.6..1.2 in steps of 0.05 (default 1); clamped and snapped when read and written.</summary>
+        public static float HudScale
+        {
+            get => HudScaleRules.Normalize(PlayerPrefs.GetFloat(Keys.HudScale, HudScaleRules.Default));
+            set
+            {
+                float clamped = HudScaleRules.Normalize(value);
+                if (PlayerPrefs.HasKey(Keys.HudScale) && Mathf.Approximately(HudScale, clamped)) return;
+                PlayerPrefs.SetFloat(Keys.HudScale, clamped);
                 Changed?.Invoke();
             }
         }

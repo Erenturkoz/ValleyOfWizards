@@ -52,6 +52,9 @@ namespace BuyucuArena.Player
             public DashState Dash;
             public byte DashKit;
             public bool DashConfigured;
+            public byte MovePercent;
+            public byte DashCooldownPercent;
+            public byte ExtraDashCharges;
             public Vector3 KnockbackVelocity;
             public ushort LockTicksRemaining;
             public ushort SlowTicksRemaining;
@@ -64,7 +67,8 @@ namespace BuyucuArena.Player
 
             public ReconcileData(Vector3 position, float facingYaw, float verticalVelocity, DashState dash, byte dashKit, bool dashConfigured, Vector3 knockbackVelocity, ushort lockTicksRemaining,
                 ushort slowTicksRemaining, float slowMultiplier, AirMoveState airState, bool grounded, bool airDodgeActive,
-                Vector3 horizontalVelocity, float castFacingYaw, ushort castFacingTicksRemaining)
+                Vector3 horizontalVelocity, float castFacingYaw, ushort castFacingTicksRemaining,
+                byte movePercent = 100, byte dashCooldownPercent = 100, byte extraDashCharges = 0)
             {
                 Position = position;
                 FacingYaw = facingYaw;
@@ -75,6 +79,9 @@ namespace BuyucuArena.Player
                 Dash = dash;
                 DashKit = dashKit;
                 DashConfigured = dashConfigured;
+                MovePercent = movePercent;
+                DashCooldownPercent = dashCooldownPercent;
+                ExtraDashCharges = extraDashCharges;
                 KnockbackVelocity = knockbackVelocity;
                 LockTicksRemaining = lockTicksRemaining;
                 SlowTicksRemaining = slowTicksRemaining;
@@ -104,6 +111,17 @@ namespace BuyucuArena.Player
         private DashState _dash;
         private DashChargeClock _serverDashClock;
         private PlayerDash _playerDash;
+        private PlayerProgression _progression;
+        private byte _movePercent = 100;
+        private byte _dashCooldownPercent = 100;
+        private byte _extraDashCharges;
+        // The server gate is never rewound; its configuration must not be rewound either.
+        private byte _serverDashCooldownPercent = 100;
+        private byte _serverExtraDashCharges;
+        private bool _serverDashConfigured;
+        private byte _forcedReconcilesLeft;
+        private bool _consumedInputThisTick;
+        private uint _ticksSinceForcedReconcile;
         private byte _dashKit;
         private bool _dashConfigured;
         private bool _missingDashLogged;
@@ -112,13 +130,13 @@ namespace BuyucuArena.Player
         private CapsuleCollider _blinkProbe;
 
         private DashDefinition CurrentDash => _playerDash != null ? _playerDash.Definition(out _) : null;
-        public int MaxDashCharges => IsOwner && CurrentDash != null ? CurrentDash.Charges : 0;
+        public int MaxDashCharges => IsOwner && CurrentDash != null ? CurrentDash.Charges + _extraDashCharges : 0;
         public int DashCharges => IsOwner && CurrentDash != null ?
-            _dash.Clock.Available(_dash.SimulationTick, CurrentDash.Charges, CurrentDash.CooldownTicks((float)TimeManager.TickDelta)) : 0;
+            _dash.Clock.Available(_dash.SimulationTick, MaxDashCharges, CurrentDash.CooldownTicks((float)TimeManager.TickDelta, _dashCooldownPercent)) : 0;
         public float DashRechargeFraction => IsOwner && CurrentDash != null ?
-            _dash.Clock.NextChargeFraction(_dash.SimulationTick, CurrentDash.Charges, CurrentDash.CooldownTicks((float)TimeManager.TickDelta)) : 0f;
+            _dash.Clock.NextChargeFraction(_dash.SimulationTick, MaxDashCharges, CurrentDash.CooldownTicks((float)TimeManager.TickDelta, _dashCooldownPercent)) : 0f;
         public float DashRechargeSeconds => IsOwner && CurrentDash != null ?
-            _dash.Clock.NextChargeTicks(_dash.SimulationTick, CurrentDash.Charges, CurrentDash.CooldownTicks((float)TimeManager.TickDelta)) * (float)TimeManager.TickDelta : 0f;
+            _dash.Clock.NextChargeTicks(_dash.SimulationTick, MaxDashCharges, CurrentDash.CooldownTicks((float)TimeManager.TickDelta, _dashCooldownPercent)) * (float)TimeManager.TickDelta : 0f;
         private KnockbackGate _knockbackGate;
         private float _castFacingYaw;
         private ushort _castFacingTicksRemaining;
@@ -167,6 +185,7 @@ namespace BuyucuArena.Player
             _input = GetComponent<PlayerInputReader>();
             _combat = GetComponent<PlayerCombat>();
             _playerDash = GetComponent<PlayerDash>();
+            _progression = GetComponent<PlayerProgression>();
             PrepareBlinkProbe();
             SetTickCallbacks(TickCallback.Tick | TickCallback.PostTick);
         }
@@ -213,6 +232,13 @@ namespace BuyucuArena.Player
             _dash = default;
             _serverDashClock = default;
             _dashConfigured = false;
+            _movePercent = _dashCooldownPercent = 100;
+            _extraDashCharges = 0;
+            _serverDashCooldownPercent = 100;
+            _serverExtraDashCharges = 0;
+            _serverDashConfigured = false;
+            _forcedReconcilesLeft = 3;
+            _ticksSinceForcedReconcile = 0;
         }
 
         public override void OnStartClient()
@@ -239,8 +265,22 @@ namespace BuyucuArena.Player
         {
             var data = new ReconcileData(
                 transform.position, transform.eulerAngles.y, _verticalVelocity, _dash, _dashKit, _dashConfigured, _knockbackVelocity, _lockTicksRemaining, _slowTicksRemaining, _slowMultiplier, _air, _grounded, _airDodgeActive,
-                _horizontalVelocity, _castFacingYaw, _castFacingTicksRemaining);
-            Reconcile(data);
+                _horizontalVelocity, _castFacingYaw, _castFacingTicksRemaining,
+                _movePercent, _dashCooldownPercent, _extraDashCharges);
+            // FishNet state packets remain unreliable even with a Reliable reconcile call.
+            // Repeat edits and refresh idle state so packet loss cannot strand old bonuses.
+            if (IsServerStarted && ++_ticksSinceForcedReconcile >= TimeManager.TickRate && _forcedReconcilesLeft == 0)
+                _forcedReconcilesLeft = 3;
+            bool force = IsServerStarted && _forcedReconcilesLeft > 0;
+            // A consumed input already makes FishNet send this state and several resends. Reliable would
+            // cut those resends to one, so it is only used on ticks that would otherwise send nothing.
+            Reconcile(data, force && !_consumedInputThisTick ? Channel.Reliable : Channel.Unreliable);
+            _consumedInputThisTick = false;
+            if (force)
+            {
+                _forcedReconcilesLeft--;
+                _ticksSinceForcedReconcile = 0;
+            }
         }
 
         /// <summary>Queues a server impulse for the next authoritative simulation tick.</summary>
@@ -313,6 +353,7 @@ namespace BuyucuArena.Player
                 return;
             }
             _playerDash.Definition(out byte kit);
+            bool wasConfigured = _dashConfigured;
             if (!_dashConfigured || kit != _dashKit)
             {
                 _dash.Cancel();
@@ -335,6 +376,34 @@ namespace BuyucuArena.Player
             // Consume once on a ticked server simulation (including host), never during replay.
             if (liveServerTick)
             {
+                _consumedInputThisTick |= state.ContainsCreated();
+                // Read cached server bonuses only here. SyncVar/RPC callbacks never mutate
+                // predicted movement; replays use the three reconciled bytes instead.
+                var bonuses = _progression != null ? _progression.Bonuses : Progression.TreeBonuses.None;
+                byte nextMove = (byte)Mathf.Clamp(Mathf.RoundToInt(bonuses.MoveSpeed * 100f), 90, 110);
+                byte nextCooldown = (byte)Mathf.Clamp(Mathf.RoundToInt(bonuses.DashCooldown * 100f), 75, 100);
+                byte nextExtra = (byte)Mathf.Clamp(bonuses.DashCharges, 0, 1);
+                if (_movePercent != nextMove || _dashCooldownPercent != nextCooldown || _extraDashCharges != nextExtra)
+                    _forcedReconcilesLeft = 3;
+                if (wasConfigured)
+                {
+                    int oldCharges = definition.Charges + _extraDashCharges;
+                    uint oldCooldown = definition.CooldownTicks(delta, _dashCooldownPercent);
+                    int newCharges = definition.Charges + nextExtra;
+                    uint newCooldown = definition.CooldownTicks(delta, nextCooldown);
+                    DashState.ReconfigureClock(ref _dash.Clock, _dash.SimulationTick,
+                        oldCharges, oldCooldown, newCharges, newCooldown);
+                }
+                if (_serverDashConfigured)
+                    DashState.ReconfigureClock(ref _serverDashClock, TimeManager.LocalTick,
+                        definition.Charges + _serverExtraDashCharges, definition.CooldownTicks(delta, _serverDashCooldownPercent),
+                        definition.Charges + nextExtra, definition.CooldownTicks(delta, nextCooldown));
+                _serverDashConfigured = true;
+                _serverDashCooldownPercent = nextCooldown;
+                _serverExtraDashCharges = nextExtra;
+                _movePercent = nextMove;
+                _dashCooldownPercent = nextCooldown;
+                _extraDashCharges = nextExtra;
                 _knockbackVelocity = KnockbackGate.Strongest(_knockbackVelocity, _pendingKnockback);
                 _pendingKnockback = Vector3.zero;
                 // Clear then extend preserves call order, including clear followed by set.
@@ -354,6 +423,9 @@ namespace BuyucuArena.Player
                 }
             }
 
+            float moveSpeed = settings.MoveSpeed * _movePercent / 100f;
+            int dashCharges = definition.Charges + _extraDashCharges;
+            uint dashCooldown = definition.CooldownTicks(delta, _dashCooldownPercent);
             bool controlLocked = _lockTicksRemaining > 0;
             if (controlLocked)
             {
@@ -388,24 +460,24 @@ namespace BuyucuArena.Player
             }
 
             Vector3 planar = controlLocked ? Vector3.zero :
-                MovementMath.PlanarVelocity(data.Move, data.CameraYaw, settings.MoveSpeed);
+                MovementMath.PlanarVelocity(data.Move, data.CameraYaw, moveSpeed);
             // A jump and a new dodge on the same tick favor the jump, so its launch is not erased.
             bool canStart = !controlLocked && jump == JumpKind.None &&
-                AirMoveRules.CanAirDodge(_air, grounded) && _dash.CanStart(definition.Charges, definition.CooldownTicks(delta));
+                AirMoveRules.CanAirDodge(_air, grounded) && _dash.CanStart(dashCharges, dashCooldown);
             uint tolerance = (uint)TickMath.SecondsToTicks(ServerDashToleranceSeconds, delta);
             // Check at the actual buffered start, on our own clock; never mutate this gate on replay.
             if (canStart && liveServerTick)
                 canStart = _serverDashClock.Available(TimeManager.LocalTick,
-                    definition.Charges, definition.CooldownTicks(delta), tolerance) > 0;
+                    dashCharges, dashCooldown, tolerance) > 0;
             bool dodgeStarted = canStart && _dash.TryStart(
-                planar.sqrMagnitude > 0f ? planar : transform.forward, definition, delta);
+                planar.sqrMagnitude > 0f ? planar : transform.forward, definition, delta, dashCharges, dashCooldown);
             if (dodgeStarted)
             {
                 _knockbackVelocity = Vector3.zero;
                 _air = AirMoveRules.ConsumeAirDodge(_air, grounded);
                 _airDodgeActive = !grounded;
                 if (liveServerTick)
-                    _serverDashClock.TrySpend(TimeManager.LocalTick, definition.Charges, definition.CooldownTicks(delta), tolerance);
+                    _serverDashClock.TrySpend(TimeManager.LocalTick, dashCharges, dashCooldown, tolerance);
             }
 
             dodgeActive = !controlLocked && _dash.RemainingTicks > 0;
@@ -416,7 +488,7 @@ namespace BuyucuArena.Player
                 if (!grounded && !controlLocked)
                 {
                     AirMoveRules.AirDodgeExitVelocity(_dash.Direction.x, _dash.Direction.z,
-                        settings.MoveSpeed * _slowMultiplier, out float exitX, out float exitZ);
+                        moveSpeed * _slowMultiplier, out float exitX, out float exitZ);
                     _horizontalVelocity = new Vector3(exitX, 0f, exitZ);
                 }
             }
@@ -430,21 +502,21 @@ namespace BuyucuArena.Player
 
             // Refresh at the exit tick too: a slow may have expired on the last dodge tick.
             if (!controlLocked && !dodgeActive && takingOff && _dash.ExitPending)
-                _horizontalVelocity = _dash.Direction * (settings.MoveSpeed * _slowMultiplier);
+                _horizontalVelocity = _dash.Direction * (moveSpeed * _slowMultiplier);
 
             Vector3 desired = planar * _slowMultiplier;
             if (controlLocked)
                 _horizontalVelocity = Vector3.zero;
             else if (grounded && dodgeActive)
                 // Store the walk-speed exit heading throughout a ground dodge, including its last tick.
-                _horizontalVelocity = _dash.Direction * (settings.MoveSpeed * _slowMultiplier);
+                _horizontalVelocity = _dash.Direction * (moveSpeed * _slowMultiplier);
             else if (grounded)
                 _horizontalVelocity = MovementMath.GroundVelocity(_horizontalVelocity, desired,
-                    settings.MoveSpeed, settings.AccelerationSeconds, settings.StopSeconds, delta);
+                    moveSpeed, settings.AccelerationSeconds, settings.StopSeconds, delta);
             else if (!dodgeActive)
             {
                 AirMoveRules.SteerHorizontal(_horizontalVelocity.x, _horizontalVelocity.z,
-                    desired.x, desired.z, settings.MoveSpeed * _slowMultiplier, settings.AirControl,
+                    desired.x, desired.z, moveSpeed * _slowMultiplier, settings.AirControl,
                     delta, takingOff, out float nextX, out float nextZ);
                 _horizontalVelocity = new Vector3(nextX, 0f, nextZ);
             }
@@ -693,6 +765,9 @@ namespace BuyucuArena.Player
             _dash = data.Dash;
             _dashKit = data.DashKit;
             _dashConfigured = data.DashConfigured;
+            _movePercent = data.MovePercent;
+            _dashCooldownPercent = data.DashCooldownPercent;
+            _extraDashCharges = data.ExtraDashCharges;
         }
     }
 }

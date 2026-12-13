@@ -18,6 +18,7 @@ namespace BuyucuArena.Player
         private PlayerCaster _caster;
         private SpellLoadout _loadout;
         private PlayerCombat _combat;
+        private PlayerProgression _progression;
         private DashTrailSpacing _trail;
         private Collider[] _hits = new Collider[64];
         private readonly RaycastHit[] _floorHits = new RaycastHit[64];
@@ -35,6 +36,7 @@ namespace BuyucuArena.Player
             _caster = GetComponent<PlayerCaster>();
             _loadout = GetComponent<SpellLoadout>();
             _combat = GetComponent<PlayerCombat>();
+            _progression = GetComponent<PlayerProgression>();
         }
 
         // Resolve on demand, after spawn callbacks. Do not cache kit 0 in OnStartNetwork:
@@ -115,8 +117,10 @@ namespace BuyucuArena.Player
             foreach (var victim in _victims)
             {
                 if (victim == null || !victim.CanReceiveServerHit) continue;
-                victim.ServerApplyHit(new HitInfo(Owner.ClientId, definition.SlamDamage,
-                    KnockbackMath.Pull(point, victim.transform.position, definition.SlamKnockback, 12f),
+                var bonuses = _progression != null ? _progression.Bonuses : Progression.TreeBonuses.None;
+                victim.ServerApplyHit(new HitInfo(Owner.ClientId,
+                    Progression.ProgressionRules.ScaleDamage(definition.SlamDamage, bonuses.Damage),
+                    KnockbackMath.Pull(point, victim.transform.position, definition.SlamKnockback * bonuses.Knockback, 12f),
                     0, definition.SlamElement, SpellTags.None, StatusKind.None, 0, false));
             }
             _victims.Clear();

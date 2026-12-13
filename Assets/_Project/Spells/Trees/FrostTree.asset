@@ -1,5 +1,281 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-7956262272153308891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_4
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Keskin M\u0131zrak"
+  Description: "Buz M\u0131zra\u011F\u0131: Mermi ba\u015F\u0131na hasar %12 artar"
+  GrantSpellId: 0
+  DamageMultiplier: 1.12
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &-7850382687212561188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_44
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Par\xE7a Ya\u011Fmuru"
+  Description: "Par\xE7ala: 3 mermi, aralar\u0131nda 14\xB0; Bedel: Par\xE7ala: Mermi
+    ba\u015F\u0131na hasar %55 azal\u0131r"
+  GrantSpellId: 0
+  DamageMultiplier: 0.45
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 3
+  SpreadDegrees: 14
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &-6021316269414708010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_12
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Uzak M\u0131zrak"
+  Description: "Buz M\u0131zra\u011F\u0131: H\u0131z %15 artar; Menzil %20 artar"
+  GrantSpellId: 0
+  DamageMultiplier: 1
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1.15
+  RadiusMultiplier: 1
+  RangeMultiplier: 1.2
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &-4757924038254999957
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_6
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "\xC7ift M\u0131zrak"
+  Description: "Buz M\u0131zra\u011F\u0131: 2 mermi, aralar\u0131nda 6\xB0; Bedel:
+    Buz M\u0131zra\u011F\u0131: Mermi ba\u015F\u0131na hasar %35 azal\u0131r"
+  GrantSpellId: 0
+  DamageMultiplier: 0.65
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 2
+  SpreadDegrees: 6
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &-4522837765139726704
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_46
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Kal\u0131n M\u0131zrak"
+  Description: "Buz M\u0131zra\u011F\u0131: Yar\u0131\xE7ap %50 artar; Bedel: Buz
+    M\u0131zra\u011F\u0131: H\u0131z %10 azal\u0131r"
+  GrantSpellId: 0
+  DamageMultiplier: 1
+  CooldownMultiplier: 1
+  SpeedMultiplier: 0.9
+  RadiusMultiplier: 1.5
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &-4519879009537092095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_28
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Q Ustal\u0131\u011F\u0131"
+  Description: "Kar F\u0131rt\u0131nas\u0131 / Buz Sa\xE7mas\u0131: Bekleme s\xFCresi
+    %15 azal\u0131r"
+  GrantSpellId: 0
+  DamageMultiplier: 1
+  CooldownMultiplier: 0.85
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &-4459591226870432614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_30
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Erken \xC7a\u011F"
+  Description: "Buzul \xC7a\u011F\u0131: Gecikme %15 azal\u0131r"
+  GrantSpellId: 0
+  DamageMultiplier: 1
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 0.85
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &-2719372633786606535
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_36
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Geni\u015F Etki"
+  Description: "Ya\u011Fmur Bulutu / Y\u0131ld\u0131r\u0131m: Yar\u0131\xE7ap %15
+    artar"
+  GrantSpellId: 0
+  DamageMultiplier: 1
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1.15
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &-1580142904084562381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_8
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "A\u011F\u0131r Par\xE7a"
+  Description: "Par\xE7ala: Mermi ba\u015F\u0131na hasar %20 artar; Bedel: Par\xE7ala:
+    Bekleme s\xFCresi %10 artar"
+  GrantSpellId: 0
+  DamageMultiplier: 1.2
+  CooldownMultiplier: 1.1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &-418091212056994704
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_24
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Seri Par\xE7a"
+  Description: "Par\xE7ala: Bekleme s\xFCresi %15 azal\u0131r"
+  GrantSpellId: 0
+  DamageMultiplier: 1
+  CooldownMultiplier: 0.85
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -35,128 +311,845 @@ MonoBehaviour:
     - "Buz Sa\xE7mas\u0131"
     - "Y\u0131ld\u0131r\u0131m"
   nodes:
-  - Id: 0
-    Column: 0
-    Row: 0
-    Option0: {fileID: 11400000, guid: 6fcadf493ccfa1c41a3de144423f33af, type: 2}
-    Option1: {fileID: 11400000, guid: e6a78cc06299c634ebb02112fccca4bb, type: 2}
-  - Id: 1
-    Column: 0
-    Row: 1
-    Option0: {fileID: 11400000, guid: 4d3b3c5cb98404c4daed1ae5295240eb, type: 2}
-    Option1: {fileID: 11400000, guid: b7b70b8798b93704197a02f7e80a42e0, type: 2}
-  - Id: 2
-    Column: 0
-    Row: 2
-    Option0: {fileID: 11400000, guid: d0bad4971e7c3e049ac3a498cd6ff5fd, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
-  - Id: 3
-    Column: 0
-    Row: 3
-    Option0: {fileID: 11400000, guid: a37174af2a25c8b4b94d84622dc7fea3, type: 2}
-    Option1: {fileID: 11400000, guid: 4854ef1dcda497f458e15828a828573a, type: 2}
-  - Id: 4
-    Column: 0
-    Row: 4
-    Option0: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
-  - Id: 5
-    Column: 1
-    Row: 0
-    Option0: {fileID: 11400000, guid: e9cb74825c8e698458d6f8c8574c8c42, type: 2}
-    Option1: {fileID: 11400000, guid: aef32cc4cf596dc4bbcbc23f71b5da2b, type: 2}
-  - Id: 6
-    Column: 1
-    Row: 1
-    Option0: {fileID: 11400000, guid: b84cf93bf04e50e4093d44eb4445d6f5, type: 2}
-    Option1: {fileID: 11400000, guid: 3ba5803e876c8994c911debce98ba3a4, type: 2}
-  - Id: 7
-    Column: 1
-    Row: 2
-    Option0: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
-  - Id: 8
-    Column: 1
-    Row: 3
-    Option0: {fileID: 11400000, guid: a37174af2a25c8b4b94d84622dc7fea3, type: 2}
-    Option1: {fileID: 11400000, guid: 4854ef1dcda497f458e15828a828573a, type: 2}
-  - Id: 9
-    Column: 1
-    Row: 4
-    Option0: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
-  - Id: 10
-    Column: 2
-    Row: 0
-    Option0: {fileID: 0}
-    Option1: {fileID: 0}
-  - Id: 11
-    Column: 2
-    Row: 1
-    Option0: {fileID: 11400000, guid: 6b241263f431c3248ba451b6b03f9073, type: 2}
-    Option1: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-  - Id: 12
-    Column: 2
-    Row: 2
-    Option0: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
-  - Id: 13
-    Column: 2
-    Row: 3
-    Option0: {fileID: 11400000, guid: a37174af2a25c8b4b94d84622dc7fea3, type: 2}
-    Option1: {fileID: 11400000, guid: 4854ef1dcda497f458e15828a828573a, type: 2}
-  - Id: 14
-    Column: 2
-    Row: 4
-    Option0: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
-  - Id: 15
-    Column: 3
-    Row: 0
-    Option0: {fileID: 11400000, guid: 80bd145a0c968bc4abbc8a2bd2985e8e, type: 2}
-    Option1: {fileID: 11400000, guid: 79fe513e27bbef24fbeb3043a02b7fe1, type: 2}
-  - Id: 16
-    Column: 3
-    Row: 1
-    Option0: {fileID: 11400000, guid: a37174af2a25c8b4b94d84622dc7fea3, type: 2}
-    Option1: {fileID: 11400000, guid: 4854ef1dcda497f458e15828a828573a, type: 2}
-  - Id: 17
-    Column: 3
-    Row: 2
-    Option0: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
-  - Id: 18
-    Column: 3
-    Row: 3
-    Option0: {fileID: 11400000, guid: a37174af2a25c8b4b94d84622dc7fea3, type: 2}
-    Option1: {fileID: 11400000, guid: 4854ef1dcda497f458e15828a828573a, type: 2}
-  - Id: 19
-    Column: 3
-    Row: 4
-    Option0: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
-  - Id: 20
-    Column: 4
-    Row: 0
-    Option0: {fileID: 0}
-    Option1: {fileID: 0}
-  - Id: 21
-    Column: 4
-    Row: 1
-    Option0: {fileID: 11400000, guid: a37174af2a25c8b4b94d84622dc7fea3, type: 2}
-    Option1: {fileID: 11400000, guid: 4854ef1dcda497f458e15828a828573a, type: 2}
-  - Id: 22
-    Column: 4
-    Row: 2
-    Option0: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
-  - Id: 23
-    Column: 4
-    Row: 3
-    Option0: {fileID: 11400000, guid: a37174af2a25c8b4b94d84622dc7fea3, type: 2}
-    Option1: {fileID: 11400000, guid: 4854ef1dcda497f458e15828a828573a, type: 2}
-  - Id: 24
-    Column: 4
-    Row: 4
-    Option0: {fileID: 11400000, guid: f98d28319798c5545957a761e6f9f5e8, type: 2}
-    Option1: {fileID: 11400000, guid: 4efcd4a6f85e0ec43a8bb57d04a98682, type: 2}
+  - Name: "K\u0131r\u0131lma: Hasar"
+    Slot: -1
+    Global:
+      Damage: 2
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "K\u0131r\u0131lma: Can"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 4
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "K\u0131r\u0131lma: Hasar"
+    Slot: -1
+    Global:
+      Damage: 2
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "K\u0131r\u0131lma: Hasar"
+    Slot: -1
+    Global:
+      Damage: 2
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Keskin M\u0131zrak"
+    Slot: 0
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -7956262272153308891}
+  - Name: "K\u0131r\u0131lma: Hasar"
+    Slot: -1
+    Global:
+      Damage: 2
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "\xC7ift M\u0131zrak"
+    Slot: 0
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -4757924038254999957}
+  - Name: "K\u0131r\u0131lma: Bekleme s\xFCresi"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 2
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "A\u011F\u0131r Par\xE7a"
+    Slot: 1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -1580142904084562381}
+  - Name: "K\u0131r\u0131lma: Savurma"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 3
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "K\u0131r\u0131lgan G\xFC\xE7"
+    Slot: -1
+    Global:
+      Damage: 12
+      MaxHealth: -20
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "K\u0131r\u0131lma: Hasar"
+    Slot: -1
+    Global:
+      Damage: 2
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Uzak M\u0131zrak"
+    Slot: 0
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -6021316269414708010}
+  - Name: "K\u0131r\u0131lma: Can"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 4
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "K\u0131r\u0131c\u0131 \xC7a\u011F"
+    Slot: 5
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 4356715892894094042}
+  - Name: "K\u0131r\u0131lma: Hasar"
+    Slot: -1
+    Global:
+      Damage: 2
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Enerji dolumu"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 3
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Enerji"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 5
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Hareket h\u0131z\u0131"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 1
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Enerji"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 5
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Seri M\u0131zrak"
+    Slot: 0
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 6877630002680549123}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Enerji dolumu"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 3
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: Dingin Zihin
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 30
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: -4
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Dash beklemesi"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 3
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Seri Par\xE7a"
+    Slot: 1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -418091212056994704}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Hareket h\u0131z\u0131"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 1
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: Kaygan Buz
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: -15
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 20
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Enerji dolumu"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 3
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Q Ustal\u0131\u011F\u0131"
+    Slot: 2
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -4519879009537092095}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Dash beklemesi"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 3
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Erken \xC7a\u011F"
+    Slot: 5
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -4459591226870432614}
+  - Name: "Buzul Ak\u0131\u015F\u0131: Enerji"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 5
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: 'Ayaz: Tepkime'
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 3
+    Modifier: {fileID: 0}
+  - Name: 'Ayaz: Can'
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 4
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: 'Ayaz: Savunma'
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 3
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: 'Ayaz: Tepkime'
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 3
+    Modifier: {fileID: 0}
+  - Name: "Geni\u015F Etki"
+    Slot: 3
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -2719372633786606535}
+  - Name: 'Ayaz: Can'
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 4
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: Derin Ayaz
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: -8
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 20
+    Modifier: {fileID: 0}
+  - Name: 'Ayaz: Savurma'
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 3
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "G\xFC\xE7l\xFC Etki"
+    Slot: 4
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 6118287927281255112}
+  - Name: 'Ayaz: Savurma'
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 3
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Islak M\u0131zrak"
+    Slot: 0
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 3089931907258502537}
+  - Name: "Ayaz: Bekleme s\xFCresi"
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 2
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Par\xE7a Ya\u011Fmuru"
+    Slot: 1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -7850382687212561188}
+  - Name: 'Ayaz: Savunma'
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 3
+      ReactionDamage: 0
+    Modifier: {fileID: 0}
+  - Name: "Kal\u0131n M\u0131zrak"
+    Slot: 0
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 0
+    Modifier: {fileID: -4522837765139726704}
+  - Name: 'Ayaz: Tepkime'
+    Slot: -1
+    Global:
+      Damage: 0
+      MaxHealth: 0
+      MaxEnergy: 0
+      EnergyRegen: 0
+      Cooldown: 0
+      MoveSpeed: 0
+      DashCooldown: 0
+      DashCharges: 0
+      Knockback: 0
+      KnockbackTaken: 0
+      ReactionDamage: 3
+    Modifier: {fileID: 0}
+  branchNames:
+  - "K\u0131r\u0131lma"
+  - "Buzul Ak\u0131\u015F\u0131"
+  - Ayaz
+  spellNames:
+  - "Buz M\u0131zra\u011F\u0131"
+  - "Par\xE7ala"
+  - "Kar F\u0131rt\u0131nas\u0131 / Buz Sa\xE7mas\u0131"
+  - "Ya\u011Fmur Bulutu / Y\u0131ld\u0131r\u0131m"
+  - "Buz Sa\xE7mas\u0131 / Y\u0131ld\u0131r\u0131m"
+  - "Buzul \xC7a\u011F\u0131"
+  ultimateSpell: 9
+--- !u!114 &3089931907258502537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_42
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Islak M\u0131zrak"
+  Description: "Buz M\u0131zra\u011F\u0131: Element Su; Islak uygular; Bedel: Buz
+    M\u0131zra\u011F\u0131: Mermi ba\u015F\u0131na hasar %10 azal\u0131r"
+  GrantSpellId: 0
+  DamageMultiplier: 0.9
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 5
+  OverridesStatus: 1
+  StatusOverride: 2
+--- !u!114 &4356715892894094042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_14
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "K\u0131r\u0131c\u0131 \xC7a\u011F"
+  Description: "Buzul \xC7a\u011F\u0131: Mermi ba\u015F\u0131na hasar %20 artar"
+  GrantSpellId: 0
+  DamageMultiplier: 1.2
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &6118287927281255112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_40
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "G\xFC\xE7l\xFC Etki"
+  Description: "Buz Sa\xE7mas\u0131 / Y\u0131ld\u0131r\u0131m: Mermi ba\u015F\u0131na
+    hasar %12 artar"
+  GrantSpellId: 0
+  DamageMultiplier: 1.12
+  CooldownMultiplier: 1
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0
+--- !u!114 &6877630002680549123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e0606de2e180844bb1762bf7365279, type: 3}
+  m_Name: Frost_Node_20
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellModifier
+  DisplayName: "Seri M\u0131zrak"
+  Description: "Buz M\u0131zra\u011F\u0131: Bekleme s\xFCresi %12 azal\u0131r"
+  GrantSpellId: 0
+  DamageMultiplier: 1
+  CooldownMultiplier: 0.88
+  SpeedMultiplier: 1
+  RadiusMultiplier: 1
+  RangeMultiplier: 1
+  DelayMultiplier: 1
+  KnockbackMultiplier: 1
+  ProjectileCount: 1
+  SpreadDegrees: 0
+  ElementOverride: 0
+  OverridesStatus: 0
+  StatusOverride: 0

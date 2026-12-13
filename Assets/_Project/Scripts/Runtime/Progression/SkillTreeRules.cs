@@ -1,150 +1,98 @@
 using System;
-using System.Collections.Generic;
 
 namespace BuyucuArena.Progression
 {
-    public readonly struct SkillNode
-    {
-        public byte Id { get; }
-        public byte Column { get; }
-        public byte Row { get; }
-        public byte OptionCount => 2;
-
-        public SkillNode(byte id, byte column, byte row)
-        {
-            Id = id;
-            Column = column;
-            Row = row;
-        }
-    }
-
-    /// <summary>Immutable columns of contiguous rows, starting at row zero; ids may be sparse.</summary>
-    public sealed class SkillTreeLayout
-    {
-        private readonly SkillNode[] _nodes;
-        private readonly int[] _indices = new int[64];
-        public IReadOnlyList<SkillNode> Nodes { get; }
-
-        public SkillTreeLayout(SkillNode[] nodes)
-        {
-            if (nodes == null) throw new ArgumentNullException(nameof(nodes));
-            _nodes = (SkillNode[])nodes.Clone();
-            for (int i = 0; i < _indices.Length; i++) _indices[i] = -1;
-            var rows = new bool[5, 64];
-            for (int i = 0; i < _nodes.Length; i++)
-            {
-                var node = _nodes[i];
-                if (node.Id >= 64 || node.Column >= 5 || node.Row >= 64 ||
-                    _indices[node.Id] >= 0 || rows[node.Column, node.Row])
-                    throw new ArgumentException("Nodes require unique ids 0..63 and unique rows in columns 0..4.", nameof(nodes));
-                _indices[node.Id] = i;
-                rows[node.Column, node.Row] = true;
-            }
-            foreach (var node in _nodes)
-                if (node.Row > 0 && !rows[node.Column, node.Row - 1])
-                    throw new ArgumentException("Each non-root node requires the preceding row in its column.", nameof(nodes));
-            Nodes = Array.AsReadOnly(_nodes);
-        }
-
-        internal bool TryGet(byte id, out SkillNode node)
-        {
-            if (id < 64 && _indices[id] >= 0)
-            {
-                node = _nodes[_indices[id]];
-                return true;
-            }
-            node = default;
-            return false;
-        }
-    }
-
     public static class SkillTreeRules
     {
         public static int PointsAt(int level) => Math.Max(0, Math.Min(ProgressionRules.MaxLevel, level) - 1);
-
-        public static int SpentPoints(SkillTreeState s)
+        public static int SpentPoints(SkillTreeState state) => Count(state.Taken & SkillTreeTopology.NodeMask);
+        private static int Count(ulong bits)
         {
             int count = 0;
-            for (ulong bits = s.Taken; bits != 0; bits &= bits - 1) count++;
+            for (; bits != 0; bits &= bits - 1) count++;
             return count;
         }
-
-        public static int UnspentPoints(SkillTreeState s, int level) => PointsAt(level) - SpentPoints(s);
-
-        public static bool SlotUnlocked(int slot, int level)
+        public static int UnspentPoints(SkillTreeState state, int level) => PointsAt(level) - SpentPoints(state);
+        public static bool SlotUnlocked(int slot, int level) => slot == 5 ? level >= ProgressionRules.UltimateLevel :
+            slot >= 0 && slot < ProgressionRules.SlotUnlockLevels.Count && level >= ProgressionRules.SlotUnlockLevels[slot];
+        public static int Keystones(SkillTreeState state)
         {
-            if (slot == 5) return level >= ProgressionRules.UltimateLevel;
-            return slot >= 0 && slot < ProgressionRules.SlotUnlockLevels.Count &&
-                level >= ProgressionRules.SlotUnlockLevels[slot];
+            int result = 0;
+            for (byte n = 0; n < SkillTreeTopology.NodeCount; n++)
+                if ((state.Taken & (1UL << n)) != 0 && SkillTreeTopology.KindOf(n) == TreeNodeKind.Keystone) result++;
+            return result;
         }
+        public static bool CanTake(SkillTreeState state, byte node, int level) =>
+            node < SkillTreeTopology.NodeCount && (state.Taken & ~SkillTreeTopology.NodeMask) == 0 &&
+            (state.Taken & (1UL << node)) == 0 && UnspentPoints(state, level) > 0 &&
+            (SkillTreeTopology.IsRoot(node) || (SkillTreeTopology.NeighboursOf(node) & state.Taken) != 0) &&
+            (SkillTreeTopology.KindOf(node) != TreeNodeKind.Keystone || Keystones(state) < SkillTreeTopology.MaxKeystones);
 
-        public static bool TryTake(SkillTreeLayout layout, ref SkillTreeState s, byte node, byte option, int level)
+        public static bool TryTake(ref SkillTreeState state, byte node, int level)
         {
-            if (layout == null || !layout.TryGet(node, out var definition) ||
-                option >= definition.OptionCount || !SlotUnlocked(definition.Column, level)) return false;
-            ulong bit = 1UL << node;
-            bool taken = (s.Taken & bit) != 0;
-            if (taken)
+            if (!CanTake(state, node, level)) return false;
+            state.Taken |= 1UL << node;
+            return true;
+        }
+        public static bool CanRelease(SkillTreeState state, byte node)
+        {
+            if (node >= SkillTreeTopology.NodeCount || (state.Taken & ~SkillTreeTopology.NodeMask) != 0 ||
+                (state.Taken & (1UL << node)) == 0) return false;
+            ulong remaining = state.Taken & ~(1UL << node);
+            ulong reached = remaining & ((1UL << 0) | (1UL << 16) | (1UL << 32));
+            ulong previous;
+            do
             {
-                if (((s.OptionBits & bit) != 0) == (option == 1)) return false;
-                // Q/E/F roots select a spell. Upgrades belong to the previous spell.
-                if (definition.Column >= 2 && definition.Row == 0)
-                    ClearFrom(layout, ref s, definition, false);
-            }
-            else
-            {
-                if (UnspentPoints(s, level) <= 0) return false;
-                if (definition.Row > 0)
-                {
-                    for (int i = 0; i < layout.Nodes.Count; i++)
-                    {
-                        var above = layout.Nodes[i];
-                        if (above.Column == definition.Column && above.Row == definition.Row - 1 &&
-                            (s.Taken & (1UL << above.Id)) == 0) return false;
-                    }
-                }
-            }
-            s.Taken |= bit;
-            s.OptionBits = option == 1 ? s.OptionBits | bit : s.OptionBits & ~bit;
+                previous = reached;
+                for (byte n = 0; n < SkillTreeTopology.NodeCount; n++)
+                    if ((reached & (1UL << n)) != 0) reached |= SkillTreeTopology.NeighboursOf(n) & remaining;
+            } while (previous != reached);
+            return reached == remaining;
+        }
+        public static bool TryRelease(ref SkillTreeState state, byte node)
+        {
+            if (!CanRelease(state, node)) return false;
+            state.Taken &= ~(1UL << node);
             return true;
         }
 
-        public static bool TryRelease(SkillTreeLayout layout, ref SkillTreeState s, byte node)
+        /// <summary>Dijkstra with cost zero for taken nodes, one for missing nodes.
+        /// Equal paths prefer lower ids. The returned mask contains only missing nodes.</summary>
+        public static ulong PathTo(ulong taken, byte node)
         {
-            if (layout == null || !layout.TryGet(node, out var definition) ||
-                (s.Taken & (1UL << node)) == 0) return false;
-            ClearFrom(layout, ref s, definition, true);
-            return true;
-        }
-
-        private static void ClearFrom(SkillTreeLayout layout, ref SkillTreeState s, SkillNode root, bool includeRoot)
-        {
-            for (int i = 0; i < layout.Nodes.Count; i++)
+            if (node >= SkillTreeTopology.NodeCount || (taken & (1UL << node)) != 0) return 0;
+            taken &= SkillTreeTopology.NodeMask;
+            var distance = new int[SkillTreeTopology.NodeCount];
+            var paths = new ulong[SkillTreeTopology.NodeCount];
+            ulong visited = 0;
+            for (byte n = 0; n < SkillTreeTopology.NodeCount; n++)
             {
-                var node = layout.Nodes[i];
-                if (node.Column == root.Column && (node.Row > root.Row || (includeRoot && node.Row == root.Row)))
+                bool missing = (taken & (1UL << n)) == 0;
+                distance[n] = SkillTreeTopology.IsRoot(n) ? (missing ? 1 : 0) : int.MaxValue;
+                paths[n] = SkillTreeTopology.IsRoot(n) && missing ? 1UL << n : 0;
+            }
+            for (int step = 0; step < SkillTreeTopology.NodeCount; step++)
+            {
+                int current = -1;
+                for (int n = 0; n < SkillTreeTopology.NodeCount; n++)
+                    if ((visited & (1UL << n)) == 0 && distance[n] != int.MaxValue &&
+                        (current < 0 || distance[n] < distance[current])) current = n;
+                if (current < 0) return 0;
+                if (current == node) return paths[current];
+                visited |= 1UL << current;
+                ulong neighbours = SkillTreeTopology.NeighboursOf((byte)current) & ~visited;
+                for (int n = 0; n < SkillTreeTopology.NodeCount; n++)
                 {
-                    ulong bit = 1UL << node.Id;
-                    s.Taken &= ~bit;
-                    s.OptionBits &= ~bit;
+                    if ((neighbours & (1UL << n)) == 0) continue;
+                    bool missing = (taken & (1UL << n)) == 0;
+                    int candidate = distance[current] + (missing ? 1 : 0);
+                    if (candidate >= distance[n]) continue;
+                    distance[n] = candidate;
+                    paths[n] = paths[current] | (missing ? 1UL << n : 0);
                 }
             }
+            return 0;
         }
-
-        public static int ChangedSlots(SkillTreeLayout layout, SkillTreeState before, SkillTreeState after)
-        {
-            if (layout == null) throw new ArgumentNullException(nameof(layout));
-            ulong changed = (before.Taken ^ after.Taken) |
-                ((before.OptionBits ^ after.OptionBits) & before.Taken & after.Taken);
-            int slots = 0;
-            for (int i = 0; i < layout.Nodes.Count; i++)
-            {
-                var node = layout.Nodes[i];
-                if ((changed & (1UL << node.Id)) != 0) slots |= 1 << node.Column;
-            }
-            return slots;
-        }
-
         public static float CooldownAfterChange(float remaining, float lockSeconds = 5f) => Math.Max(remaining, lockSeconds);
     }
 }

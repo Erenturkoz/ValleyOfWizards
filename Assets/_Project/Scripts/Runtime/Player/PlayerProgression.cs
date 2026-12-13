@@ -17,7 +17,26 @@ namespace BuyucuArena.Player
         public event Action<byte, byte> LevelChangedClient;
         private byte _clientLevel;
         public SkillTreeState TreeState => _treeState.Value;
-        public BuyucuArena.Spells.SkillTreeAsset Tree => _caster != null ? _caster.Tree : null;
+        public BuyucuArena.Spells.SkillTreeAsset Tree => (_caster != null ? _caster : GetComponent<PlayerCaster>())?.Tree;
+        private BuyucuArena.Spells.SkillTreeAsset _bonusTree;
+        private SkillTreeState _bonusState;
+        private TreeBonuses _bonuses = TreeBonuses.None;
+        public TreeBonuses Bonuses
+        {
+            get
+            {
+                var tree = Tree;
+                var state = TreeState;
+                if (tree != _bonusTree || state.Taken != _bonusState.Taken || state.OptionBits != _bonusState.OptionBits)
+                {
+                    _bonusTree = tree;
+                    _bonusState = state;
+                    _bonuses = tree != null ? tree.BonusesFor(state) : TreeBonuses.None;
+                }
+                return _bonuses;
+            }
+        }
+        public int MaxHealth => Math.Max(1, Stats.MaxHealth + Bonuses.MaxHealth);
         public int UnspentPoints => SkillTreeRules.UnspentPoints(TreeState, Level.Value);
         internal BuyucuArena.Spells.SkillCooldownState ServerCooldowns => _ledger?.CooldownsOf(_clientId);
 
@@ -103,19 +122,21 @@ namespace BuyucuArena.Player
         }
 
         [ServerRpc]
-        public void RequestTake(byte node, byte option) => Handle(node, option, false);
+        public void RequestTake(byte node) => Handle(TreeAction.Take, node, 0);
 
         [ServerRpc]
-        public void RequestRelease(byte node) => Handle(node, 0, true);
+        public void RequestRelease(byte node) => Handle(TreeAction.Release, node, 0);
 
-        private void Handle(byte node, byte option, bool release)
+        [ServerRpc]
+        public void RequestSpell(byte slot, byte option) => Handle(TreeAction.ChooseSpell, slot, option);
+
+        private void Handle(TreeAction action, byte target, byte option)
         {
             // Death is intentionally not a rejection condition.
             if (_ledger == null || _caster == null || _combat == null || !_combat.ServerMatchLive ||
                 Owner == null || Owner.ClientId != _clientId || !_ledger.Contains(_clientId)) return;
             var state = _ledger.TreeOf(_clientId);
-            if (SkillTreeAuthority.Handle(Tree, _caster.Kit.Value, _caster.Kit.Value,
-                _ledger.LevelOf(_clientId), ref state, ServerCooldowns, node, option, release))
+            if (SkillTreeAuthority.Handle(Tree, _ledger.LevelOf(_clientId), ref state, ServerCooldowns, action, target, option))
             {
                 _ledger.SetTree(_clientId, state);
                 RefreshFromLedger();

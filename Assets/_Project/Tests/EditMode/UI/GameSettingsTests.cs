@@ -14,11 +14,12 @@ namespace BuyucuArena.Tests.UI
             public string Text;
         }
 
-        private Saved _sensitivity, _invertY, _fullscreen, _name;
+        private Saved _sensitivity, _invertY, _fullscreen, _name, _hudScale;
 
         [SetUp]
         public void SetUp()
         {
+            _hudScale = Backup(GameSettings.Keys.HudScale);
             _sensitivity = Backup(GameSettings.Keys.MouseSensitivity);
             _invertY = Backup(GameSettings.Keys.InvertY);
             _fullscreen = Backup(GameSettings.Keys.Fullscreen);
@@ -28,6 +29,7 @@ namespace BuyucuArena.Tests.UI
         [TearDown]
         public void TearDown()
         {
+            RestoreFloat(GameSettings.Keys.HudScale, _hudScale);
             RestoreFloat(GameSettings.Keys.MouseSensitivity, _sensitivity);
             RestoreInt(GameSettings.Keys.InvertY, _invertY);
             RestoreInt(GameSettings.Keys.Fullscreen, _fullscreen);
@@ -54,6 +56,41 @@ namespace BuyucuArena.Tests.UI
 
             PlayerPrefs.DeleteKey(GameSettings.Keys.MouseSensitivity);
             Assert.That(GameSettings.MouseSensitivity, Is.EqualTo(1f), "default");
+        }
+
+        [Test]
+        public void HudScale_DefaultsClampsSnapsAndNotifies()
+        {
+            PlayerPrefs.DeleteKey(GameSettings.Keys.HudScale);
+            Assert.That(GameSettings.HudScale, Is.EqualTo(1f), "default");
+
+            GameSettings.HudScale = 0.85f;
+            Assert.That(GameSettings.HudScale, Is.EqualTo(0.85f).Within(1e-5f));
+            GameSettings.HudScale = 9f;
+            Assert.That(GameSettings.HudScale, Is.EqualTo(1.2f).Within(1e-5f));
+            GameSettings.HudScale = 0.1f;
+            Assert.That(GameSettings.HudScale, Is.EqualTo(0.6f).Within(1e-5f));
+
+            PlayerPrefs.SetFloat(GameSettings.Keys.HudScale, 77f);
+            Assert.That(GameSettings.HudScale, Is.EqualTo(1.2f).Within(1e-5f), "clamped on read");
+            PlayerPrefs.SetFloat(GameSettings.Keys.HudScale, float.NaN);
+            Assert.That(GameSettings.HudScale, Is.EqualTo(1f), "corrupt value falls back");
+
+            GameSettings.HudScale = 1f;
+            int count = 0;
+            void OnChanged() => count++;
+            GameSettings.Changed += OnChanged;
+            try
+            {
+                GameSettings.HudScale = 1f;
+                Assert.That(count, Is.EqualTo(0));
+                GameSettings.HudScale = 0.7f;
+                Assert.That(count, Is.EqualTo(1));
+            }
+            finally
+            {
+                GameSettings.Changed -= OnChanged;
+            }
         }
 
         [Test]

@@ -9,13 +9,22 @@ namespace BuyucuArena.Spells
         public const float ServerTolerance = 1f;
 
         public float Current { get; private set; } = DefaultMax;
-        public float Max => DefaultMax;
+        public float Max { get; private set; } = DefaultMax;
+        public float Regeneration { get; private set; } = RegenPerSecond;
+
+        public void Configure(float maximum, float regenerationMultiplier)
+        {
+            if (!IsNonNegativeFinite(maximum) || !IsNonNegativeFinite(regenerationMultiplier)) return;
+            Max = maximum;
+            Regeneration = RegenPerSecond * regenerationMultiplier;
+            Current = Math.Min(Current, Max);
+        }
 
         public void Advance(float seconds)
         {
             if (!IsNonNegativeFinite(seconds)) return;
             // Use double so even a finite float.MaxValue duration safely saturates.
-            Current = (float)Math.Min(Max, Current + (double)seconds * RegenPerSecond);
+            Current = (float)Math.Min(Max, Current + (double)seconds * Regeneration);
         }
 
         public bool CanSpend(float cost, float tolerance = 0f) =>

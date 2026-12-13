@@ -13,6 +13,10 @@
                 <ui:Slider name="settings-sensitivity" label="Fare hassasiyeti" low-value="0.25" high-value="3" value="1" style="flex-grow: 1;" />
                 <ui:Label name="settings-sensitivity-value" text="1,00" class="settings__value numeric" />
             </ui:VisualElement>
+            <ui:VisualElement class="row settings__field">
+                <ui:SliderInt name="settings-hud-scale" label="HUD boyutu" low-value="60" high-value="120" value="100" style="flex-grow: 1;" />
+                <ui:Label name="settings-hud-scale-value" text="%100" class="settings__value numeric" />
+            </ui:VisualElement>
             <ui:Toggle name="settings-invert-y" label="Y eksenini ters çevir" class="settings__field" />
             <ui:Toggle name="settings-fullscreen" label="Tam ekran" value="true" class="settings__field" />
             <ui:Slider name="settings-volume-master" label="Ana ses" low-value="0" high-value="1" value="0.8" class="settings__field" />

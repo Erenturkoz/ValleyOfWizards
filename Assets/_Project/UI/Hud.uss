@@ -415,7 +415,7 @@
     display: none;
 }
 
-/* A compact countdown strip above the tree panel (which starts at 108px). */
+/* A compact countdown strip between the tree's two side cards (they are 330px wide, at the left and right edge). */
 .hud--tree-open .hud-center {
     top: 72px;
     flex-direction: row;

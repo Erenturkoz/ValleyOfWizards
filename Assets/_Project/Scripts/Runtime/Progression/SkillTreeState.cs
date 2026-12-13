@@ -1,6 +1,6 @@
 namespace BuyucuArena.Progression
 {
-    /// <summary>One taken bit and one option bit per node. A clear option bit means option zero.</summary>
+    /// <summary>Taken bits 0..47; option bits 0..2 select the second Q/E/F candidate.</summary>
     public struct SkillTreeState
     {
         public ulong Taken;

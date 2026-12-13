@@ -52,6 +52,12 @@ namespace BuyucuArena.Combat
 
         public void SetInvulnerableUntil(uint tick) => _invulnerableUntilTick = tick;
 
+        public void SetMaxWithoutHealing(int newMax)
+        {
+            Max = Math.Max(1, newMax);
+            Current = Math.Min(Current, Max);
+        }
+
         public bool IsInvulnerable(uint tick) => tick < _invulnerableUntilTick;
     }
 }

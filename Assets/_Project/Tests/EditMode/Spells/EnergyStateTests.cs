@@ -6,6 +6,30 @@ namespace BuyucuArena.Tests.Spells
     public sealed class EnergyStateTests
     {
         [Test]
+        public void TreeEditsClampWithoutRefilling_AndReconcileRestoresWithNewMaximum()
+        {
+            var energy = new EnergyState();
+            energy.TrySpend(60);
+            for (int i = 0; i < 100; i++)
+            {
+                energy.Configure(140, 1.3f);
+                energy.Configure(100, 0.7f);
+                Assert.That(energy.Current, Is.EqualTo(40));
+            }
+            energy.Advance(1);
+            Assert.That(energy.Current, Is.EqualTo(47));
+            energy.Configure(140, 1.3f);
+            energy.Restore(130);
+            Assert.That(energy.Current, Is.EqualTo(130));
+            energy.Configure(80, 1);
+            Assert.That(energy.Current, Is.EqualTo(80));
+            energy.Configure(140, 1);
+            Assert.That(energy.Current, Is.EqualTo(80));
+            energy.Fill();
+            Assert.That(energy.Current, Is.EqualTo(140));
+        }
+
+        [Test]
         public void StartsFull_SpendsAndRegenerates_ClampsAndFills()
         {
             var energy = new EnergyState();

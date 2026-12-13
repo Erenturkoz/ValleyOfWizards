@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BuyucuArena.Audio;
 using BuyucuArena.Match;
 using BuyucuArena.Progression;
@@ -13,7 +14,7 @@ namespace BuyucuArena.UI
     /// K skill tree screen (UIDocument SkillTree.uxml). Owns the K toggle (PlayerInputReader.TreeOpen):
     /// while open the player still moves but cannot aim or cast, and the cursor is free. Works while
     /// dead (the retained owned player object keeps the tree RPCs). Clicks only send
-    /// RequestTake/RequestRelease; the screen repaints from the synchronised state (TreeChanged).
+    /// RequestTake/RequestRelease/RequestSpell; the screen repaints from the synchronised state (TreeChanged).
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class SkillTreeScreen : MonoBehaviour
@@ -21,11 +22,15 @@ namespace BuyucuArena.UI
         public static event Action<SoundEvent> SoundFeedback;
         private SkillTreeState _soundState;
         private TreePreview _soundPreview;
+        /// <summary>Clicks made before the server answered the previous one; each is acknowledged in turn.</summary>
+        private readonly Queue<TreePreview> _queuedPreviews = new();
+        private const int MaxQueuedPreviews = 4;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSoundFeedback() => SoundFeedback = null;
         [SerializeField] private SpellCatalog catalog;
 
         private const float FindInterval = 0.5f;
+        private const float NoticeSeconds = 2.6f;
 
         private SkillTreeView _view;
         private PlayerProgression _progression;
@@ -36,7 +41,11 @@ namespace BuyucuArena.UI
         private float _nextFind;
         private bool _dirty = true;
         private SkillTreeViewModel _model;
-        private (byte Node, byte Option)? _hovered;
+        private SkillTreeAssetContent _content;
+        private Func<byte, SpellDefinition> _lookup;
+        private int _hovered = -1;
+        private TreeHoverInfo _hoverInfo;
+        private float _noticeEndsAt;
         private int _shownLevel = -1;
         private byte _shownKit = 255;
         private bool _shownDead;
@@ -49,21 +58,27 @@ namespace BuyucuArena.UI
                 Debug.LogError("[SkillTreeScreen] tree-root not found in SkillTree.uxml.", this);
                 return;
             }
+            _lookup = LookupSpell;
             _view = new SkillTreeView(root);
             _view.Visible = false;
             _view.TakeRequested += OnTake;
             _view.ReleaseRequested += OnRelease;
+            _view.ChooseSpellRequested += OnChooseSpell;
             _view.HoverChanged += OnHover;
             _view.CloseRequested += Close;
+            GameSettings.Changed += UpdateReserve;
+            UpdateReserve();
         }
 
         private void OnDisable()
         {
             Unbind();
+            GameSettings.Changed -= UpdateReserve;
             if (_view != null)
             {
                 _view.TakeRequested -= OnTake;
                 _view.ReleaseRequested -= OnRelease;
+                _view.ChooseSpellRequested -= OnChooseSpell;
                 _view.HoverChanged -= OnHover;
                 _view.CloseRequested -= Close;
             }
@@ -71,6 +86,11 @@ namespace BuyucuArena.UI
         }
 
         private void Close() => PlayerInputReader.TreeOpen = false;
+
+        /// <summary>The tree area ends above the HUD spell bar, whatever size the player chose for the HUD.</summary>
+        private void UpdateReserve() => _view?.SetBottomReserve(HudScaleRules.BottomReserve(GameSettings.HudScale));
+
+        private SpellDefinition LookupSpell(byte id) => catalog != null && catalog.TryGet(id, out var spell) ? spell : null;
 
         private void Update()
         {
@@ -105,11 +125,18 @@ namespace BuyucuArena.UI
             if (open != _view.Visible)
             {
                 _view.Visible = open;
-                _hovered = null;
+                _hovered = -1;
+                _hoverInfo = null;
                 _dirty = true;
+                if (open) UpdateReserve();
             }
             if (!open) return;
 
+            if (_noticeEndsAt > 0f && Time.unscaledTime >= _noticeEndsAt)
+            {
+                _noticeEndsAt = 0f;
+                _view.ShowNotice(null);
+            }
             bool dead = _combat != null && _combat.Health.Value <= 0;
             if (_progression.Level.Value != _shownLevel || (_caster != null && _caster.Kit.Value != _shownKit) || dead != _shownDead) _dirty = true;
             if (_dirty) Refresh(dead);
@@ -143,6 +170,7 @@ namespace BuyucuArena.UI
             _progression.TreeChanged += MarkDirty;
             _soundState = _progression.TreeState;
             _soundPreview = TreePreview.None;
+            _queuedPreviews.Clear();
             _dirty = true;
         }
 
@@ -155,8 +183,17 @@ namespace BuyucuArena.UI
             _input = null;
             _loadout = null;
             _model = null;
-            _hovered = null;
+            _content = null;
+            _hovered = -1;
+            _hoverInfo = null;
             _soundPreview = TreePreview.None;
+            _queuedPreviews.Clear();
+        }
+
+        private void Pend(TreePreview preview)
+        {
+            if (!_soundPreview.Valid) _soundPreview = preview;
+            else if (_queuedPreviews.Count < MaxQueuedPreviews) _queuedPreviews.Enqueue(preview);
         }
 
         private void MarkDirty()
@@ -169,20 +206,37 @@ namespace BuyucuArena.UI
 
         private void UpdateSoundState(SkillTreeState next, bool playing)
         {
-            if (!playing) _soundPreview = TreePreview.None;
+            if (!playing)
+            {
+                _soundPreview = TreePreview.None;
+                _queuedPreviews.Clear();
+            }
             if (next.Taken == _soundState.Taken && next.OptionBits == _soundState.OptionBits) return;
             // Only an acknowledged local request can produce feedback. Resets and unrelated syncs are silent.
-            ulong nodeBit = 1UL << _soundPreview.Node;
-            bool matches = _soundPreview.Valid && (next.Taken == (_soundPreview.Release
-                ? _soundState.Taken & ~_soundPreview.Released
-                : (_soundState.Taken & ~_soundPreview.Released) | nodeBit)) &&
-                (_soundPreview.Release || ((next.OptionBits & nodeBit) != 0) == (_soundPreview.Option != 0));
             var preview = _soundPreview;
+            bool matches = Acknowledges(preview, _soundState, next);
             _soundState = next;
             _soundPreview = TreePreview.None;
-            if (!matches) return;
+            if (!matches)
+            {
+                _queuedPreviews.Clear();
+                return;
+            }
+            if (_queuedPreviews.Count > 0) _soundPreview = _queuedPreviews.Dequeue();
             SoundFeedback?.Invoke(preview.Release ? SoundEvent.SkillRelease : SoundEvent.SkillTake);
             if (preview.ChangedSlots != 0) SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+        }
+
+        /// <summary>True when the server's new state is exactly the result the local click predicted.</summary>
+        public static bool Acknowledges(TreePreview preview, SkillTreeState before, SkillTreeState after)
+        {
+            if (!preview.Valid || preview.Node >= SkillTreeTopology.NodeCount) return false;
+            ulong bit = 1UL << preview.Node;
+            bool optionSet = (after.OptionBits & bit) != 0;
+            if (preview.Spell) return after.Taken == before.Taken && optionSet == (preview.Option != 0);
+            ulong expected = preview.Release ? before.Taken & ~preview.Released : before.Taken | bit;
+            if (after.Taken != expected) return false;
+            return preview.Option == 0 || optionSet;
         }
 
         private void Refresh(bool dead)
@@ -196,54 +250,67 @@ namespace BuyucuArena.UI
             byte ultimate = 0;
             var kits = _loadout != null ? _loadout.Kits : null;
             if (kits != null && _shownKit < kits.Length && kits[_shownKit] != null) ultimate = kits[_shownKit].UltimateSpellId;
-            _model = new SkillTreeViewModel(tree, catalog, _progression.TreeState, _shownLevel, ultimate, dead);
-            Paint();
+            if (_content == null || _content.Tree != tree) _content = new SkillTreeAssetContent(tree);
+            _model = new SkillTreeViewModel(_content, _lookup, _progression.TreeState, _shownLevel, ultimate, dead);
+            _view.Apply(_model, ClassPalette.NameOf(_shownKit), ClassPalette.ColorOf(_shownKit));
+            _hoverInfo = _hovered >= 0 ? _model.Hover((byte)_hovered) : null;
+            _view.SetHover(_hovered, _hoverInfo);
         }
 
-        private void Paint()
+        private void OnHover(int node)
         {
-            if (_model == null) return;
-            _view.Apply(_model, ClassPalette.NameOf(_shownKit), ClassPalette.ColorOf(_shownKit), _hovered, PreviewFor(_model, _hovered));
+            _hovered = node;
+            _hoverInfo = node >= 0 && _model != null ? _model.Hover((byte)node) : null;
+            _view.SetHover(_hoverInfo != null ? node : -1, _hoverInfo);
         }
 
-        /// <summary>Hovering a taken card previews its release (right click); any other card previews taking it.</summary>
-        public static TreePreview PreviewFor(SkillTreeViewModel model, (byte Node, byte Option)? hovered)
+        private void Notice(string text)
         {
-            if (model == null || !hovered.HasValue) return TreePreview.None;
-            var option = model.Option(hovered.Value.Node, hovered.Value.Option);
-            if (option == null) return TreePreview.None;
-            if (option.State == TreeOptionState.Taken) return model.Preview(option.Node, option.Option, true);
-            return option.CanTake ? model.Preview(option.Node, option.Option, false) : TreePreview.None;
+            _view.ShowNotice(text);
+            _noticeEndsAt = Time.unscaledTime + NoticeSeconds;
         }
 
-        private void OnHover((byte Node, byte Option)? hovered)
+        private void OnTake(byte node)
         {
-            _hovered = hovered;
-            Paint();
-        }
-
-        private void OnTake(byte node, byte option)
-        {
-            var view = _model?.Option(node, option);
-            if (view == null || !view.CanTake || _progression == null)
+            if (_model == null || _progression == null || !_model.CanTake(node))
             {
                 SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+                var info = _model?.Hover(node);
+                if (info != null) Notice(info.Action);
                 return;
             }
-            _soundPreview = _model.Preview(node, option, false);
-            _progression.RequestTake(node, option);
+            Pend(_model.PreviewNode(node, false));
+            _progression.RequestTake(node);
         }
 
-        private void OnRelease(byte node, byte option)
+        private void OnRelease(byte node)
         {
-            var view = _model?.Option(node, option);
-            if (view == null || view.State != TreeOptionState.Taken || _progression == null)
+            if (_model == null || _progression == null || !_model.CanRelease(node))
             {
                 SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+                var view = _model?.Node(node);
+                if (view == null) return;
+                Notice(view.State == TreeNodeState.Taken ? SkillTreeViewModel.ReleaseRefusal : "Bu düğüm alınmamış.");
                 return;
             }
-            _soundPreview = _model.Preview(node, option, true);
+            Pend(_model.PreviewNode(node, true));
             _progression.RequestRelease(node);
+        }
+
+        private void OnChooseSpell(int slot, byte option)
+        {
+            var choice = _model?.ChoiceFor(slot);
+            if (choice == null || _progression == null) return;
+            if (choice.Locked)
+            {
+                SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+                Notice(choice.Key + " slotu " + choice.LockLabel + ".");
+                return;
+            }
+            var preview = _model.PreviewSpell(slot, option);
+            if (!preview.Valid) return;
+            Pend(preview);
+            _progression.RequestSpell((byte)slot, option);
         }
     }
 }

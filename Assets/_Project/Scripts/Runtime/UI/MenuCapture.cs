@@ -14,8 +14,8 @@ namespace BuyucuArena.UI
     /// Dev-only screenshot tool for the conductor. When a development player is started with
     /// <c>-capture-menu &lt;folder&gt;</c> it waits for the main menu to settle and saves:
     /// menu_main.png (as the player sees it), menu_local.png (local-mode column, sample Turkish name,
-    /// focused address field), menu_settings.png (settings panel open), then hud_level1/8/16.png,
-    /// tree_empty/partial/dead.png, countdown_sample.png and results_sample.png: the in-match UXML
+    /// focused address field), menu_settings.png (settings panel open), then hud_level1/8/16.png, hud_scale60/100/120.png,
+    /// tree_empty/partial/full/hud120.png, countdown_sample.png and results_sample.png: the in-match UXML
     /// screens rendered over the vignette with sample view-model data (no network session, no Steam
     /// lobby), then quits.
     /// It never writes the player's settings: values are set without notification, the name field is
@@ -151,6 +151,15 @@ namespace BuyucuArena.UI
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("hud_killfeed.png");
 
+                // HUD size setting: the same picture at the smallest, default and largest size.
+                foreach (int percent in new[] { 60, 100, 120 })
+                {
+                    HudScreen.ApplyScale(hud, percent / 100f);
+                    yield return new WaitForSecondsRealtime(StepSeconds);
+                    yield return Shot("hud_scale" + percent + ".png");
+                }
+                HudScreen.ApplyScale(hud, 1f);
+
                 FillScoreboard(hud);
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("scoreboard_sample.png");
@@ -161,27 +170,70 @@ namespace BuyucuArena.UI
             var tree = samples.sampleKit != null ? samples.sampleKit.Tree : null;
             if (treeRoot != null && tree != null)
             {
-                var view = new SkillTreeView(treeRoot) { Visible = true };
+                var view = new SkillTreeView(treeRoot);
+                view.SetBottomReserve(HudScaleRules.BottomReserve(1f));
+                view.Visible = true;
                 hud?.Q("hud-points")?.AddToClassList("hidden");
                 hud?.Q("hud-root")?.AddToClassList("hud--tree-open");
                 byte ultimate = samples.sampleKit.UltimateSpellId;
+                var content = new SkillTreeAssetContent(tree);
+                System.Func<byte, SpellDefinition> lookup = id => samples.spells != null && samples.spells.TryGet(id, out var spell) ? spell : null;
 
-                // Empty tree at level 5: four points, Q open, E/F locked by level.
-                ShowTree(view, new SkillTreeViewModel(tree, samples.spells, default, 5, ultimate), null);
+                // Empty tree at level 1: one point, every branch closed but the three centre nodes.
+                ShowTree(view, new SkillTreeViewModel(content, lookup, default, 1, ultimate), -1);
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("tree_empty.png");
 
-                // Level 12, partly filled; hovering a taken Sol node previews releasing it and the node below.
-                var partial = State((0, 0), (1, 1), (2, 0), (5, 1), (10, 0), (11, 1), (12, 0), (15, 0));
-                ShowTree(view, new SkillTreeViewModel(tree, samples.spells, partial, 12, ultimate), ((byte)1, (byte)1));
+                // Level 12, a middle build in the first branch; hovering a far node of another branch lights the way to it.
+                int level = 12;
+                var partial = default(SkillTreeState);
+                BuildTo(ref partial, 4, level);
+                BuildTo(ref partial, 8, level);
+                BuildTo(ref partial, 14, level);
+                byte far = 16 + 10;
+                ShowTree(view, new SkillTreeViewModel(content, lookup, partial, level, ultimate), far);
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("tree_partial.png");
 
-                // Dead at level 16: Lav Gölü sits in Q, so F's Lav Gölü is unavailable; hover takes Buz Mızrağı for F.
-                var full = State((0, 0), (1, 1), (2, 0), (3, 1), (5, 1), (6, 0), (10, 1), (11, 0), (12, 1), (15, 0), (16, 1));
-                ShowTree(view, new SkillTreeViewModel(tree, samples.spells, full, 16, ultimate, dead: true), ((byte)20, (byte)1));
+                // Level 20 with two keystones, dead: editing still works.
+                level = 20;
+                var full = default(SkillTreeState);
+                BuildTo(ref full, 6, level);
+                BuildTo(ref full, 16 + 6, level);
+                BuildTo(ref full, 4, level);
+                BuildTo(ref full, 16 + 4, level);
+                ShowTree(view, new SkillTreeViewModel(content, lookup, full, level, ultimate, dead: true), 6);
                 yield return new WaitForSecondsRealtime(StepSeconds);
-                yield return Shot("tree_dead.png");
+                yield return Shot("tree_full.png");
+
+                // The largest HUD size: the tree must stay clear of the spell bar.
+                HudScreen.ApplyScale(hud, 1.2f);
+                view.SetBottomReserve(HudScaleRules.BottomReserve(1.2f));
+                ShowTree(view, new SkillTreeViewModel(content, lookup, partial, 12, ultimate), far);
+                yield return new WaitForSecondsRealtime(StepSeconds);
+                yield return Shot("tree_hud120.png");
+
+                // Fırtına at level 20, HUD 120 percent: the right card with the longest spell-move notes must still show "Kapat (K)".
+                var stormKit = samples.kits != null && samples.kits.Length > 2 ? samples.kits[2] : null;
+                if (stormKit != null && stormKit.Tree != null)
+                {
+                    var stormContent = new SkillTreeAssetContent(stormKit.Tree);
+                    SkillTreeViewModel stormModel = null;
+                    int stormNotes = -1;
+                    for (ulong bits = 0; bits < 8; bits++)
+                    {
+                        var candidate = new SkillTreeViewModel(stormContent, lookup, new SkillTreeState { OptionBits = bits }, 20, stormKit.UltimateSpellId);
+                        int notes = CountMoveNotes(candidate);
+                        if (notes <= stormNotes) continue;
+                        stormNotes = notes;
+                        stormModel = candidate;
+                    }
+                    view.Apply(stormModel, ClassPalette.NameOf(2), ClassPalette.ColorOf(2));
+                    view.SetHover(-1, null);
+                    yield return new WaitForSecondsRealtime(StepSeconds);
+                    yield return Shot("tree_storm_hud120.png");
+                }
+                HudScreen.ApplyScale(hud, 1f);
                 view.Visible = false;
                 hud?.Q("hud-root")?.RemoveFromClassList("hud--tree-open");
             }
@@ -244,20 +296,34 @@ namespace BuyucuArena.UI
             };
         }
 
-        private static SkillTreeState State(params (int Node, int Option)[] taken)
+        /// <summary>Takes the nodes on the shortest way to <paramref name="target"/> one by one, as far as the points reach.</summary>
+        private static void BuildTo(ref SkillTreeState state, byte target, int level)
         {
-            var state = default(SkillTreeState);
-            foreach (var (node, option) in taken)
+            for (int guard = 0; guard < SkillTreeTopology.NodeCount; guard++)
             {
-                state.Taken |= 1UL << node;
-                if (option == 1) state.OptionBits |= 1UL << node;
+                ulong path = SkillTreeRules.PathTo(state.Taken, target);
+                if (path == 0) return;
+                bool took = false;
+                for (byte node = 0; node < SkillTreeTopology.NodeCount && !took; node++)
+                    if ((path & (1UL << node)) != 0) took = SkillTreeRules.TryTake(ref state, node, level);
+                if (!took) return;
             }
-            return state;
         }
 
-        private static void ShowTree(SkillTreeView view, SkillTreeViewModel model, (byte Node, byte Option)? hovered)
+        private static int CountMoveNotes(SkillTreeViewModel model)
         {
-            view.Apply(model, ClassPalette.NameOf(0), ClassPalette.ColorOf(0), hovered, SkillTreeScreen.PreviewFor(model, hovered));
+            int count = 0;
+            foreach (var choice in model.Choices)
+                foreach (var candidate in choice.Candidates)
+                    for (int at = candidate.Note.IndexOf("slotunda", System.StringComparison.Ordinal); at >= 0;
+                        at = candidate.Note.IndexOf("slotunda", at + 1, System.StringComparison.Ordinal)) count++;
+            return count;
+        }
+
+        private static void ShowTree(SkillTreeView view, SkillTreeViewModel model, int hovered)
+        {
+            view.Apply(model, ClassPalette.NameOf(0), ClassPalette.ColorOf(0));
+            view.SetHover(hovered, hovered >= 0 ? model.Hover((byte)hovered) : null);
         }
 
         private static VisualElement AddDocument(VisualTreeAsset tree, PanelSettings panelSettings, int order)

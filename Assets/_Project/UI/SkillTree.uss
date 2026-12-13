@@ -1,5 +1,6 @@
-/* Tab skill tree screen. Layout plus card states; colours are Common.uss variables or translucent
-   tints of them. Every card state also has its own text label, so state never relies on colour. */
+/* K skill tree screen. Layout plus node states; colours are Common.uss variables or translucent tints of them.
+   Taken / takeable / closed also differ in shape: taken = solid fill, takeable = hollow ring with a dot,
+   closed = dim outline with a lock, so state never relies on colour alone. */
 
 .tree {
     position: absolute;
@@ -7,41 +8,68 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: var(--ba-overlay);
-    align-items: center;
-    justify-content: flex-start;
-    /* Below the match timer; ends above the HUD spell slots, which stay visible under the tree. */
-    padding-top: 108px;
 }
 
-.tree-panel {
-    width: 1680px;
-    padding: 18px 26px 16px 26px;
+/* The stage ends above the HUD spell bar (bottom is set from the HUD size in code). */
+.tree-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 250px;
 }
 
-/* Card and column-head labels sit in tight boxes: no default label margins. Classes that need
-   spacing set it with the same two-class specificity below. */
-.tree-card .unity-label,
-.tree-column__head .unity-label {
+.tree-viewport {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+    background-color: rgba(8, 6, 12, 0.84);
+    border-bottom-width: 2px;
+    border-bottom-color: var(--ba-gold-lo);
+}
+
+.tree-canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+/* ---------- Side cards ---------- */
+
+.tree-card {
+    position: absolute;
+    top: 18px;
+    width: 330px;
+    padding: 16px 18px 16px 18px;
+}
+
+.tree-left {
+    left: 18px;
+}
+
+/* Top and bottom both set: the card never outgrows the stage; the spell rows scroll and "Kapat" stays visible. */
+.tree-right {
+    right: 18px;
+    bottom: 18px;
+}
+
+.tree-right .tree-choices {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.tree-card .unity-label {
     margin: 0;
     padding: 0;
 }
 
-/* ---------- Header ---------- */
-
-.tree-header {
-    margin-bottom: 8px;
-    min-height: 58px;
-}
-
 .tree-title {
-    font-size: 40px;
-    margin: 0 28px 0 0;
-    padding: 0;
-}
-
-.tree-header__who {
-    margin-right: 22px;
+    font-size: 34px;
+    margin-bottom: 4px;
 }
 
 .tree-class {
@@ -55,8 +83,9 @@
 }
 
 .tree-dead {
-    padding: 6px 14px;
-    border-radius: 10px;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
     border-width: 2px;
     border-color: var(--ba-bad);
     background-color: rgba(184, 67, 58, 0.28);
@@ -65,55 +94,29 @@
 .tree-dead__text {
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
-    font-size: 20px;
+    font-size: 18px;
     color: var(--ba-text);
-}
-
-.tree-ult {
-    margin-right: 18px;
-    padding: 4px 14px 4px 4px;
-    border-radius: 12px;
-    background-color: var(--ba-card);
-}
-
-.tree-ult__icon {
-    width: 52px;
-    height: 52px;
-    margin-right: 10px;
-    -unity-background-scale-mode: scale-to-fit;
-}
-
-.tree-ult--locked .tree-ult__icon {
-    opacity: 0.4;
-}
-
-.tree-ult__name {
-    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
-    -unity-font-style: bold;
-    font-size: 20px;
-    color: var(--ba-text);
-}
-
-.tree-ult__text {
-    font-size: 17px;
+    white-space: normal;
 }
 
 .tree-points {
-    padding: 4px 18px;
+    margin-top: 12px;
+    padding: 4px 16px;
+    align-self: flex-start;
     border-radius: 14px;
     border-width: 2px;
     border-color: var(--ba-text-title);
     background-color: rgba(92, 66, 24, 0.85);
 }
 
-.tree-points__num {
+.tree-card .tree-points__num {
     font-size: 38px;
     -unity-text-align: middle-center;
     color: var(--ba-text-title);
     margin-right: 8px;
 }
 
-.tree-points__text {
+.tree-card .tree-points__text {
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
     font-size: 22px;
@@ -130,345 +133,497 @@
     color: var(--ba-text-muted);
 }
 
-/* ---------- Columns ---------- */
-
-.tree-columns {
-    align-items: flex-start;
-    justify-content: space-between;
+.tree-stat {
+    margin-top: 10px;
 }
 
-.tree-column {
-    width: 314px;
-    padding: 10px 10px 12px 10px;
-    border-radius: 14px;
+.tree-stat__key {
+    flex-grow: 1;
+    font-size: 20px;
+    color: var(--ba-text-muted);
+}
+
+.tree-stat__val {
+    font-size: 22px;
+    color: var(--ba-text-title);
+}
+
+.tree-card .tree-section {
+    margin-top: 14px;
+    padding-bottom: 4px;
+    font-size: 18px;
+    letter-spacing: 1px;
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-style: bold;
+    color: var(--ba-text-dim);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ba-panel-rim);
+}
+
+.tree-bonuses {
+    margin-top: 4px;
+    min-height: 26px;
+}
+
+.tree-card .tree-bonus {
+    font-size: 20px;
+    color: var(--ba-text);
+    margin-top: 2px;
+}
+
+.tree-card .tree-bonus--none {
+    color: var(--ba-text-dim);
+}
+
+.tree-ult {
+    margin-top: 14px;
+    padding: 4px 12px 4px 4px;
+    border-radius: 10px;
     background-color: var(--ba-card);
-    align-items: stretch;
 }
 
-.tree-column--locked {
-    background-color: rgba(8, 6, 14, 0.45);
+.tree-ult__icon {
+    width: 44px;
+    height: 44px;
+    margin-right: 10px;
+    -unity-background-scale-mode: scale-to-fit;
 }
 
-.tree-column__head {
+.tree-ult--locked .tree-ult__icon {
+    opacity: 0.4;
+}
+
+.tree-card .tree-ult__name {
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-style: bold;
+    font-size: 19px;
+    color: var(--ba-text);
+}
+
+.tree-card .tree-ult__text {
+    font-size: 16px;
+}
+
+.tree-card .tree-note {
+    font-size: 18px;
+    white-space: normal;
+    margin-top: 2px;
+}
+
+.tree-card .tree-note--warn {
+    margin-top: 10px;
+    color: var(--ba-xp);
+}
+
+.tree-close {
+    margin: 12px 0 0 0;
+    min-height: 40px;
+    font-size: 20px;
+}
+
+/* ---------- Spell choices (Q, E, F) ---------- */
+
+.tree-choices {
+    margin-top: 8px;
+}
+
+.tree-choice {
+    margin-top: 8px;
+    padding: 8px 8px 8px 8px;
+    border-radius: 10px;
+    background-color: var(--ba-card);
+}
+
+.tree-choice__head {
     flex-direction: row;
     align-items: center;
-    height: 62px;
-    margin-bottom: 8px;
-    padding-bottom: 6px;
-    border-bottom-width: 2px;
-    border-color: var(--ba-panel-rim);
+    margin-bottom: 6px;
 }
 
-.tree-column__head .tree-column__key {
-    margin-right: 10px;
-    padding: 0 8px;
-}
-
-.tree-column__head .tree-column__icon {
-    margin-right: 8px;
-}
-
-.tree-column__key {
-    min-width: 46px;
-    height: 46px;
+.tree-choice__key {
+    min-width: 36px;
+    height: 34px;
     padding: 0 8px;
     margin-right: 10px;
-    border-radius: 10px;
+    border-radius: 8px;
     border-width: 2px;
     border-color: var(--ba-text-title);
     background-color: var(--ba-outline);
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
-    font-size: 24px;
+    font-size: 22px;
     color: var(--ba-text-title);
     -unity-text-align: middle-center;
 }
 
-.tree-column__key--wide {
-    font-size: 17px;
-}
-
-.tree-column__icon {
-    width: 56px;
-    height: 56px;
-    margin-right: 8px;
-    -unity-background-scale-mode: scale-to-fit;
-}
-
-.tree-column__name {
-    flex-grow: 1;
-    flex-shrink: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
-    -unity-font-style: bold;
-    font-size: 21px;
-    color: var(--ba-text);
-    white-space: normal;
-}
-
-.tree-column__name--none {
-    -unity-font-definition: url("Fonts/AlegreyaSans-Regular.asset");
-    -unity-font-style: normal;
-    color: var(--ba-text-muted);
-}
-
-.tree-column__lock {
+.tree-choice__lock {
     flex-direction: row;
     align-items: center;
 }
 
-.tree-column__head .lock-glyph {
-    margin-right: 8px;
-}
-
-.tree-column__lock-text {
+.tree-choice__lock-text {
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
-    font-size: 20px;
+    font-size: 18px;
     color: var(--ba-text-muted);
+    margin-left: 8px;
 }
 
-/* ---------- Nodes ---------- */
-
-.tree-node {
+.tree-choice__cands {
     flex-direction: row;
     justify-content: space-between;
 }
 
-/* Vertical link between rows; amber once the lower node is taken. */
-.tree-link {
-    align-self: center;
-    width: 4px;
-    height: 10px;
-    border-radius: 2px;
-    background-color: rgba(255, 255, 255, 0.12);
-}
-
-.tree-link--taken {
-    background-color: var(--ba-xp);
-}
-
-.tree-card {
-    width: 143px;
-    height: 80px;
-    padding: 6px 6px 5px 6px;
-    border-radius: 10px;
+.tree-cand {
+    width: 142px;
+    height: 84px;
+    padding: 5px 4px 4px 4px;
+    border-radius: 8px;
     border-width: 2px;
     border-color: var(--ba-button-rim);
     background-color: var(--ba-button);
     align-items: center;
     justify-content: space-between;
-    transition-property: background-color, border-color, scale;
-    transition-duration: 0.12s;
 }
 
-.tree-card--spell {
-    height: 100px;
+.tree-cand:hover {
+    background-color: var(--ba-button-hover);
+    border-color: #FFFFFF;
 }
 
-.tree-card__icon {
-    width: 42px;
-    height: 42px;
+.tree-cand__icon {
+    width: 40px;
+    height: 40px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
-.tree-card__title {
+.tree-card .tree-cand__name {
     align-self: stretch;
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
-    font-size: 18px;
+    font-size: 17px;
     color: var(--ba-text);
     -unity-text-align: middle-center;
-    white-space: normal;
-    flex-grow: 1;
-}
-
-.tree-card--spell .tree-card__title {
-    flex-grow: 0;
     white-space: nowrap;
-    font-size: 17px;
 }
 
-.tree-card .tree-card__state {
-    padding: 1px 8px;
-}
-
-.tree-card__state {
-    font-size: 15px;
+.tree-card .tree-cand__state {
+    font-size: 14px;
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
-    padding: 0 7px;
+    padding: 0 8px;
     border-radius: 5px;
     color: var(--ba-text-muted);
     -unity-text-align: middle-center;
 }
 
-/* Available: gold action rim, bright text, "Al · 1 puan". */
-.tree-card--available {
-    border-color: var(--ba-gold);
-}
-
-.tree-card--available .tree-card__state {
-    color: var(--ba-primary-text);
-    background-color: var(--ba-primary);
-}
-
-.tree-card--available:hover,
-.tree-card--switch:hover {
-    background-color: var(--ba-button-hover);
-    border-color: #FFFFFF;
-    scale: 1.03 1.03;
-}
-
-/* Taken: thick amber rim, amber fill, "Alındı" on a gold pill. */
-.tree-card--taken {
+/* Chosen: thick amber rim, amber fill, "Seçili" on a gold pill. */
+.tree-cand--selected {
     border-width: 3px;
     border-color: var(--ba-text-title);
     background-color: rgba(92, 66, 24, 0.85);
 }
 
-.tree-card--taken .tree-card__title {
-    color: var(--ba-text-title);
+.tree-cand--selected:hover {
+    background-color: rgba(92, 66, 24, 0.85);
+    border-color: var(--ba-text-title);
 }
 
-.tree-card--taken .tree-card__state {
+.tree-card .tree-cand--selected .tree-cand__state {
     color: var(--ba-outline);
     background-color: var(--ba-text-title);
 }
 
-/* Switch: the sibling of a taken option; quieter, "Değiştir". */
-.tree-card--switch {
-    background-color: rgba(58, 51, 70, 0.7);
-}
-
-.tree-card--switch .tree-card__state {
-    color: var(--ba-text);
-    border-width: 1px;
-    border-color: var(--ba-text-muted);
-}
-
-/* Locked / unavailable: dimmed stone, muted or red reason text. */
-.tree-card--prereq,
-.tree-card--level,
-.tree-card--poor,
-.tree-card--inuse {
-    background-color: rgba(30, 26, 42, 0.75);
-    border-color: rgba(255, 255, 255, 0.07);
-}
-
-.tree-card--prereq > * {
-    opacity: 0.55;
-}
-
-/* Level-locked: the whole column is out of reach, so its cards fade further than prerequisite locks. */
-.tree-card--level {
+.tree-cand--locked {
     background-color: rgba(14, 11, 24, 0.7);
-    border-color: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.05);
 }
 
-.tree-card--level > * {
-    opacity: 0.38;
+.tree-cand--locked:hover {
+    background-color: rgba(14, 11, 24, 0.7);
+    border-color: rgba(255, 255, 255, 0.05);
 }
 
-.tree-card--poor > .tree-card__title,
-.tree-card--poor > .tree-card__icon,
-.tree-card--inuse > .tree-card__title,
-.tree-card--inuse > .tree-card__icon {
-    opacity: 0.6;
+.tree-cand--locked > * {
+    opacity: 0.4;
 }
 
-.tree-card--poor .tree-card__state,
-.tree-card--inuse .tree-card__state {
-    color: var(--ba-bad);
+.tree-card .tree-choice__note {
+    margin-top: 6px;
+    font-size: 16px;
+    color: var(--ba-xp);
+    white-space: normal;
 }
 
-/* Right-click preview: these would be released. Red rim + "Bırakılacak". */
-.tree-card--releasing {
+/* ---------- Nodes ---------- */
+
+.tn {
+    position: absolute;
+    align-items: center;
+    justify-content: center;
+}
+
+.tn__glow {
+    position: absolute;
+    left: -9px;
+    top: -9px;
+    right: -9px;
+    bottom: -9px;
+    border-radius: 40px;
+    background-color: rgba(255, 233, 184, 0.0);
+}
+
+.tn__shape {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
     border-width: 3px;
-    border-color: var(--ba-bad);
-    background-color: rgba(184, 67, 58, 0.42);
+    border-color: rgba(255, 255, 255, 0.18);
+    background-color: rgba(20, 16, 30, 0.92);
 }
 
-.tree-card--releasing .tree-card__state {
-    color: #FFFFFF;
-    background-color: var(--ba-danger);
+.tn--small .tn__shape {
+    border-radius: 15px;
 }
 
-/* Hovered card while previewing (white rim on top of its state). */
-.tree-card--focus {
+.tn--notable .tn__shape {
+    border-radius: 27px;
+}
+
+/* Keystone: a diamond (square turned 45 degrees). */
+.tn--keystone .tn__shape {
+    left: 10px;
+    top: 10px;
+    right: 10px;
+    bottom: 10px;
+    border-radius: 5px;
+    rotate: 45deg;
+}
+
+.tn__dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: var(--ba-gold);
+    display: none;
+}
+
+.tn--notable .tn__dot,
+.tn--keystone .tn__dot {
+    display: none;
+}
+
+.tn__icon {
+    width: 36px;
+    height: 36px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.tn--keystone .tn__icon {
+    width: 28px;
+    height: 28px;
+}
+
+.tn__lock {
+    position: absolute;
+    scale: 0.62 0.62;
+    display: none;
+}
+
+.tn__lock .lock-glyph__shackle {
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.tn__lock .lock-glyph__body {
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+/* Taken: solid gold fill, bright rim, soft halo. */
+.tn--taken .tn__shape {
+    border-color: var(--ba-gold-hi);
+    background-color: var(--ba-gold);
+}
+
+.tn--taken .tn__glow {
+    background-color: rgba(255, 233, 184, 0.22);
+}
+
+.tn--taken.tn--notable .tn__shape,
+.tn--taken.tn--keystone .tn__shape {
+    background-color: rgba(120, 84, 24, 0.95);
+}
+
+/* Takeable: dark hollow ring in bright gold, with a dot on the small ones. */
+.tn--takeable .tn__shape {
+    border-color: var(--ba-gold);
+    border-width: 4px;
+    background-color: rgba(30, 24, 40, 0.95);
+}
+
+.tn--takeable.tn--small .tn__dot {
+    display: flex;
+}
+
+/* Closed: dim outline and a lock. */
+.tn--closed .tn__shape {
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.16);
+    background-color: rgba(14, 11, 22, 0.88);
+}
+
+.tn--closed .tn__lock {
+    display: flex;
+}
+
+.tn--closed .tn__icon {
+    opacity: 0.3;
+}
+
+/* Hover and path. */
+.tn--hover .tn__shape {
     border-color: #FFFFFF;
 }
 
-/* ---------- Detail bar (tooltip) ---------- */
-
-.tree-detail {
-    margin-top: 10px;
-    min-height: 80px;
-    padding: 8px 16px;
-    border-radius: 12px;
-    background-color: var(--ba-bar-track);
-    border-width: 1px;
-    border-color: var(--ba-panel-rim);
-    align-items: center;
+.tn--path .tn__shape {
+    border-color: #8FE3FF;
+    background-color: rgba(28, 64, 84, 0.95);
 }
 
-.tree-detail__texts {
-    flex-shrink: 1;
+.tn--path .tn__glow {
+    background-color: rgba(143, 227, 255, 0.2);
 }
 
-.tree-detail__title {
+.tn--path .tn__lock {
+    display: none;
+}
+
+/* Branch names. */
+
+.tree-branch {
+    position: absolute;
+    translate: -50% -50%;
+    -unity-font-definition: url("Fonts/CinzelDecorative-Bold.asset");
+    -unity-font-style: bold;
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: var(--ba-text-title);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--ba-outline);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.tree-help {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 10px;
+    -unity-text-align: middle-center;
+    font-size: 18px;
+    color: var(--ba-text-dim);
+}
+
+/* ---------- Tooltip ---------- */
+
+.tree-tooltip {
+    position: absolute;
+    min-width: 440px;
+    max-width: 700px;
+    padding: 12px 16px 12px 16px;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: var(--ba-gold);
+    background-color: rgba(18, 14, 26, 0.97);
+}
+
+.tree-tooltip .unity-label {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.tree-tip__title {
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
-    font-size: 24px;
+    font-size: 26px;
     color: var(--ba-text-title);
 }
 
-.tree-detail__body {
+.tree-tip__sub {
+    font-size: 17px;
+    color: var(--ba-text-muted);
+    margin-bottom: 6px;
+}
+
+.tree-tip__effect {
     font-size: 21px;
     color: var(--ba-text);
-    white-space: normal;
 }
 
-.tree-detail__reason {
-    font-size: 18px;
-    white-space: normal;
+.tree-tip__cost {
+    margin-top: 4px;
+    font-size: 20px;
+    color: var(--ba-bad);
 }
 
-.tree-detail__cooldown {
+.tree-tooltip .tree-tip__path {
+    margin-top: 8px;
+    padding: 3px 12px;
+    align-self: flex-start;
+    flex-shrink: 0;
+    white-space: nowrap;
+    border-radius: 12px;
+    border-width: 2px;
+    border-color: #8FE3FF;
+    background-color: rgba(28, 64, 84, 0.85);
     -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
     -unity-font-style: bold;
     font-size: 22px;
-    padding: 8px 16px;
-    margin-left: 16px;
-    border-radius: 10px;
-    border-width: 2px;
-    border-color: var(--ba-xp);
-    color: var(--ba-text-title);
-    background-color: rgba(92, 66, 24, 0.6);
+    color: #CFF3FF;
 }
 
-/* ---------- Footer ---------- */
-
-.tree-footer {
+.tree-tip__action {
     margin-top: 8px;
-}
-
-.tree-hint {
-    font-size: 18px;
+    font-size: 19px;
     color: var(--ba-text-muted);
-    margin-right: 22px;
 }
 
-.tree-hint--warn {
+.tree-tip__action--good {
+    color: var(--ba-good);
+}
+
+.tree-tip__action--warn {
     color: var(--ba-xp);
 }
 
-.tree-close {
-    min-width: 150px;
-    min-height: 42px;
-    margin: 0;
-    font-size: 20px;
+.tree-tip__action--bad {
+    color: var(--ba-bad);
+}
+
+.tree-tip__lock {
+    margin-top: 4px;
+    font-size: 18px;
+    color: var(--ba-xp);
+}
+
+.tree-notice {
+    position: absolute;
+    left: 50%;
+    bottom: 44px;
+    translate: -50% 0;
+    padding: 8px 18px;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: var(--ba-bad);
+    background-color: rgba(60, 20, 20, 0.95);
+    font-size: 22px;
+    color: var(--ba-text);
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-style: bold;
+    white-space: nowrap;
 }
 
 /* Lock glyph (same drawing as the HUD's: shackle over body). */

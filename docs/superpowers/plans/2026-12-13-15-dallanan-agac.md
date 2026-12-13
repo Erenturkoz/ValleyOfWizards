@@ -129,7 +129,7 @@ Namespace `BuyucuArena.Progression` unless noted.
 **Files:** `Runtime/UI/GameSettings.cs`, `SettingsPanel.cs`, `UI/SettingsPanel.uxml`, `Common.uss` if needed, `HudScreen.cs`, new `HudScaleRules.cs`, `MenuCapture.cs`, tests.
 
 - [ ] Setting "HUD boyutu", %60 to %120 in steps of 5, default %100, with the percentage beside the slider; saved like the other settings, clamped when read.
-- [ ] It scales the match box (from the top centre), kill feed (top right), key hints (their own corner) and the bottom block (bottom centre). Centre messages, scoreboard, crosshair and menus keep their size. The change is visible at once behind the ESC menu.
+- [ ] It scales the match box (from the top left, where it is anchored), kill feed (top right), key hints (their own corner) and the bottom block (bottom centre). Centre messages, scoreboard, crosshair and menus keep their size. The change is visible at once behind the ESC menu.
 - [ ] Capture pictures at %60, %100 and %120.
 
 ### Task 4: Tree screen (Sonnet 5.5; after Task 3)
@@ -138,7 +138,7 @@ Namespace `BuyucuArena.Progression` unless noted.
 
 - [ ] K opens the full-screen tree; the whole tree fits at 1280×720 and 1920×1080. Drag pans, the wheel zooms towards the cursor, both bounded. The game keeps running behind it.
 - [ ] Small = small circle, notable = larger ring with the spell's icon, keystone = octagon or diamond. Taken, takeable, closed differ in colour and in form (fill, ring, lock). Taken links glow. Branch names stand at the branches.
-- [ ] Centre: three spell choices Q, E, F with both candidates, the level that opens a locked one, and a note when a choice moves another slot's spell.
+- [ ] Side card (the centre of the graph has no room): three spell choices Q, E, F with both candidates, the level that opens a locked one, and a note when a choice moves another slot's spell.
 - [ ] Hover: name, effect, cost, what a click does. On a distant node the shortest path lights up with "N puan". Left click takes, right click releases; a refused release says why. A drag is never a click.
 - [ ] Points, level, keystones "0/2", current totals of the bonuses.
 - [ ] No per-frame allocations; repaint only on change. Sounds as today.

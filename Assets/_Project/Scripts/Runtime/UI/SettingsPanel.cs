@@ -17,6 +17,8 @@ namespace BuyucuArena.UI
         public const string RootName = "settings-panel";
         public const string SensitivityName = "settings-sensitivity";
         public const string SensitivityValueName = "settings-sensitivity-value";
+        public const string HudScaleName = "settings-hud-scale";
+        public const string HudScaleValueName = "settings-hud-scale-value";
         public const string InvertYName = "settings-invert-y";
         public const string FullscreenName = "settings-fullscreen";
         public const string CloseName = "settings-close";
@@ -32,6 +34,8 @@ namespace BuyucuArena.UI
         private VisualElement _root;
         private Slider _sensitivity;
         private Label _sensitivityValue;
+        private SliderInt _hudScale;
+        private Label _hudScaleValue;
         private Toggle _invertY;
         private Toggle _fullscreen;
         private Button _close;
@@ -106,6 +110,8 @@ namespace BuyucuArena.UI
 
             _sensitivity = root.Q<Slider>(SensitivityName);
             _sensitivityValue = root.Q<Label>(SensitivityValueName);
+            _hudScale = root.Q<SliderInt>(HudScaleName);
+            _hudScaleValue = root.Q<Label>(HudScaleValueName);
             _invertY = root.Q<Toggle>(InvertYName);
             _fullscreen = root.Q<Toggle>(FullscreenName);
             _close = root.Q<Button>(CloseName);
@@ -122,6 +128,14 @@ namespace BuyucuArena.UI
                 _sensitivity.highValue = GameSettings.MaxSensitivity;
                 _sensitivity.RegisterValueChangedCallback(OnSensitivityChanged);
             }
+            if (_hudScale != null)
+            {
+                _hudScale.lowValue = HudScaleRules.MinPercent;
+                _hudScale.highValue = HudScaleRules.MaxPercent;
+                _hudScale.pageSize = HudScaleRules.StepPercent;
+                _hudScale.RegisterValueChangedCallback(OnHudScaleChanged);
+                _hudScale.RegisterCallback<KeyDownEvent>(OnHudScaleKey, TrickleDown.TrickleDown);
+            }
             _invertY?.RegisterValueChangedCallback(OnInvertYChanged);
             _fullscreen?.RegisterValueChangedCallback(OnFullscreenChanged);
             if (_close != null) _close.clicked += Hide;
@@ -135,6 +149,9 @@ namespace BuyucuArena.UI
             float sensitivity = GameSettings.MouseSensitivity;
             _sensitivity?.SetValueWithoutNotify(sensitivity);
             UpdateSensitivityText(sensitivity);
+            int hudPercent = HudScaleRules.ToPercent(GameSettings.HudScale);
+            _hudScale?.SetValueWithoutNotify(hudPercent);
+            if (_hudScaleValue != null) _hudScaleValue.text = HudScaleRules.LabelOfPercent(hudPercent);
             _invertY?.SetValueWithoutNotify(GameSettings.InvertY);
             _fullscreen?.SetValueWithoutNotify(GameSettings.Fullscreen);
             _masterVolume?.SetValueWithoutNotify(GameSettings.GetVolume(VolumeChannel.Master));
@@ -158,6 +175,27 @@ namespace BuyucuArena.UI
         {
             GameSettings.MouseSensitivity = evt.newValue;
             UpdateSensitivityText(GameSettings.MouseSensitivity);
+        }
+
+        /// <summary>Arrow keys move one whole 5 % step (the slider's own step of 1 would snap straight back).</summary>
+        private void OnHudScaleKey(KeyDownEvent evt)
+        {
+            int direction = evt.keyCode == KeyCode.RightArrow || evt.keyCode == KeyCode.UpArrow ? 1
+                : evt.keyCode == KeyCode.LeftArrow || evt.keyCode == KeyCode.DownArrow ? -1 : 0;
+            if (direction == 0) return;
+            evt.StopPropagation();
+            int next = HudScaleRules.Nudge(_hudScale.value, direction);
+            _hudScale.SetValueWithoutNotify(next);
+            if (_hudScaleValue != null) _hudScaleValue.text = HudScaleRules.LabelOfPercent(next);
+            GameSettings.HudScale = next / 100f;
+        }
+
+        private void OnHudScaleChanged(ChangeEvent<int> evt)
+        {
+            int snapped = HudScaleRules.ToPercent(evt.newValue / 100f);
+            if (snapped != evt.newValue) _hudScale.SetValueWithoutNotify(snapped);
+            if (_hudScaleValue != null) _hudScaleValue.text = HudScaleRules.LabelOfPercent(snapped);
+            GameSettings.HudScale = snapped / 100f;
         }
 
         private void OnInvertYChanged(ChangeEvent<bool> evt) => GameSettings.InvertY = evt.newValue;
@@ -184,6 +222,8 @@ namespace BuyucuArena.UI
         private void OnDestroy()
         {
             if (_sensitivity != null) _sensitivity.UnregisterValueChangedCallback(OnSensitivityChanged);
+            _hudScale?.UnregisterValueChangedCallback(OnHudScaleChanged);
+            _hudScale?.UnregisterCallback<KeyDownEvent>(OnHudScaleKey, TrickleDown.TrickleDown);
             _invertY?.UnregisterValueChangedCallback(OnInvertYChanged);
             _fullscreen?.UnregisterValueChangedCallback(OnFullscreenChanged);
             _masterVolume?.UnregisterValueChangedCallback(OnMasterVolumeChanged);
@@ -227,6 +267,22 @@ namespace BuyucuArena.UI
             value.AddToClassList("numeric");
             sensitivityRow.Add(value);
             box.Add(sensitivityRow);
+
+            var hudRow = new VisualElement();
+            hudRow.AddToClassList("row");
+            hudRow.AddToClassList("settings__field");
+            var hudSlider = new SliderInt("HUD boyutu", HudScaleRules.MinPercent, HudScaleRules.MaxPercent)
+            {
+                name = HudScaleName,
+                value = (int)(HudScaleRules.Default * 100f)
+            };
+            hudSlider.style.flexGrow = 1;
+            hudRow.Add(hudSlider);
+            var hudValue = new Label("%100") { name = HudScaleValueName };
+            hudValue.AddToClassList("settings__value");
+            hudValue.AddToClassList("numeric");
+            hudRow.Add(hudValue);
+            box.Add(hudRow);
 
             var invertY = new Toggle("Y eksenini ters çevir") { name = InvertYName };
             invertY.AddToClassList("settings__field");

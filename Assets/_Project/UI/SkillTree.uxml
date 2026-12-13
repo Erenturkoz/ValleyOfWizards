@@ -1,55 +1,66 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <!--
-        K skill tree screen. Names are looked up by SkillTreeView.cs (and MenuCapture.cs); keep in sync.
-        Columns, nodes and option cards are built in code from SkillTreeViewModel.
-        Colours come from Common.uss variables; SkillTree.uss adds layout and card states.
+        K skill tree screen (Plan 15). Names are looked up by SkillTreeView.cs (and MenuCapture.cs); keep in sync.
+        The 48 nodes, the links and the three spell choices are built in code from SkillTreeViewModel.
+        tree-stage ends above the HUD's spell bar (SkillTreeView sets its bottom from the HUD size), so the bar stays visible.
+        Colours come from Common.uss variables; SkillTree.uss adds layout and node states.
     -->
     <Style src="SkillTree.uss" />
-    <ui:VisualElement name="tree-root" class="tree hidden">
-        <ui:VisualElement name="tree-panel" class="panel panel--solid tree-panel">
+    <ui:VisualElement name="tree-root" class="tree hidden" picking-mode="Ignore">
+        <ui:VisualElement name="tree-stage" class="tree-stage" picking-mode="Ignore">
 
-            <ui:VisualElement class="row tree-header">
+            <ui:VisualElement name="tree-viewport" class="tree-viewport">
+                <ui:VisualElement name="tree-canvas" class="tree-canvas" picking-mode="Ignore" />
+                <ui:Label name="tree-branch-0" class="tree-branch" picking-mode="Ignore" />
+                <ui:Label name="tree-branch-1" class="tree-branch" picking-mode="Ignore" />
+                <ui:Label name="tree-branch-2" class="tree-branch" picking-mode="Ignore" />
+                <ui:Label name="tree-help" text="Sürükle: kaydır   ·   Tekerlek: yakınlaş   ·   Sol tık: al   ·   Sağ tık: bırak" class="tree-help" picking-mode="Ignore" />
+                <ui:VisualElement name="tree-tooltip" class="tree-tooltip hidden" picking-mode="Ignore">
+                    <ui:Label name="tree-tip-title" class="tree-tip__title" picking-mode="Ignore" />
+                    <ui:Label name="tree-tip-sub" class="tree-tip__sub" picking-mode="Ignore" />
+                    <ui:Label name="tree-tip-effect" class="tree-tip__effect" picking-mode="Ignore" />
+                    <ui:Label name="tree-tip-cost" class="tree-tip__cost hidden" picking-mode="Ignore" />
+                    <ui:Label name="tree-tip-path" class="tree-tip__path hidden" picking-mode="Ignore" />
+                    <ui:Label name="tree-tip-action" class="tree-tip__action" picking-mode="Ignore" />
+                    <ui:Label name="tree-tip-lock" class="tree-tip__lock hidden" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="tree-notice" class="tree-notice hidden" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="tree-left" class="panel panel--solid tree-card tree-left">
                 <ui:Label text="Büyü Ağacı" class="title tree-title" />
-                <ui:VisualElement class="tree-header__who">
-                    <ui:Label name="tree-class" text="" class="tree-class" />
-                    <ui:Label name="tree-level" text="Level 1" class="label-muted tree-level" />
-                </ui:VisualElement>
-                <ui:VisualElement name="tree-dead" class="row tree-dead hidden">
-                    <ui:Label text="Ölüsün — ağacı yine de düzenleyebilirsin" class="tree-dead__text" />
-                </ui:VisualElement>
-                <ui:VisualElement class="spacer" />
-                <ui:VisualElement name="tree-ult" class="row tree-ult">
-                    <ui:VisualElement name="tree-ult-icon" class="tree-ult__icon" />
-                    <ui:VisualElement class="tree-ult__texts">
-                        <ui:Label name="tree-ult-name" text="R" class="tree-ult__name" />
-                        <ui:Label name="tree-ult-text" text="Level 15'te otomatik" class="label-muted tree-ult__text" />
-                    </ui:VisualElement>
+                <ui:Label name="tree-class" text="" class="tree-class" />
+                <ui:Label name="tree-level" text="Level 1" class="label-muted tree-level" />
+                <ui:VisualElement name="tree-dead" class="tree-dead hidden">
+                    <ui:Label text="Ölüsün: ağacı yine de düzenleyebilirsin." class="tree-dead__text" />
                 </ui:VisualElement>
                 <ui:VisualElement name="tree-points" class="row tree-points">
                     <ui:Label name="tree-points-num" text="0" class="numeric tree-points__num" />
                     <ui:Label name="tree-points-text" text="puan" class="tree-points__text" />
                 </ui:VisualElement>
-            </ui:VisualElement>
-
-            <ui:VisualElement name="tree-columns" class="row tree-columns" />
-
-            <ui:VisualElement name="tree-detail" class="row tree-detail">
-                <ui:VisualElement class="tree-detail__texts">
-                    <ui:Label name="tree-detail-title" text="" class="tree-detail__title" />
-                    <ui:Label name="tree-detail-body" text="" class="tree-detail__body" />
-                    <ui:Label name="tree-detail-reason" text="" class="label-muted tree-detail__reason" />
+                <ui:VisualElement class="row tree-stat">
+                    <ui:Label text="Ana yetenek" class="tree-stat__key" />
+                    <ui:Label name="tree-keystones" text="0/2" class="numeric tree-stat__val" />
                 </ui:VisualElement>
-                <ui:VisualElement class="spacer" />
-                <ui:Label name="tree-detail-cooldown" text="" class="tree-detail__cooldown hidden" />
+                <ui:Label text="Ağaçtan gelenler" class="tree-section" />
+                <ui:VisualElement name="tree-bonuses" class="tree-bonuses" />
+                <ui:VisualElement name="tree-ult" class="row tree-ult">
+                    <ui:VisualElement name="tree-ult-icon" class="tree-ult__icon" />
+                    <ui:VisualElement class="tree-ult__texts">
+                        <ui:Label name="tree-ult-name" text="R" class="tree-ult__name" />
+                        <ui:Label name="tree-ult-text" text="" class="label-muted tree-ult__text" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="row tree-footer">
-                <ui:Label text="Sol tık: al" class="tree-hint" />
-                <ui:Label text="Sağ tık: bırak (altındakiler de bırakılır, puan geri gelir)" class="tree-hint" />
-                <ui:Label text="Değişen slot 5 sn beklemeye girer" class="tree-hint tree-hint--warn" />
-                <ui:VisualElement class="spacer" />
+            <ui:VisualElement name="tree-right" class="panel panel--solid tree-card tree-right">
+                <ui:Label text="BÜYÜ SEÇİMİ" class="title tree-title" />
+                <ui:Label text="Q, E ve F için puan harcamadan seç." class="label-muted tree-note" />
+                <ui:ScrollView name="tree-choices" class="tree-choices" mode="Vertical" horizontal-scroller-visibility="Hidden" />
+                <ui:Label text="Değişen büyü 5 sn beklemeye girer." class="tree-note tree-note--warn" />
                 <ui:Button name="tree-close" text="Kapat (K)" class="button tree-close" />
             </ui:VisualElement>
+
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

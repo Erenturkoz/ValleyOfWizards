@@ -127,6 +127,18 @@ namespace BuyucuArena.Networking
 
         public void ServerResetProgression() => _progression.Reset();
 
+        public TreeBonuses ServerTreeBonusesOf(int clientId)
+        {
+            if (!ServerRunning || clientId < 0) return TreeBonuses.None;
+            foreach (var pair in _players)
+                if (pair.Key.ClientId == clientId && pair.Value != null)
+                    return pair.Value.GetComponent<PlayerProgression>().Bonuses;
+            foreach (var pair in _deadPlayers)
+                if (pair.Key.ClientId == clientId && pair.Value != null)
+                    return pair.Value.GetComponent<PlayerProgression>().Bonuses;
+            return TreeBonuses.None;
+        }
+
         public float ServerDamageMultiplierOf(int clientId) =>
             !ServerRunning || clientId < 0 ? 1f
             : _progression.Contains(clientId)
@@ -263,11 +275,11 @@ namespace BuyucuArena.Networking
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(player.gameObject, gameObject.scene);
             var combat = player.GetComponent<PlayerCombat>();
             var progression = player.GetComponent<PlayerProgression>();
-            progression.PrepareServerSpawn(_progression, _progressionRules, connection.ClientId);
-            combat.PrepareServerSpawn(this, _roster.StocksOf(connection.ClientId), progression.Stats.MaxHealth);
-            _players.Add(connection, combat);
             var caster = player.GetComponent<PlayerCaster>();
             caster.ServerSetInitialKit(_kits.TryGetValue(connection, out byte kit) ? kit : (byte)0);
+            progression.PrepareServerSpawn(_progression, _progressionRules, connection.ClientId);
+            combat.PrepareServerSpawn(this, _roster.StocksOf(connection.ClientId), progression.MaxHealth);
+            _players.Add(connection, combat);
             _networkManager.ServerManager.Spawn(player, connection);
         }
 

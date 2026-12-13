@@ -30,6 +30,7 @@ namespace BuyucuArena.Player
         private int _spawnStocks;
         private PlayerStatus _status;
         private PlayerProgression _progression;
+        private int _baseMaxHealth;
         private readonly VolleyReactionHistory _volleyReactions = new();
         private readonly Collider[] _reactionHits = new Collider[32];
         private readonly PlayerCombat[] _reactionVictims = new PlayerCombat[32];
@@ -45,6 +46,7 @@ namespace BuyucuArena.Player
             _spawner = spawner;
             _spawnStocks = stocks;
             _progression = GetComponent<PlayerProgression>();
+            _baseMaxHealth = _progression != null ? _progression.Stats.MaxHealth : maxHealth;
             _health = new Combat.Health(maxHealth);
             Health.Value = _health.Current;
             MaxHealth.Value = _health.Max;
@@ -91,7 +93,8 @@ namespace BuyucuArena.Player
             _motor = GetComponent<NetworkPlayerMotor>();
             _status = GetComponent<PlayerStatus>();
             _progression = GetComponent<PlayerProgression>();
-            _health ??= new Combat.Health(_progression != null ? _progression.Stats.MaxHealth : 150);
+            _health ??= new Combat.Health(_progression != null ? _progression.MaxHealth : 150);
+            _baseMaxHealth = _progression != null ? _progression.Stats.MaxHealth : _health.Max;
             Health.Value = _health.Current;
             MaxHealth.Value = _health.Max;
             Stocks.Value = _spawnStocks;
@@ -126,10 +129,18 @@ namespace BuyucuArena.Player
         internal void RefreshProgression()
         {
             if (IsTrainingDummy || _progression == null) return;
+            var before = _progression.TreeState;
             _progression.RefreshFromLedger();
-            if (_health == null || _health.IsDead) return;
-            int maximum = _progression.Stats.MaxHealth;
-            if (_health.Max != maximum) _health.SetMax(maximum);
+            var after = _progression.TreeState;
+            if (before.Taken != after.Taken || before.OptionBits != after.OptionBits)
+                GetComponent<PlayerCaster>()?.ServerTreeEdited();
+            if (_health == null) return;
+            int baseMaximum = _progression.Stats.MaxHealth;
+            // Only level-derived growth heals, including a simultaneous tree change.
+            if (baseMaximum > _baseMaxHealth)
+                _health.SetMax(_health.Max + baseMaximum - _baseMaxHealth);
+            _baseMaxHealth = baseMaximum;
+            _health.SetMaxWithoutHealing(_progression.MaxHealth);
             if (MaxHealth.Value != _health.Max) MaxHealth.Value = _health.Max;
             if (Health.Value != _health.Current) Health.Value = _health.Current;
         }
@@ -184,6 +195,7 @@ namespace BuyucuArena.Player
             if (damageDealt > 0 && _dummy != null) _dummy.RecordDamage();
             if (!hit.IsPeriodic)
             {
+                knockback *= _progression != null ? _progression.Bonuses.KnockbackTaken : 1f;
                 if (_dummy != null) _dummy.ApplyKnockback(knockback);
                 else if (_motor != null) _motor.ServerApplyKnockback(knockback);
             }
@@ -244,10 +256,12 @@ namespace BuyucuArena.Player
                 return false;
 
             _volleyReactions.Record(hit.VolleyId);
-            damage += reaction.BonusDamage;
+            damage += Progression.ProgressionRules.ScaleDamage(reaction.BonusDamage,
+                _spawner != null ? _spawner.ServerTreeBonusesOf(hit.AttackerClientId).ReactionDamage : 1f);
             if (reaction.KnockbackStrength > 0f)
                 // Catalog strength is the resulting impulse (Shatter), not an added bonus.
-                knockback = hit.Knockback.normalized * reaction.KnockbackStrength;
+                knockback = hit.Knockback.normalized * reaction.KnockbackStrength *
+                    (_spawner != null ? _spawner.ServerTreeBonusesOf(hit.AttackerClientId).Knockback : 1f);
             // Credit each consumed flag before removing it. Rejected result locks do not undo reactions.
             for (int i = 0; i < _status.Catalog.StatusRules.Count; i++)
             {
@@ -297,7 +311,8 @@ namespace BuyucuArena.Player
                 _reactionVictims[i] = null;
                 if (target == null || !target.IsServerStarted) continue;
                 // A nonzero reaction ID prevents recursion; secondary hits are not periodic.
-                target.ServerApplyHit(new HitInfo(triggerer, reaction.AreaDamage, Vector3.zero,
+                target.ServerApplyHit(new HitInfo(triggerer, Progression.ProgressionRules.ScaleDamage(reaction.AreaDamage,
+                    _spawner != null ? _spawner.ServerTreeBonusesOf(triggerer).ReactionDamage : 1f), Vector3.zero,
                     spellId, ElementKind.None, SpellTags.None, reaction.AreaStatus, reaction.Id, false, volleyId));
             }
         }

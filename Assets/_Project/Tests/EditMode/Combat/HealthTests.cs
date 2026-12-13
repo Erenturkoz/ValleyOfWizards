@@ -5,6 +5,28 @@ namespace BuyucuArena.Tests.Combat
 {
     public class HealthTests
     {
+        [Test]
+        public void TreeEditsNeverHeal_AndLevelGrowthStillHealsOnlyItsDifference()
+        {
+            var health = new Health(150);
+            health.ApplyDamage(60, 1);
+            for (int i = 0; i < 100; i++)
+            {
+                health.SetMaxWithoutHealing(190);
+                health.SetMaxWithoutHealing(150);
+                Assert.That(health.Current, Is.EqualTo(90));
+            }
+            health.SetMaxWithoutHealing(80);
+            Assert.That(health.Current, Is.EqualTo(80));
+            health.SetMaxWithoutHealing(150);
+            health.SetMax(160);
+            Assert.That(health.Current, Is.EqualTo(90));
+            health.ApplyDamage(1000, 2);
+            health.SetMaxWithoutHealing(200);
+            Assert.That(health.Current, Is.Zero);
+            Assert.That(health.Max, Is.EqualTo(200));
+        }
+
         [TestCase(100, 40, 140, 40)]
         [TestCase(130, 40, 150, 20)]
         [TestCase(150, 40, 150, 0)]

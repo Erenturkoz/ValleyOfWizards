@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection;
 using BuyucuArena.Elements;
+using BuyucuArena.Progression;
 using BuyucuArena.Spells;
 using NUnit.Framework;
 using UnityEngine;
@@ -54,6 +55,53 @@ namespace BuyucuArena.Tests.Spells
             Assert.That(result.AppliesStatus, Is.EqualTo(StatusKind.Burning));
             Assert.That(result.Tags, Is.EqualTo(spell.Tags));
             Assert.That(result.LeavesZone, Is.SameAs(spell.LeavesZone));
+        }
+
+        [Test] public void Caps_ExcludeInnateModifierAndLevelMultipliers()
+        {
+            var innate = New<SpellModifier>();
+            innate.DamageMultiplier = 2f;
+            innate.CooldownMultiplier = 0.5f;
+            innate.ProjectileCount = 3;
+            innate.SpreadDegrees = 10;
+            spell.BaseModifier = innate;
+            var tree = New<SpellModifier>();
+            tree.DamageMultiplier = 2;
+            tree.CooldownMultiplier = 0.1f;
+            var result = SpellResolver.Resolve(spell, new[] { tree }, 0.75f, 1f,
+                new TreeBonuses(damage: 25, cooldown: 20));
+            Assert.That(result.Damage, Is.EqualTo(50)); // 20 * innate 2 * capped tree 1.25.
+            Assert.That(result.CooldownSeconds, Is.EqualTo(0.6f * 0.5f * 0.75f * 0.8f).Within(0.00001));
+            Assert.That(result.ProjectileCount, Is.EqualTo(3));
+            Assert.That(result.SpreadDegrees, Is.EqualTo(10));
+        }
+
+        [Test] public void ProjectilePenalty_IsPerProjectileAndNotUndoneByCaps()
+        {
+            var twin = New<SpellModifier>();
+            twin.ProjectileCount = 2;
+            twin.SpreadDegrees = 6;
+            twin.DamageMultiplier = 0.65f;
+            var result = SpellResolver.Resolve(spell, new[] { twin }, 1, 1, TreeBonuses.None);
+            Assert.That(result.Damage, Is.EqualTo(13));
+            Assert.That(result.ProjectileCount, Is.EqualTo(2));
+        }
+
+        [TestCase(-9, -11.7f)] [TestCase(-12, -13)] [TestCase(12, 13)]
+        public void Knockback_CapsMagnitudeAndPreservesPull(float strength, float expected)
+        {
+            spell.KnockbackStrength = strength;
+            var mod = New<SpellModifier>();
+            mod.KnockbackMultiplier = 1.3f;
+            var result = SpellResolver.Resolve(spell, new[] { mod }, 1, 1, new TreeBonuses(knockback: 30));
+            Assert.That(result.KnockbackStrength, Is.EqualTo(expected).Within(0.00001));
+        }
+
+        [Test] public void DefaultBonuses_ResolveLikeNone()
+        {
+            Assert.That(SpellResolver.Resolve(spell, null, 1, 1, default).Damage,
+                Is.EqualTo(SpellResolver.Resolve(spell, null, 1, 1, TreeBonuses.None).Damage));
+            Assert.That(SpellResolver.Resolve(spell, null, 1, 1, default).CooldownSeconds, Is.EqualTo(spell.CooldownSeconds));
         }
 
         [Test] public void Modifiers_Multiply_AndCountTakesMax()
@@ -131,8 +179,8 @@ namespace BuyucuArena.Tests.Spells
             var result = SpellResolver.Resolve(spell, new[] { modifier }, 0.8f, 1f);
             Assert.That(result.Radius, Is.EqualTo(0.54f).Within(0.0001f));
             Assert.That(result.DelaySeconds, Is.EqualTo(0.1f).Within(0.0001f));
-            Assert.That(result.KnockbackStrength, Is.EqualTo(6.4f).Within(0.0001f));
-            Assert.That(result.CooldownSeconds, Is.EqualTo(0.36f).Within(0.0001f));
+            Assert.That(result.KnockbackStrength, Is.EqualTo(5.2f).Within(0.0001f));
+            Assert.That(result.CooldownSeconds, Is.EqualTo(0.384f).Within(0.0001f));
             Assert.That(spell.Radius, Is.EqualTo(0.3f));
         }
 

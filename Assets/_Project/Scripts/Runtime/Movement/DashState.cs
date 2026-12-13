@@ -24,11 +24,14 @@ namespace BuyucuArena.Movement
             RemainingTicks == 0 && Clock.Available(SimulationTick, charges, cooldownTicks) > 0;
 
         public bool TryStart(Vector3 direction, DashDefinition definition, float delta)
+            => TryStart(direction, definition, delta, definition.Charges, definition.CooldownTicks(delta));
+
+        public bool TryStart(Vector3 direction, DashDefinition definition, float delta, int charges, uint cooldownTicks)
         {
             direction.y = 0f;
-            if (!CanStart(definition.Charges, definition.CooldownTicks(delta)) ||
+            if (!CanStart(charges, cooldownTicks) ||
                 direction.sqrMagnitude < 1e-6f) return false;
-            if (!Clock.TrySpend(SimulationTick, definition.Charges, definition.CooldownTicks(delta))) return false;
+            if (!Clock.TrySpend(SimulationTick, charges, cooldownTicks)) return false;
             Direction = direction.normalized;
             RemainingTicks = definition.DurationTicks(delta);
             BufferTicks = 0;
@@ -58,6 +61,25 @@ namespace BuyucuArena.Movement
 
         /// <summary>A launched jump wins over a dash pressed with it, so the dash cannot erase the jump a tick later.</summary>
         public void ClearBuffer() => BufferTicks = 0;
+
+        // Preserve missing charges and fractional recharge progress. Added capacity starts
+        // empty, preventing remove/re-take from refunding a spent keystone charge.
+        // Removed capacity drops excess debt so the next charge is at most one cooldown away.
+        public static void ReconfigureClock(ref DashChargeClock clock, uint tick,
+            int oldCharges, uint oldCooldown, int newCharges, uint newCooldown)
+        {
+            if (oldCharges == newCharges && oldCooldown == newCooldown) return;
+            int missing = oldCharges - clock.Available(tick, oldCharges, oldCooldown);
+            uint next = missing > 0 ? clock.NextChargeTicks(tick, oldCharges, oldCooldown) : oldCooldown;
+            missing = System.Math.Min(newCharges, missing + System.Math.Max(0, newCharges - oldCharges));
+            if (missing == 0) { clock = default; return; }
+            // Round upwards: toggling a modifier never rounds debt down into free progress.
+            ulong scaled = oldCooldown == 0 ? newCooldown :
+                ((ulong)next * newCooldown + oldCooldown - 1) / oldCooldown;
+            uint remaining = (uint)System.Math.Min((ulong)newCooldown, System.Math.Max(1UL, scaled));
+            clock.FullAtTick = unchecked(tick + (uint)(missing - 1) * newCooldown + remaining);
+            clock.HasSpent = true;
+        }
 
         public void Cancel()
         {

@@ -93,7 +93,31 @@ namespace BuyucuArena.Player
         private byte _predictedPower;
         private SkillCooldownState ServerCooldowns => _progression?.ServerCooldowns;
         private SpellKit Definition(int kit) => _kits != null && kit >= 0 && kit < _kits.Length ? _kits[kit] : null;
-        public SkillTreeAsset Tree => Definition(Kit.Value)?.Tree;
+        public SkillTreeAsset Tree
+        {
+            get
+            {
+                var kits = _kits ?? GetComponent<SpellLoadout>()?.Kits;
+                int kit = _pendingInitialKit ?? Kit.Value;
+                return kits != null && kit < kits.Length ? kits[kit]?.Tree : null;
+            }
+        }
+        private SkillTreeAsset _bonusAsset;
+        private SkillTreeState _bonusState;
+        private TreeBonuses _cachedBonuses = TreeBonuses.None;
+        private TreeBonuses BonusesFor(byte kit, SkillTreeState state)
+        {
+            var asset = Definition(kit)?.Tree;
+            if (asset != _bonusAsset || state.Taken != _bonusState.Taken || state.OptionBits != _bonusState.OptionBits)
+            {
+                _bonusAsset = asset;
+                _bonusState = state;
+                _cachedBonuses = asset != null ? asset.BonusesFor(state) : TreeBonuses.None;
+            }
+            return _cachedBonuses;
+        }
+        private static void ConfigureEnergy(EnergyState energy, TreeBonuses bonuses) =>
+            energy.Configure(EnergyState.DefaultMax + bonuses.MaxEnergy, bonuses.EnergyRegen);
         public Vector3 CastOriginFor(Vector3 aim) => MovementMath.CastOrigin(transform.position, transform.forward, aim);
         public int SlotCount => FixedSlotCount;
         public string KitName => Definition(Kit.Value)?.DisplayName ?? "";
@@ -102,7 +126,7 @@ namespace BuyucuArena.Player
         public bool IsSlotUnlocked(int slot) => _progression != null && SkillTreeRules.SlotUnlocked(slot, _progression.Level.Value);
         public bool SlotUnlocked(int slot) => IsSlotUnlocked(slot);
         public float Energy => IsServerStarted ? _serverEnergy.Current : IsOwner ? _predictedEnergy.Current : 0f;
-        public float MaxEnergy => IsServerStarted || IsOwner ? EnergyState.DefaultMax : 0f;
+        public float MaxEnergy => IsServerStarted ? _serverEnergy.Max : IsOwner ? _predictedEnergy.Max : 0f;
         public event Action<int> CastRefusedNoEnergy;
         public bool CanAfford(int slot)
         {
@@ -156,6 +180,8 @@ namespace BuyucuArena.Player
             base.OnStartServer();
             Kit.Value = Definition(_pendingInitialKit ?? Kit.Value) != null ? _pendingInitialKit ?? Kit.Value : (byte)0;
             _pendingInitialKit = null;
+            ConfigureEnergy(_serverEnergy, _progression.Bonuses);
+            _serverEnergy.Fill();
             ResolveVisuals();
         }
         public override void OnStartClient()
@@ -312,8 +338,8 @@ namespace BuyucuArena.Player
             var spell = DefinitionFor(kit, slot, tree, level);
             if (spell == null) return default;
             var stats = _rules.StatsFor(power);
-            return SpellResolver.Resolve(spell, slot < 5 ? Definition(kit).Tree.ModifiersFor(slot, tree) : null,
-                stats.CooldownMultiplier, stats.ProjectileSpeedMultiplier);
+            return SpellResolver.Resolve(spell, Definition(kit).Tree?.ModifiersFor(slot, tree),
+                stats.CooldownMultiplier, stats.ProjectileSpeedMultiplier, BonusesFor(kit, tree));
         }
 
         // Called before Spawn; no FishNet guard is valid at that point.
@@ -329,6 +355,7 @@ namespace BuyucuArena.Player
             // Server time advances once per real tick, never once per queued client input.
             if (IsServerStarted)
             {
+                ConfigureEnergy(_serverEnergy, _progression.Bonuses);
                 ServerCooldowns?.Advance((float)TimeManager.TickDelta);
                 _serverEnergy.Advance((float)TimeManager.TickDelta);
             }
@@ -338,7 +365,13 @@ namespace BuyucuArena.Player
                 ValidateGroundAim();
                 bool canAct = !PlayerInputReader.TreeOpen && !PlayerInputReader.AnyLocalBlock &&
                     Cursor.lockState == CursorLockMode.Locked && _combat.Health.Value > 0;
-                for (int slot = 0; slot < FixedSlotCount; slot++)
+                // After a tree edit the SyncVar arrives a few ticks before the matching reconcile. A cast in
+                // between would be refused by our own prediction but accepted by the server, so keep the
+                // press buffered until both trees agree.
+                bool waitForTree = canAct && !IsServerStarted &&
+                    (_progression.TreeState.Taken != _predictedTree.Taken ||
+                     _progression.TreeState.OptionBits != _predictedTree.OptionBits);
+                for (int slot = 0; slot < FixedSlotCount && !waitForTree; slot++)
                 {
                     bool pressed = _input.ConsumeCastPressed(slot);
                     _input.ConsumeCastReleased(slot);
@@ -349,7 +382,7 @@ namespace BuyucuArena.Player
                 Vector3 castAim = _aim.AimPoint;
                 // CastData has one aim point. Retain each release target when several slots release
                 // between ticks, and send them individually without changing the network payload.
-                if (data.Mask == 0 && canAct)
+                if (data.Mask == 0 && canAct && !waitForTree)
                     for (int slot = 0; slot < FixedSlotCount; slot++)
                     {
                         if (!_groundCastQueued[slot]) continue;
@@ -398,7 +431,11 @@ namespace BuyucuArena.Player
         }
 
         // Flush after simulation so the snapshot and FishNet's tick refer to the same state.
-        internal void ServerTreeEdited() => _forcedReconcilesLeft = ForcedReconcileRepeats;
+        internal void ServerTreeEdited()
+        {
+            ConfigureEnergy(_serverEnergy, _progression.Bonuses);
+            _forcedReconcilesLeft = ForcedReconcileRepeats;
+        }
 
         public bool ServerAddEnergy(float amount)
         {
@@ -416,6 +453,7 @@ namespace BuyucuArena.Player
             if (cooldowns == null) return;
             if (!IsServerStarted)
             {
+                ConfigureEnergy(energy, BonusesFor(_predictedKit, _predictedTree));
                 cooldowns.Advance((float)TimeManager.TickDelta);
                 energy.Advance((float)TimeManager.TickDelta);
             }
@@ -460,6 +498,7 @@ namespace BuyucuArena.Player
         private void ReconcileCooldowns(CooldownData data, Channel channel = Channel.Unreliable)
         {
             _predictedCooldowns.Restore(data.Cooldowns);
+            ConfigureEnergy(_predictedEnergy, BonusesFor(data.Kit, data.Tree));
             _predictedEnergy.Restore(data.Energy);
             _predictedTree = data.Tree;
             _predictedKit = data.Kit;

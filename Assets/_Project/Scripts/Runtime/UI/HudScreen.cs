@@ -69,6 +69,7 @@ namespace BuyucuArena.UI
         private float _nextFind;
 
         private bool _shownVisible;
+        private float _shownScale = -1f;
         private bool _dead;
         private bool _eliminated;
         private float _respawnEndsAt;
@@ -140,6 +141,9 @@ namespace BuyucuArena.UI
             _shownVisible = true;
             SetVisible(false);
             ResetLocalState();
+            _shownScale = -1f;
+            ApplyScaleSetting();
+            GameSettings.Changed += ApplyScaleSetting;
             MatchEvents.OnLocalDied += HandleDied;
             MatchEvents.OnLocalEliminated += HandleEliminated;
             ReactionEvents.OnReaction += HandleReaction;
@@ -147,10 +151,40 @@ namespace BuyucuArena.UI
 
         private void OnDisable()
         {
+            GameSettings.Changed -= ApplyScaleSetting;
             BindCaster(null);
             MatchEvents.OnLocalDied -= HandleDied;
             MatchEvents.OnLocalEliminated -= HandleEliminated;
             ReactionEvents.OnReaction -= HandleReaction;
+        }
+
+        private void ApplyScaleSetting()
+        {
+            if (_root == null) return;
+            float scale = HudScaleRules.Normalize(GameSettings.HudScale);
+            if (Mathf.Approximately(scale, _shownScale)) return;
+            _shownScale = scale;
+            ApplyScale(_root, scale);
+        }
+
+        /// <summary>
+        /// Scales the match box, kill feed, key hints and bottom block, each around its own screen anchor so it
+        /// stays in its corner. Centre messages, scoreboard and menus are left alone. Shared with MenuCapture.
+        /// </summary>
+        public static void ApplyScale(VisualElement hudRoot, float scale)
+        {
+            if (hudRoot == null) return;
+            ScaleBlock(hudRoot.Q("hud-top"), scale, 0f, 0f);
+            ScaleBlock(hudRoot.Q("hud-killfeed"), scale, 100f, 0f);
+            ScaleBlock(hudRoot.Q("hud-hints"), scale, 100f, 100f);
+            ScaleBlock(hudRoot.Q("hud-bottom"), scale, 50f, 100f);
+        }
+
+        private static void ScaleBlock(VisualElement block, float scale, float originXPercent, float originYPercent)
+        {
+            if (block == null) return;
+            block.style.transformOrigin = new TransformOrigin(Length.Percent(originXPercent), Length.Percent(originYPercent));
+            block.style.scale = new Scale(new Vector3(scale, scale, 1f));
         }
 
         private void SetVisible(bool visible)
@@ -361,9 +395,9 @@ namespace BuyucuArena.UI
             {
                 // Several levels can arrive at once; announce the highest milestone crossed.
                 _milestoneText = Crossed(_lastLevel, level, ProgressionRules.UltimateLevel) ? "Son büyü hazır: R"
-                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(4)) ? "F slotu açıldı! (K)"
-                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(3)) ? "E slotu açıldı! (K)"
-                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(2)) ? "Q slotu açıldı! (K)"
+                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(4)) ? "F slotu açıldı: büyünü seç (K)"
+                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(3)) ? "E slotu açıldı: büyünü seç (K)"
+                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(2)) ? "Q slotu açıldı: büyünü seç (K)"
                     : LevelNames[Mathf.Clamp(level, 1, ProgressionRules.MaxLevel)];
                 _milestoneEndsAt = Time.unscaledTime + MilestoneSeconds;
             }

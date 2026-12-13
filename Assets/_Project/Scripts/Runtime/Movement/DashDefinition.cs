@@ -30,7 +30,7 @@ namespace BuyucuArena.Movement
 
         public uint DurationTicks(float delta) => Kind == DashKind.Blink ? 1u :
             (uint)Mathf.Max(1, TickMath.SecondsToTicks(DurationSeconds, delta));
-        public uint CooldownTicks(float delta) =>
-            (uint)Mathf.Max(1, TickMath.SecondsToTicks(CooldownSeconds, delta));
+        public uint CooldownTicks(float delta, byte percent = 100) =>
+            (uint)Mathf.Max(1, TickMath.SecondsToTicks(CooldownSeconds * percent / 100f, delta));
     }
 }
