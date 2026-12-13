@@ -84,6 +84,7 @@ namespace BuyucuArena.Editor
             var reactions = GetOrAdd<ReactionVisuals>(go);
             SetField(reactions, "catalog", p => p.objectReferenceValue = catalog);
             GetOrAdd<CastVisuals>(go);
+            GetOrAdd<DashVisuals>(go);
             EditorSceneManager.MarkSceneDirty(go.scene);
         }
 

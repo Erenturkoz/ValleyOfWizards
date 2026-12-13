@@ -10,8 +10,9 @@ namespace BuyucuArena.Editor
 {
     /// <summary>
     /// Builds the Generic Animator Controllers for KayKit Rig_Medium characters in code.
-    /// Parameters (shared): Speed, Grounded, VerticalSpeed and the triggers DoubleJump, Dodge,
-    /// Cast, Hit, Death, Spawn. Root motion stays off; PlayerAnimationDriver feeds the values.
+    /// Parameters (shared): Speed, Grounded, VerticalSpeed, DashKit and the triggers DoubleJump, Dodge,
+    /// Cast, Hit, Death, Spawn. The Dodge trigger plays the dash pose chosen by DashKit (Dash0..Dash4, one per
+    /// class). Root motion stays off; PlayerAnimationDriver feeds the values.
     /// Controllers are rebuilt in place, so their GUIDs and references survive reruns.
     /// </summary>
     public static class CharacterAnimatorBuilder
@@ -25,12 +26,42 @@ namespace BuyucuArena.Editor
         public const string VerticalSpeed = "VerticalSpeed";
         public const string DoubleJump = "DoubleJump";
         public const string Dodge = "Dodge";
+        public const string DashKit = "DashKit";
         public const string Cast = "Cast";
         public const string Hit = "Hit";
         public const string Death = "Death";
         public const string Spawn = "Spawn";
 
         private const string UpperBodyBone = "spine";
+
+        /// <summary>
+        /// One dash pose per kit (0 Ateş, 1 Buz, 2 Fırtına, 3 Su, 4 Toprak). The imported Rig_Medium packs have no
+        /// dodge or roll clip, so each class reuses a movement clip at its own speed: a lunge, a glide, a
+        /// materialising pose, a hop and a stomp. Seconds = how long the whole clip takes to play.
+        /// </summary>
+        private readonly struct DashPose
+        {
+            public readonly string Clip;
+            public readonly bool Movement;
+            public readonly float Seconds;
+            /// <summary>Used when the pack's clip list does not carry <see cref="Clip"/>.</summary>
+            public readonly string Fallback;
+            /// <summary>Normalised point of the clip the state starts at (the late part of a drop is its landing).</summary>
+            public readonly float StartAt;
+            public DashPose(string clip, bool movement, float seconds, string fallback = null, float startAt = 0f)
+            {
+                Clip = clip; Movement = movement; Seconds = seconds; Fallback = fallback; StartAt = startAt;
+            }
+        }
+
+        private static readonly DashPose[] DashPoses =
+        {
+            new("Running_B", true, 0.30f),
+            new("Jump_Idle", true, 0.50f),
+            new("Spawn_Air", false, 0.40f, "Spawn_Ground", 0.6f),
+            new("Jump_Start", true, 0.30f),
+            new("Jump_Land", true, 0.45f),
+        };
 
         [MenuItem("Buyucu Arena/Build Character Animators")]
         public static void BuildFromMenu()
@@ -113,8 +144,15 @@ namespace BuyucuArena.Editor
             jumpLand.speed = 1.5f;
             var doubleJump = AddState(machine, "DoubleJump", clips.Movement("Jump_Start"), new Vector2(850, -50));
             doubleJump.speed = 1.8f;
-            var dodge = AddState(machine, "Dodge", clips.Movement("Running_B"), new Vector2(300, -100));
-            dodge.speed = 1.6f;
+            var dashes = new AnimatorState[DashPoses.Length];
+            for (int kit = 0; kit < dashes.Length; kit++)
+            {
+                var pose = DashPoses[kit];
+                var clip = pose.Movement ? clips.Movement(pose.Clip, pose.Fallback) : clips.General(pose.Clip, pose.Fallback);
+                dashes[kit] = AddState(machine, "Dash" + kit, clip, new Vector2(300 + 220 * kit, -100));
+                // The whole clip plays in about the dash time plus a short recovery.
+                dashes[kit].speed = clip.length * (1f - pose.StartAt) / pose.Seconds;
+            }
             var spawn = AddState(machine, "Spawn", clips.General("Spawn_Ground"), new Vector2(50, 0));
             var death = AddState(machine, "Death", clips.General("Death_A"), new Vector2(50, 200));
 
@@ -133,14 +171,24 @@ namespace BuyucuArena.Editor
             Land(doubleJump, jumpLand);
             ExitTo(jumpLand, locomotion, 0.4f, 0.15f);
 
-            var dodgeGround = ExitTo(dodge, locomotion, 0.4f, 0.15f);
-            dodgeGround.AddCondition(AnimatorConditionMode.If, 0f, Grounded);
-            var dodgeAir = ExitTo(dodge, jumpAir, 0.4f, 0.15f);
-            dodgeAir.AddCondition(AnimatorConditionMode.IfNot, 0f, Grounded);
+            foreach (var dash in dashes)
+            {
+                var dashGround = ExitTo(dash, locomotion, 0.85f, 0.12f);
+                dashGround.AddCondition(AnimatorConditionMode.If, 0f, Grounded);
+                var dashAir = ExitTo(dash, jumpAir, 0.85f, 0.12f);
+                dashAir.AddCondition(AnimatorConditionMode.IfNot, 0f, Grounded);
+            }
             ExitTo(spawn, locomotion, 0.9f, 0.15f);
 
             AnyState(machine, doubleJump, DoubleJump, 0.05f, canTransitionToSelf: false);
-            AnyState(machine, dodge, Dodge, 0.05f, canTransitionToSelf: false);
+            // canTransitionToSelf: Water's second charge restarts its own pose, and a new press never waits for the old clip.
+            for (int kit = 0; kit < dashes.Length; kit++)
+            {
+                var toDash = AnyState(machine, dashes[kit], Dodge, 0.05f, canTransitionToSelf: true);
+                toDash.AddCondition(AnimatorConditionMode.Equals, kit, DashKit);
+                // Not the state's cycle offset: that shifts the sampled pose but not the exit time.
+                toDash.offset = DashPoses[kit].StartAt;
+            }
             AnyState(machine, spawn, Spawn, 0f, canTransitionToSelf: false);
             AnyState(machine, death, Death, 0.1f, canTransitionToSelf: false);
         }
@@ -210,6 +258,7 @@ namespace BuyucuArena.Editor
             controller.AddParameter(Speed, AnimatorControllerParameterType.Float);
             controller.AddParameter(Grounded, AnimatorControllerParameterType.Bool);
             controller.AddParameter(VerticalSpeed, AnimatorControllerParameterType.Float);
+            controller.AddParameter(DashKit, AnimatorControllerParameterType.Int);
             foreach (string trigger in new[] { DoubleJump, Dodge, Cast, Hit, Death, Spawn })
                 controller.AddParameter(trigger, AnimatorControllerParameterType.Trigger);
             var parameters = controller.parameters;
@@ -259,7 +308,7 @@ namespace BuyucuArena.Editor
             t.AddCondition(AnimatorConditionMode.Less, 0.5f, VerticalSpeed);
         }
 
-        private static void AnyState(AnimatorStateMachine machine, AnimatorState to, string trigger, float duration, bool canTransitionToSelf)
+        private static AnimatorStateTransition AnyState(AnimatorStateMachine machine, AnimatorState to, string trigger, float duration, bool canTransitionToSelf)
         {
             var t = machine.AddAnyStateTransition(to);
             t.AddCondition(AnimatorConditionMode.If, 0f, trigger);
@@ -267,6 +316,7 @@ namespace BuyucuArena.Editor
             t.duration = duration;
             t.hasFixedDuration = true;
             t.canTransitionToSelf = canTransitionToSelf;
+            return t;
         }
 
         /// <summary>Fails loudly if Rig_Medium clip paths do not resolve on the Mage hierarchy.</summary>
@@ -297,6 +347,12 @@ namespace BuyucuArena.Editor
 
             public AnimationClip General(string name) => Get(_general, KayKitPaths.RigGeneral, name);
             public AnimationClip Movement(string name) => Get(_movement, KayKitPaths.RigMovement, name);
+
+            public AnimationClip General(string name, string fallback) =>
+                fallback != null && !_general.ContainsKey(name) ? General(fallback) : General(name);
+
+            public AnimationClip Movement(string name, string fallback) =>
+                fallback != null && !_movement.ContainsKey(name) ? Movement(fallback) : Movement(name);
 
             private static Dictionary<string, AnimationClip> Load(string path)
             {

@@ -68,6 +68,7 @@ namespace BuyucuArena.Editor
             Shot("04_corner",new Vector3(25f, 6f, 25f), new Vector3(35f, 1f, 35f), 60f);
             PickupShots();
             VfxShots();
+            DashShots();
             Debug.Log("[SceneSnapshot] done → " + Path.GetFullPath(OutFolder));
         }
 
@@ -149,6 +150,122 @@ namespace BuyucuArena.Editor
                 ("Elements/ReactionSteam", 0.5f), ("Elements/ZoneBurningGround", 1.5f),
                 ("WindBlastBurst", 0.2f), ("FireBoltProjectile", 0.6f),
             });
+        }
+
+        // ---- class dashes: 20_dash_fire .. 24_dash_earth, 25_fire_trail (needs the Spell and Feedback builders to have run)
+
+        const float DashZ = 17f;
+
+        static void DashShots()
+        {
+            DashShot("20_dash_fire", "Fire", 0.4f);
+            DashShot("21_dash_frost", "Frost", 0.5f);
+            DashShot("22_dash_storm", "Storm", 0.12f);
+            DashShot("23_dash_water", "Water", 0.45f);
+            DashShot("24_dash_earth", "Earth", 0.4f);
+            FireTrailShot("25_fire_trail");
+        }
+
+        static BuyucuArena.Movement.DashDefinition LoadDash(string name) =>
+            AssetDatabase.LoadAssetAtPath<BuyucuArena.Movement.DashDefinition>($"{DashAssetBuilder.Folder}/{name}Dash.asset");
+
+        // The runner heads +X past a side camera. Follow effects are moved and simulated in 1/30 s steps like the
+        // real thing; blink effects are placed at both ends; the Earth dash lands with its slam.
+        static void DashShot(string shot, string name, float seconds)
+        {
+            var dash = LoadDash(name);
+            if (dash == null || dash.Visual == null) { Debug.LogWarning("[SceneSnapshot] no dash effect for " + name); return; }
+            var spawned = new System.Collections.Generic.List<GameObject>();
+            var heading = Quaternion.Euler(0f, 90f, 0f);
+            var start = new Vector3(-3f, 0f, DashZ);
+            bool blink = dash.Kind == BuyucuArena.Movement.DashKind.Blink;
+            float speed = blink || dash.DurationSeconds <= 0f ? 0f : dash.Distance / dash.DurationSeconds;
+            var end = start + Vector3.right * dash.Distance;
+
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            Object.DestroyImmediate(body.GetComponent<Collider>());
+            body.transform.localScale = new Vector3(0.6f, 0.9f, 0.6f);
+            spawned.Add(body);
+
+            var visual = (GameObject)PrefabUtility.InstantiatePrefab(dash.Visual);
+            spawned.Add(visual);
+            visual.transform.SetPositionAndRotation(start, heading);
+            if (blink)
+            {
+                var line = visual.GetComponentInChildren<LineRenderer>(true);
+                if (line != null) BuyucuArena.Feedback.DashVisuals.PlaceArc(line, dash.Distance, 7);
+                body.transform.position = end + Vector3.up * 0.9f;
+                SimulateSystems(visual, seconds);
+                if (dash.LandVisual != null)
+                {
+                    var land = (GameObject)PrefabUtility.InstantiatePrefab(dash.LandVisual);
+                    land.transform.SetPositionAndRotation(end, heading);
+                    spawned.Add(land);
+                    SimulateSystems(land, seconds);
+                }
+            }
+            else
+            {
+                const float step = 1f / 30f;
+                var systems = visual.GetComponentsInChildren<ParticleSystem>();
+                foreach (var ps in systems) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                bool first = true;
+                float follow = Mathf.Max(dash.DurationSeconds, step);
+                for (float t = 0f; t < seconds; t += step)
+                {
+                    if (t < follow) visual.transform.position += Vector3.right * (speed * step);
+                    foreach (var ps in systems) ps.Simulate(step, false, first, true);
+                    first = false;
+                }
+                body.transform.position = visual.transform.position + Vector3.up * 0.9f;
+                if (dash.LandVisual != null)
+                {
+                    var land = (GameObject)PrefabUtility.InstantiatePrefab(dash.LandVisual);
+                    land.transform.SetPositionAndRotation(visual.transform.position, Quaternion.identity);
+                    spawned.Add(land);
+                    SimulateSystems(land, 0.45f);
+                }
+            }
+            var mid = (start + end) * 0.5f;
+            Shot(shot, mid + new Vector3(0f, 2.2f, -6f), mid + Vector3.up * 0.7f, 45f);
+            foreach (var go in spawned) Object.DestroyImmediate(go);
+        }
+
+        // Three trail zones one trail spacing apart next to a Yanan Zemin, to judge the size difference.
+        static void FireTrailShot(string shot)
+        {
+            var trail = AssetDatabase.LoadAssetAtPath<GameObject>(FeedbackAssetBuilder.VfxPrefabsFolder + "/Zone_FireTrail.prefab");
+            var burning = AssetDatabase.LoadAssetAtPath<GameObject>(FeedbackAssetBuilder.VfxPrefabsFolder + "/Zone_BurningGround.prefab");
+            if (trail == null) { Debug.LogWarning("[SceneSnapshot] no fire trail zone"); return; }
+            var spawned = new System.Collections.Generic.List<GameObject>();
+            float spacing = LoadDash("Fire") != null && LoadDash("Fire").TrailSpacing > 0f ? LoadDash("Fire").TrailSpacing : 0.8f;
+            for (int i = 0; i < 4; i++)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(trail);
+                go.transform.position = new Vector3(-4f + i * spacing, 0f, DashZ);
+                SimulateSystems(go, 0.6f + i * 0.2f);
+                spawned.Add(go);
+            }
+            if (burning != null)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(burning);
+                go.transform.position = new Vector3(1.5f, 0f, DashZ);
+                go.transform.localScale = new Vector3(1.5f, 1f, 1.5f);
+                SimulateSystems(go, 1.2f);
+                spawned.Add(go);
+            }
+            Shot(shot, new Vector3(-1f, 3.4f, DashZ - 5.5f), new Vector3(-1f, 0f, DashZ), 45f);
+            foreach (var go in spawned) Object.DestroyImmediate(go);
+        }
+
+        static void SimulateSystems(GameObject go, float seconds)
+        {
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>())
+            {
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                ps.Simulate(seconds, false, true, true);
+            }
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>()) ps.Pause(false);
         }
 
         // Potions pick their model in Awake at run time, so the stills set the kind themselves.

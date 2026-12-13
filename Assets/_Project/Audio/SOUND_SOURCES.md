@@ -27,6 +27,12 @@ All Kenney files are .ogg, CC0.
 | jump | K/Rpg/cloth4.ogg; K/Rpg/cloth2.ogg; K/Rpg/handleSmallLeather.ogg | Kenney RPG | Variations; short cloth swish, low volume. |
 | land | K/Imp/footstep_concrete_001.ogg; K/Imp/footstep_concrete_002.ogg; K/Rpg/footstep03.ogg | Kenney impact + RPG | Variations (dungeon stone floor = concrete first). |
 | dodge | MagicSpellSFX/Wind/wind_spell_cast_air_transient_whoosh_02/06/08.ogg | Magic Spell SFX (CC BY 4.0) | Quick air whoosh variations (2026-12-11, developer asked for a different dodge sound). |
+| dash fire | MagicSpellSFX/Fire/fire_spell_fireball_burst_bright_05/08.ogg; Wind/wind_spell_cast_air_transient_whoosh_06.ogg | Magic Spell SFX (CC BY 4.0) | Plan 14: burst plus a short air whoosh. |
+| dash frost | MagicSpellSFX/Ice/Ice_Spell_whoosh_belly_02/03.ogg; Ice/Ice_Spell_fast_impact_05.ogg | Magic Spell SFX (CC BY 4.0) | Plan 14: low icy whoosh plus a quiet ice tick. |
+| dash storm | MagicSpellSFX/Lightning/lighting_spell_electric_zap_blast_sparkle_bright_06/08.ogg; ..._impact_static_light_explode_short_03.ogg | Magic Spell SFX (CC BY 4.0) | Plan 14: zap at the start, a crack 60 ms later for the arrival. |
+| dash water | MagicSpellSFX/Water/water_spell_cast_splash_whoosh_03.ogg; ..._soft_drop_02.ogg | Magic Spell SFX (CC BY 4.0) | Plan 14: splash whoosh plus a drop. |
+| dash earth | MagicSpellSFX/Earth/earth_spell_cast_magic_whoosh_01.ogg; ..._morph_rocks_02.ogg | Magic Spell SFX (CC BY 4.0) | Plan 14: heavy whoosh plus grinding rock. |
+| dash slam | MagicSpellSFX/Earth/earth_spell_cast_impact_ground_rock_debris_01.ogg; ..._stone_dry_impact_03.ogg; K/Imp/impactSoft_heavy_000.ogg | Magic Spell SFX (CC BY 4.0) + Kenney impact (CC0) | Plan 14: landing slam of the Earth dash, 3D for everyone. |
 | level up | K/Int/confirmation_002.ogg; K/Int/confirmation_004.ogg; K/Int/maximize_005.ogg | Kenney interface | Main = confirmation_002 (variation _004); maximize_005 layer at -6 dB for rising feel. |
 | skill take | K/Int/confirmation_001.ogg; K/Int/select_003.ogg; K/Int/pluck_001.ogg | Kenney interface | Main = confirmation_001; pluck_001 layer at -6 dB. |
 | skill release | K/Int/minimize_004.ogg; K/Int/drop_002.ogg; K/Int/switch_003.ogg | Kenney interface | Reverse feel of take: minimize_004 main, drop_002 layer at -6 dB. |

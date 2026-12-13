@@ -46,6 +46,8 @@ namespace BuyucuArena.UI
         private Label _level, _class, _protected, _healthText, _xpText, _power, _pointsText;
         private VisualElement _points;
         private HudSlotView[] _slots;
+        private DashIndicatorView _dash;
+        private NetworkPlayerMotor _motor;
         private VisualElement _energyBar, _energyFill;
         private Label _energyText;
         private int _shownEnergy = -1, _shownEnergyMax = -1;
@@ -132,6 +134,8 @@ namespace BuyucuArena.UI
             _energyFill = _root.Q<VisualElement>("hud-energy-fill");
             _energyText = _root.Q<Label>("hud-energy-text");
             _slots = HudSlotView.CreateRow(_root.Q<VisualElement>("hud-slots"));
+            var dashHost = _root.Q<VisualElement>("hud-dash");
+            _dash = dashHost != null ? new DashIndicatorView(dashHost) : null;
 
             _shownVisible = true;
             SetVisible(false);
@@ -165,6 +169,7 @@ namespace BuyucuArena.UI
             _status = null;
             _progression = null;
             _loadout = null;
+            _motor = null;
             _lastLevel = 0;
             _milestoneEndsAt = 0f;
             _reactionEndsAt = 0f;
@@ -241,6 +246,7 @@ namespace BuyucuArena.UI
                 UpdateEnergy();
                 UpdateLevel();
                 UpdateSlots();
+                UpdateDash();
                 UpdateStatusBadges();
             }
             UpdatePoints(showPlayer);
@@ -337,6 +343,7 @@ namespace BuyucuArena.UI
                 _combat = all[i];
                 _progression = all[i].GetComponent<PlayerProgression>();
                 _loadout = all[i].GetComponent<SpellLoadout>();
+                _motor = all[i].GetComponent<NetworkPlayerMotor>();
                 BindCaster(all[i].GetComponent<PlayerCaster>());
                 _status = all[i].GetComponent<PlayerStatus>();
                 _lastLevel = _progression != null ? _progression.Level.Value : 0;
@@ -499,6 +506,14 @@ namespace BuyucuArena.UI
                 var spell = i < _caster.SlotCount ? _caster.SpellIn(i) : null;
                 _slots[i].Apply(HudSlotViewModel.Create(i, level, spell, remaining, _cooldownTotal[i], _caster.CanAfford(i)));
             }
+        }
+
+        private void UpdateDash()
+        {
+            if (_dash == null || _motor == null) return;
+            var model = DashIndicatorModel.Create(_motor.DashCharges, _motor.MaxDashCharges,
+                _motor.DashRechargeFraction, _motor.DashRechargeSeconds);
+            _dash.Apply(model, _caster != null ? _caster.Kit.Value : (byte)0);
         }
 
         /// <summary>Pulsing "K · N yetenek puanı" badge; also shown while dead (the tree is editable then).</summary>

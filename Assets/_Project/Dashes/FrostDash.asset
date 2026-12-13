@@ -24,3 +24,5 @@ MonoBehaviour:
   SlamDamage: 0
   SlamKnockback: 0
   SlamElement: 0
+  Visual: {fileID: 19290190288688881, guid: eb3ef1075cb24784cb35ca4b3cc59df1, type: 3}
+  LandVisual: {fileID: 0}

@@ -153,8 +153,6 @@ namespace BuyucuArena.Player
         /// </summary>
         public event System.Action<JumpKind> LocalJumpStarted;
 
-        /// <summary>Raised for the local owner only, on its live (non-replayed) tick, when a dodge starts.</summary>
-        public event System.Action LocalDodgeStarted;
         public event System.Action LocalLanded;
 
         // Cosmetic live-tick history only; never used by movement or restored by reconcile.
@@ -408,7 +406,6 @@ namespace BuyucuArena.Player
                 _airDodgeActive = !grounded;
                 if (liveServerTick)
                     _serverDashClock.TrySpend(TimeManager.LocalTick, definition.Charges, definition.CooldownTicks(delta), tolerance);
-                if (liveOwnerTick) LocalDodgeStarted?.Invoke();
             }
 
             dodgeActive = !controlLocked && _dash.RemainingTicks > 0;

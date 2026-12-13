@@ -48,11 +48,20 @@ namespace BuyucuArena.Tests.Feedback
             var elements = LoadElements();
             foreach (var kind in new[] { StatusKind.Burning, StatusKind.Wet, StatusKind.Chilled, StatusKind.Frozen, StatusKind.Stunned })
                 if (elements.TryGetStatus(kind, out var status)) yield return ($"Status.{kind}", status.Visual);
-            for (byte zone = 1; zone <= 3; zone++)
+            for (byte zone = 1; zone <= 4; zone++)
                 if (elements.TryGetZone(zone, out var definition)) yield return ($"Zone.{zone}", definition.Visual);
+            foreach (var dash in AllDashes())
+            {
+                yield return ($"{dash.name}.Visual", dash.Visual);
+                yield return ($"{dash.name}.LandVisual", dash.LandVisual);
+            }
             for (byte reaction = 1; reaction <= 6; reaction++)
                 if (elements.TryGetReaction(reaction, out var definition)) yield return ($"Reaction.{reaction}", definition.Visual);
         }
+
+        private static IEnumerable<BuyucuArena.Movement.DashDefinition> AllDashes() =>
+            AssetDatabase.FindAssets("t:DashDefinition", new[] { DashAssetBuilder.Folder })
+                .Select(g => AssetDatabase.LoadAssetAtPath<BuyucuArena.Movement.DashDefinition>(AssetDatabase.GUIDToAssetPath(g)));
 
         private static IEnumerable<(string label, GameObject prefab)> Present() =>
             AllVisuals().Where(v => v.prefab != null);
@@ -224,6 +233,20 @@ namespace BuyucuArena.Tests.Feedback
         }
 
         [Test]
+        public void FireTrailZoneHasItsOwnSmallLightFreeLook()
+        {
+            var elements = LoadElements();
+            Assert.IsTrue(elements.TryGetZone(4, out var trail), "zone 4 (Ateş İzi)");
+            Assert.IsTrue(elements.TryGetZone(1, out var burning));
+            Assert.IsNotNull(trail.Visual, "the fire trail needs its own visual");
+            Assert.AreNotSame(burning.Visual, trail.Visual, "the fire trail must not reuse Yanan Zemin");
+            Assert.IsNotNull(trail.Visual.GetComponent<PooledEffect>(), "zone visuals are pooled");
+            Assert.IsEmpty(trail.Visual.GetComponentsInChildren<Light>(true), "no realtime light on a trail left every few steps");
+            foreach (var system in trail.Visual.GetComponentsInChildren<ParticleSystem>(true))
+                Assert.LessOrEqual(system.main.maxParticles, 80, $"{system.name} is too heavy for a trail dropped every few steps");
+        }
+
+        [Test]
         public void SpellImpactsComeFromThePackBuilder()
         {
             foreach (var spell in LoadSpells().Spells)
@@ -240,7 +263,7 @@ namespace BuyucuArena.Tests.Feedback
                 Assert.IsTrue(elements.TryGetStatus(kind, out var status), kind.ToString());
                 Assert.IsNotNull(status.Visual, $"status {kind}");
             }
-            for (byte zone = 1; zone <= 3; zone++)
+            for (byte zone = 1; zone <= 4; zone++)
             {
                 Assert.IsTrue(elements.TryGetZone(zone, out var definition), $"zone {zone}");
                 Assert.IsNotNull(definition.Visual, $"zone {zone}");

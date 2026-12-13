@@ -9,11 +9,12 @@ namespace BuyucuArena.Player
 {
     /// <summary>
     /// Cosmetic animation for one player on every client. The local owner reads its predicted
-    /// motor state (grounded, vertical velocity, live jump/dodge events), so its own animation
+    /// motor state (grounded, vertical velocity, live jump events), so its own animation
     /// never lags input. Remote players derive motion from the smoothed Graphics position through
     /// <see cref="CharacterMotionSampler"/>. Hits come from <see cref="PlayerCombat.OnHitClient"/>,
-    /// casts from <see cref="SpellWorld.CastVisualStarted"/>. The double jump adds a short forward
-    /// flip of the Model pivot around the body centre. Nothing here affects gameplay.
+    /// casts from <see cref="SpellWorld.CastVisualStarted"/>, dashes from <see cref="PlayerDash.DashStarted"/>
+    /// (the same event for the owner and for everyone else, never guessed from speed). The double jump adds
+    /// a short forward flip of the Model pivot around the body centre. Nothing here affects gameplay.
     /// </summary>
     public sealed class PlayerAnimationDriver : NetworkBehaviour
     {
@@ -22,6 +23,7 @@ namespace BuyucuArena.Player
         private static readonly int VerticalSpeedId = Animator.StringToHash("VerticalSpeed");
         private static readonly int DoubleJumpId = Animator.StringToHash("DoubleJump");
         private static readonly int DodgeId = Animator.StringToHash("Dodge");
+        private static readonly int DashKitId = Animator.StringToHash("DashKit");
         private static readonly int CastId = Animator.StringToHash("Cast");
         private static readonly int HitId = Animator.StringToHash("Hit");
         private static readonly int SpawnId = Animator.StringToHash("Spawn");
@@ -35,6 +37,7 @@ namespace BuyucuArena.Player
         [SerializeField] private Transform modelPivot;
         [SerializeField] private PlayerCombat combat;
         [SerializeField] private NetworkPlayerMotor motor;
+        [SerializeField] private PlayerDash dash;
         [SerializeField] private MovementSettings movement;
 
         [Header("Ground probe (remote players)")]
@@ -54,7 +57,7 @@ namespace BuyucuArena.Player
         [Tooltip("Seconds for the upper-body Action layer to fade out once Cast/Hit finish.")]
         [SerializeField, Min(0.01f)] private float actionFadeSeconds = 0.15f;
 
-        [Tooltip("Knockback right after a hit must not read as a remote dodge or double jump.")]
+        [Tooltip("Knockback right after a hit must not read as a remote double jump.")]
         [SerializeField, Min(0f)] private float hitSuppressSeconds = 0.35f;
 
         private readonly RaycastHit[] _groundHits = new RaycastHit[8];
@@ -68,12 +71,18 @@ namespace BuyucuArena.Player
         private bool _subscribed;
         private bool _ownerDriven;
         private bool _pendingDoubleJump;
-        private bool _pendingDodge;
+        private bool _pendingDash;
+        private byte _pendingDashKit;
+        private bool _dashArmed;
+        private float _dashArmedAt;
+        private DashStartGate _dashGate;
+        private Vector3 _dashFrom, _dashHeading;
 
         private void Awake()
         {
             if (combat == null) combat = GetComponent<PlayerCombat>();
             if (motor == null) motor = GetComponent<NetworkPlayerMotor>();
+            if (dash == null) dash = GetComponent<PlayerDash>();
             if (animator == null) animator = GetComponentInChildren<Animator>(true);
             if (animator != null) _actionLayer = animator.GetLayerIndex(ActionLayerName);
             if (modelPivot != null)
@@ -81,9 +90,7 @@ namespace BuyucuArena.Player
                 _pivotRestPosition = modelPivot.localPosition;
                 _pivotRestRotation = modelPivot.localRotation;
             }
-            _sampler = new CharacterMotionSampler(
-                movement != null ? movement.MoveSpeed : 6f,
-                gravity: movement != null ? movement.Gravity : -20f);
+            _sampler = new CharacterMotionSampler(gravity: movement != null ? movement.Gravity : -20f);
         }
 
         public override void OnStartClient()
@@ -92,17 +99,15 @@ namespace BuyucuArena.Player
             _sampler.Reset();
             _lastKnockbackTime = float.NegativeInfinity;
             _pendingDoubleJump = false;
-            _pendingDodge = false;
+            _pendingDash = false;
+            _dashArmed = false;
             _ownerDriven = IsOwner && motor != null;
             if (!_subscribed)
             {
                 if (combat != null) combat.OnHitClient += OnHit;
                 SpellWorld.CastVisualStarted += OnCast;
-                if (_ownerDriven)
-                {
-                    motor.LocalJumpStarted += OnLocalJump;
-                    motor.LocalDodgeStarted += OnLocalDodge;
-                }
+                if (_ownerDriven) motor.LocalJumpStarted += OnLocalJump;
+                PlayerDash.DashStarted += OnDashStarted;
                 _subscribed = true;
             }
             // Late joiners must not see every existing player play the spawn flourish.
@@ -124,11 +129,10 @@ namespace BuyucuArena.Player
             if (!_subscribed) return;
             if (combat != null) combat.OnHitClient -= OnHit;
             SpellWorld.CastVisualStarted -= OnCast;
-            if (_ownerDriven && motor != null)
-            {
-                motor.LocalJumpStarted -= OnLocalJump;
-                motor.LocalDodgeStarted -= OnLocalDodge;
-            }
+            if (_ownerDriven && motor != null) motor.LocalJumpStarted -= OnLocalJump;
+            PlayerDash.DashStarted -= OnDashStarted;
+            _dashArmed = false;
+            _pendingDash = false;
             _subscribed = false;
         }
 
@@ -154,13 +158,41 @@ namespace BuyucuArena.Player
             if (kind == JumpKind.Air) _pendingDoubleJump = true;
         }
 
-        private void OnLocalDodge() => _pendingDodge = true;
+        // The event is static and fires for every player; only this player's dash drives this animator.
+        private void OnDashStarted(PlayerDash player, byte kit, Vector3 from, Vector3 to)
+        {
+            if (player != dash || animator == null || !animator.isActiveAndEnabled) return;
+            _pendingDashKit = kit;
+            if (IsOwner)
+            {
+                _pendingDash = true;
+                return;
+            }
+            // On a pure client the event arrives before the smoothed body moves: wait for the graphics (DashStartGate).
+            _dashArmed = true;
+            _dashArmedAt = Time.time;
+            _dashGate = DashStartGate.Armed();
+            _dashFrom = from;
+            _dashHeading = DashVisualMath.Heading(from, to, transform.forward);
+        }
+
+        private void UpdateDashArming()
+        {
+            if (!_dashArmed) return;
+            float along = DashVisualMath.Along(graphics.position, _dashFrom, _dashHeading);
+            if (!_dashGate.ShouldStart(Time.time - _dashArmedAt, along)) return;
+            _dashArmed = false;
+            _pendingDash = true;
+        }
 
         private void LateUpdate()
         {
+            // Checked before the animator, which sits under the graphics: a dash must not survive its player's death.
+            if (graphics == null || !graphics.gameObject.activeInHierarchy) _dashArmed = _pendingDash = false;
             if (!IsClientStarted || animator == null || !animator.isActiveAndEnabled || graphics == null) return;
 
-            bool doubleJump, dodge, grounded;
+            UpdateDashArming();
+            bool doubleJump, grounded;
             float verticalSpeed;
             Vector3 position = graphics.position;
             if (_ownerDriven)
@@ -170,12 +202,9 @@ namespace BuyucuArena.Player
                 _sampler.Grounded = grounded;
                 _sampler.Push(position, Time.time);
                 _sampler.ConsumeDoubleJump();
-                _sampler.ConsumeDodge();
                 verticalSpeed = grounded ? 0f : motor.PredictedVerticalVelocity;
                 doubleJump = _pendingDoubleJump;
-                dodge = _pendingDodge;
                 _pendingDoubleJump = false;
-                _pendingDodge = false;
             }
             else
             {
@@ -183,10 +212,9 @@ namespace BuyucuArena.Player
                 _sampler.Push(position, Time.time);
                 grounded = _sampler.Grounded;
                 verticalSpeed = _sampler.VerticalSpeed;
-                // Inferred events during knockback are dropped on purpose, not deferred.
+                // An inferred double jump during knockback is dropped on purpose, not deferred.
                 bool suppressed = Time.time - _lastKnockbackTime < hitSuppressSeconds;
                 doubleJump = _sampler.ConsumeDoubleJump() && !suppressed;
-                dodge = _sampler.ConsumeDodge() && !suppressed;
             }
 
             if (doubleJump)
@@ -194,8 +222,12 @@ namespace BuyucuArena.Player
                 animator.SetTrigger(DoubleJumpId);
                 StartFlip();
             }
-            if (dodge)
+            if (_pendingDash)
+            {
+                _pendingDash = false;
+                animator.SetInteger(DashKitId, _pendingDashKit);
                 animator.SetTrigger(DodgeId);
+            }
 
             animator.SetFloat(SpeedId, _sampler.PlanarSpeed, speedDampSeconds, Time.deltaTime);
             animator.SetFloat(VerticalSpeedId, verticalSpeed);

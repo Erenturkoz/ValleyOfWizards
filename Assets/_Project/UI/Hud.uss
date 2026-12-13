@@ -826,3 +826,126 @@
     -unity-background-image-tint-color: rgb(120, 165, 235);
     opacity: 0.4;
 }
+
+/* ---------- Dash box beside the spell slots (built by DashIndicatorView) ----------
+   Same frame and key chip as a slot, a little narrower. The class colour (.class-*) tints the frame and the pips; the three
+   states differ without colour too: ready = thick frame, every pip filled, no number; recharging with a charge
+   left = some pips hollow plus the seconds; empty = every pip hollow, the seconds and the dark shade. */
+
+/* Slots and the dash box share one centred row inside the 700 px panel: 6 x (84 + 2 x 8) + 16 + 72 + 8 = 696. */
+.hud-slotrow {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.hud-slotrow .hud-slot {
+    margin: 0 8px 16px 8px;
+}
+
+.hud-dash {
+    margin: 0 8px 16px 16px;
+    width: 72px;
+    height: 84px;
+    border-radius: 5px;
+    border-width: 2px;
+    background-color: #0C0912;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.hud-dash .unity-label {
+    margin: 0;
+    padding: 0;
+}
+
+.hud-dash__sweep {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.hud-dash__pips {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 7px;
+    height: 16px;
+}
+
+.hud-dash__pip {
+    width: 15px;
+    height: 15px;
+    margin: 0 2px;
+    border-radius: 8px;
+    border-width: 3px;
+    border-color: var(--ba-none);
+    background-color: transparent;
+}
+
+.hud-dash.class-fire .hud-dash__pip { border-color: var(--ba-fire); }
+.hud-dash.class-frost .hud-dash__pip { border-color: var(--ba-frost); }
+.hud-dash.class-storm .hud-dash__pip { border-color: var(--ba-storm); }
+.hud-dash.class-water .hud-dash__pip { border-color: var(--ba-water); }
+.hud-dash.class-earth .hud-dash__pip { border-color: var(--ba-earth); }
+
+.hud-dash.class-fire .hud-dash__pip--full { background-color: var(--ba-fire); }
+.hud-dash.class-frost .hud-dash__pip--full { background-color: var(--ba-frost); }
+.hud-dash.class-storm .hud-dash__pip--full { background-color: var(--ba-storm); }
+.hud-dash.class-water .hud-dash__pip--full { background-color: var(--ba-water); }
+.hud-dash.class-earth .hud-dash__pip--full { background-color: var(--ba-earth); }
+.hud-dash.class-none .hud-dash__pip--full { background-color: var(--ba-none); }
+
+.hud-dash__name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 20px;
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-style: bold;
+    font-size: 17px;
+    color: var(--ba-gold-hi);
+    -unity-text-align: middle-center;
+}
+
+.hud-dash__time {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 18px;
+    font-size: 24px;
+    color: #FFFFFF;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: var(--ba-outline);
+}
+
+.hud-dash .hud-dash__key {
+    position: absolute;
+    left: 50%;
+    bottom: -15px;
+    translate: -50% 0;
+    min-width: 30px;
+    height: 26px;
+    padding: 0 8px;
+    border-width: 1px;
+    border-color: var(--ba-gold-lo);
+    border-radius: 4px;
+    background-color: var(--ba-panel-solid);
+    -unity-font-definition: url("Fonts/AlegreyaSans-Bold.asset");
+    -unity-font-style: bold;
+    font-size: 17px;
+    color: var(--ba-gold-hi);
+    -unity-text-align: middle-center;
+}
+
+.hud-dash.hud-dash--ready {
+    border-width: 3px;
+}
+
+.hud-dash.hud-dash--empty {
+    border-color: var(--ba-stone);
+}

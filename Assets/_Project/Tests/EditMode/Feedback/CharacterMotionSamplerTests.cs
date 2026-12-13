@@ -18,7 +18,7 @@ namespace BuyucuArena.Tests.Feedback
         [SetUp]
         public void SetUp()
         {
-            _sampler = new CharacterMotionSampler(MoveSpeed);
+            _sampler = new CharacterMotionSampler();
             _position = Vector3.zero;
             _velocity = Vector3.zero;
             _time = 0f;
@@ -41,7 +41,7 @@ namespace BuyucuArena.Tests.Feedback
         [Test]
         public void PlanarSpeed_FromSamples()
         {
-            var sampler = new CharacterMotionSampler(MoveSpeed);
+            var sampler = new CharacterMotionSampler();
             sampler.Push(new Vector3(0f, 0f, 0f), 0f);
             sampler.Push(new Vector3(2f, 0f, 0f), 0.5f);
             Assert.That(sampler.PlanarSpeed, Is.EqualTo(4f).Within(1e-4f));
@@ -96,28 +96,6 @@ namespace BuyucuArena.Tests.Feedback
         }
 
         [Test]
-        public void Dodge_DetectedOnPlanarSpike()
-        {
-            _velocity = new Vector3(MoveSpeed, 0f, 0f);
-            Step(20, grounded: true, gravity: false);
-            Assert.That(_sampler.ConsumeDodge(), Is.False);
-
-            _velocity = new Vector3(MoveSpeed * CharacterMotionSampler.DodgeSpeedFactor + 1f, 0f, 0f);
-            Step(4, grounded: true, gravity: false);
-            Assert.That(_sampler.ConsumeDodge(), Is.True);
-            Assert.That(_sampler.ConsumeDodge(), Is.False);
-
-            Step(6, grounded: true, gravity: false);
-            Assert.That(_sampler.ConsumeDodge(), Is.False, "One burst is one dodge.");
-
-            _velocity = new Vector3(MoveSpeed, 0f, 0f);
-            Step(10, grounded: true, gravity: false);
-            _velocity = new Vector3(25f, 0f, 0f);
-            Step(4, grounded: true, gravity: false);
-            Assert.That(_sampler.ConsumeDodge(), Is.True, "Slowing down re-arms the next dodge.");
-        }
-
-        [Test]
         public void NoiseBelowThreshold_NoEvents()
         {
             var random = new System.Random(7);
@@ -128,14 +106,13 @@ namespace BuyucuArena.Tests.Feedback
                 Step(1, grounded: i % 50 < 25, gravity: false);
             }
 
-            // A single-frame hitch above the dodge speed is not a dodge.
+            // A single-frame hitch is not a double jump either.
             _velocity = new Vector3(MoveSpeed * 2.2f, 0f, 0f);
             Step(1, grounded: true, gravity: false);
             _velocity = new Vector3(MoveSpeed, 0f, 0f);
             Step(5, grounded: true, gravity: false);
 
             Assert.That(_sampler.ConsumeDoubleJump(), Is.False);
-            Assert.That(_sampler.ConsumeDodge(), Is.False);
             Assert.That(_sampler.PlanarSpeed, Is.EqualTo(MoveSpeed).Within(1.5f));
         }
 
@@ -155,12 +132,18 @@ namespace BuyucuArena.Tests.Feedback
             Step(1, grounded: true, gravity: false);
             _velocity = new Vector3(MoveSpeed, 0f, 0f);
             Step(3, grounded: true, gravity: false);
-            Assert.That(_sampler.ConsumeDoubleJump(), Is.False);
-            Assert.That(_sampler.ConsumeDodge(), Is.False, "A one-frame hitch at 30 fps is not a dodge.");
+            Assert.That(_sampler.ConsumeDoubleJump(), Is.False, "A one-frame hitch at 30 fps is not a double jump.");
+        }
 
+        [Test]
+        public void ADashSizedBurst_IsJustSpeed_NotAnAnimationEvent()
+        {
+            _velocity = new Vector3(MoveSpeed, 0f, 0f);
+            Step(20, grounded: true, gravity: false);
             _velocity = new Vector3(25f, 0f, 0f);
-            Step(1, grounded: true, gravity: false);
-            Assert.That(_sampler.ConsumeDodge(), Is.True, "A real dodge covers enough distance in one 30 fps frame.");
+            Step(8, grounded: true, gravity: false);
+            Assert.That(_sampler.ConsumeDoubleJump(), Is.False);
+            Assert.That(_sampler.PlanarSpeed, Is.GreaterThan(MoveSpeed), "Speed still follows the real motion.");
         }
 
         [Test]
@@ -169,7 +152,7 @@ namespace BuyucuArena.Tests.Feedback
             _velocity = new Vector3(MoveSpeed, 0f, 0f);
             Step(10, grounded: true, gravity: false);
             _sampler.Push(_position + new Vector3(30f, 0f, 0f), _time + _dt);
-            Assert.That(_sampler.ConsumeDodge(), Is.False);
+            Assert.That(_sampler.ConsumeDoubleJump(), Is.False);
             Assert.That(_sampler.PlanarSpeed, Is.EqualTo(0f));
         }
     }

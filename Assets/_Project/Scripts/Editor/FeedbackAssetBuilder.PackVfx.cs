@@ -266,6 +266,7 @@ namespace BuyucuArena.Editor
 
             ApplyWaterEarthVfx(catalog);
             ApplyReadability();
+            ApplyDashVfx(catalog);
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[FeedbackAssetBuilder] Pack VFX built under {VfxPrefabsFolder} ({converted} material(s) converted).");

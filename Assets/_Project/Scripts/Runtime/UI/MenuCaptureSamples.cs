@@ -11,6 +11,39 @@ namespace BuyucuArena.UI
     /// </summary>
     public sealed class MenuCaptureSamples : MonoBehaviour
     {
+        /// <summary>One look of the dash box: which class, how many of its charges are ready, how far the next one is.</summary>
+        [System.Serializable]
+        public struct DashSample
+        {
+            public byte kit;
+            public int charges;
+            public int maxCharges;
+            [Range(0f, 1f)] public float recharge;
+            public float seconds;
+
+            public DashSample(byte kit, int charges, int maxCharges, float recharge, float seconds)
+            {
+                this.kit = kit;
+                this.charges = charges;
+                this.maxCharges = maxCharges;
+                this.recharge = recharge;
+                this.seconds = seconds;
+            }
+        }
+
+        /// <summary>
+        /// 0: Ateş ready, 1: Ateş empty, then one shot each: Su at 1 of 2 charges, Su ready (2 of 2), Buz empty.
+        /// The first two are used for the three Ateş HUD shots; the rest get their own picture.
+        /// </summary>
+        public DashSample[] dashSamples =
+        {
+            new DashSample(0, 1, 1, 1f, 0f),
+            new DashSample(0, 0, 1, 0.35f, 1.3f),
+            new DashSample(3, 1, 2, 0.45f, 1.3f),
+            new DashSample(3, 2, 2, 1f, 0f),
+            new DashSample(1, 0, 1, 0.7f, 0.7f),
+        };
+
         public UIElements.VisualTreeAsset hud;
         public UIElements.VisualTreeAsset skillTree;
         public UIElements.VisualTreeAsset lobby;

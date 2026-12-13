@@ -3,7 +3,8 @@
         Match HUD (Plan 10 layout, mockup hud-a.html). Names are looked up by HudScreen.cs, HudSlotView.cs,
         KillFeedView.cs, ScoreboardView.cs and MenuCapture.cs; keep them in sync. Colours come from Common.uss;
         Hud.uss adds layout and the HUD-only frames built from Common.uss variables.
-        The six spell slots are created in code (HudSlotView) inside hud-slots; scoreboard rows inside scoreboard-rows.
+        The six spell slots are created in code (HudSlotView) inside hud-slots, the dash box (DashIndicatorView)
+        inside hud-dash beside them; scoreboard rows inside scoreboard-rows.
     -->
     <Style src="Hud.uss" />
     <ui:VisualElement name="hud-root" class="hud hidden" picking-mode="Ignore">
@@ -76,7 +77,10 @@
                         <ui:Label name="hud-energy-text" text="" class="numeric hud-energy-text" picking-mode="Ignore" />
                     </ui:VisualElement>
 
-                    <ui:VisualElement name="hud-slots" class="row hud-slots" picking-mode="Ignore" />
+                    <ui:VisualElement class="hud-slotrow" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-slots" class="row hud-slots" picking-mode="Ignore" />
+                        <ui:VisualElement name="hud-dash" class="hud-dash" picking-mode="Ignore" />
+                    </ui:VisualElement>
 
                     <ui:VisualElement class="row hud-progress" picking-mode="Ignore">
                         <ui:VisualElement name="hud-level-badge" class="hud-level-badge" picking-mode="Ignore">

@@ -103,22 +103,49 @@ namespace BuyucuArena.UI
             if (hud != null)
             {
                 var slots = HudSlotView.CreateRow(hud.Q("hud-slots"));
+                var dashHost = hud.Q("hud-dash");
+                var dash = dashHost != null ? new DashIndicatorView(dashHost) : null;
+                var dashSamples = samples.dashSamples ?? System.Array.Empty<MenuCaptureSamples.DashSample>();
+                ApplyDash(dash, dashSamples, 0);
                 FillHud(hud, slots, samples, 1, 150, 150, 3, 3, 0.3f, "12/40", 0,
                     new float[6], new float[6], 100f);
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("hud_level1.png");
 
                 // Level 8: Q chosen, E not chosen yet, Patlama on cooldown, Q in its 5 s tree-change lock.
+                ApplyDash(dash, dashSamples, 1);
                 FillHud(hud, slots, samples, 8, 112, 165, 2, 3, 0.55f, "520/700", 2,
                     new[] { 0f, 2.1f, 4.2f, 0f, 0f, 0f }, new[] { 0f, 3f, 5f, 0f, 0f, 0f }, 64f);
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("hud_level8.png");
 
                 // Level 16: every slot open, Meteor cooling, low health.
+                ApplyDash(dash, dashSamples, 0);
                 FillHud(hud, slots, samples, 16, 38, 190, 1, 3, 0.2f, "2150/2400", 1,
                     new[] { 0f, 0f, 0f, 0.6f, 0f, 14.3f }, new[] { 0f, 0f, 0f, 1f, 0f, 25f }, 12f);
                 yield return new WaitForSecondsRealtime(StepSeconds);
                 yield return Shot("hud_level16.png");
+
+                // The other classes' dash boxes (Su at 1 of 2 charges, Su ready, Buz empty), one picture each.
+                for (int i = 2; i < dashSamples.Length; i++)
+                {
+                    ApplyDash(dash, dashSamples, i);
+                    var classLabel = hud.Q<Label>("hud-class");
+                    if (classLabel != null)
+                    {
+                        classLabel.text = ClassPalette.NameOf(dashSamples[i].kit);
+                        classLabel.style.color = ClassPalette.ColorOf(dashSamples[i].kit);
+                    }
+                    yield return new WaitForSecondsRealtime(StepSeconds);
+                    yield return Shot("hud_dash_" + i + ".png");
+                }
+                ApplyDash(dash, dashSamples, 0);
+                var fireLabel = hud.Q<Label>("hud-class");
+                if (fireLabel != null)
+                {
+                    fireLabel.text = ClassPalette.NameOf(0);
+                    fireLabel.style.color = ClassPalette.ColorOf(0);
+                }
 
                 FillKillFeed(hud, samples);
                 yield return new WaitForSecondsRealtime(StepSeconds);
@@ -250,6 +277,14 @@ namespace BuyucuArena.UI
             if (label == null) return;
             label.text = text;
             label.RemoveFromClassList("hidden");
+        }
+
+        private static void ApplyDash(DashIndicatorView view, MenuCaptureSamples.DashSample[] samples, int index)
+        {
+            if (view == null || index < 0 || index >= samples.Length) return;
+            var sample = samples[index];
+            var model = DashIndicatorModel.Create(sample.charges, sample.maxCharges, sample.recharge, sample.seconds);
+            view.Apply(model, sample.kit);
         }
 
         // Fire kit sample loadout per slot: Ateş Topu, Patlama, Kıvılcım, Rüzgâr Darbesi, Lav Gölü, Meteor.

@@ -61,12 +61,13 @@ namespace BuyucuArena.Feedback
             _retiring.Add(new Retiring { Effect = effect, At = Time.time + effect.Lifetime });
         }
 
-        /// <summary>Plays a one-shot effect that returns to the pool after its lifetime.</summary>
-        public void PlayOnce(GameObject prefab, Vector3 position, Quaternion rotation)
+        /// <summary>Plays a one-shot effect that returns to the pool after its lifetime; null when there is no prefab.</summary>
+        public PooledEffect PlayOnce(GameObject prefab, Vector3 position, Quaternion rotation)
         {
             var effect = Get(prefab, position, rotation);
             if (effect != null)
                 _retiring.Add(new Retiring { Effect = effect, At = Time.time + effect.Lifetime });
+            return effect;
         }
 
         public void Tick()

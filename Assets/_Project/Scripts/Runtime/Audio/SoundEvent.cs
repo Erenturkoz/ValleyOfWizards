@@ -7,6 +7,7 @@ namespace BuyucuArena.Audio
         PlayerHurt, PlayerDeath, Jump, Land, Dodge, LevelUp, SkillTake, SkillRelease,
         SkillLocked, CountdownBeep, MatchStart, Victory, UiHover, UiClick, UiBack, MenuMusic,
         LevelUpRemote, Melt,
-        HealthPotion, EnergyPotion, CrateBreak, NoEnergy
+        HealthPotion, EnergyPotion, CrateBreak, NoEnergy,
+        DashFire, DashFrost, DashStorm, DashWater, DashEarth, DashSlam
     }
 }

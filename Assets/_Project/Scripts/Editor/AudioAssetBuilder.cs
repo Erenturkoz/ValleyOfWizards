@@ -55,6 +55,12 @@ namespace BuyucuArena.Editor
                 Entry(SoundEvent.EnergyPotion, -8, false, Layer("I/glass_003", -4), Magic("L/zap_blast_sparkle_bright_03", -9)),
                 Entry(SoundEvent.CrateBreak, -6, false, Layer("P/impactSoft_heavy_000", -2), Magic("E/stone_dry_impact_01|E/stone_dry_impact_02", -8), Layer("R/dropLeather", -12, 0.05f)),
                 Entry(SoundEvent.NoEnergy, -14, true, Layer("I/error_001")),
+                Entry(SoundEvent.DashFire, -8, false, Magic("F/fireball_burst_bright_05|F/fireball_burst_bright_08", -6), Magic("W/cast_air_transient_whoosh_06", -9)),
+                Entry(SoundEvent.DashFrost, -8, false, Magic("I/whoosh_belly_02|I/whoosh_belly_03", -6), Magic("I/fast_impact_05", -12)),
+                Entry(SoundEvent.DashStorm, -8, false, Magic("L/zap_blast_sparkle_bright_06|L/zap_blast_sparkle_bright_08", -6), Magic("L/impact_static_light_explode_short_03", -10, 60)),
+                Entry(SoundEvent.DashWater, -8, false, Magic("Wa/splash_whoosh_03", -6), Magic("Wa/soft_drop_02", -12)),
+                Entry(SoundEvent.DashEarth, -8, false, Magic("E/magic_whoosh_01", -6), Magic("E/morph_rocks_02", -12)),
+                Entry(SoundEvent.DashSlam, -4, false, Magic("E/impact_ground_rock_debris_01", -3), Magic("E/stone_dry_impact_03", -7), Layer("P/impactSoft_heavy_000", -6)),
                 Entry(SoundEvent.MenuMusic, 0, false, new SoundLayer { clips = new[] { LoadClip("Assets/ThirdParty/Audio/Music/The_Old_Tower_Inn.mp3") } })
             };
             bank.spells = BuildSpellEntries();
