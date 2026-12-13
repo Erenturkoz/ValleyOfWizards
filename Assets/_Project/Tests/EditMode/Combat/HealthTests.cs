@@ -5,6 +5,21 @@ namespace BuyucuArena.Tests.Combat
 {
     public class HealthTests
     {
+        [TestCase(100, 40, 140, 40)]
+        [TestCase(130, 40, 150, 20)]
+        [TestCase(150, 40, 150, 0)]
+        [TestCase(0, 40, 0, 0)]
+        [TestCase(100, 0, 100, 0)]
+        [TestCase(100, -1, 100, 0)]
+        [TestCase(100, int.MaxValue, 150, 50)]
+        public void Heal_ReturnsActualGain(int current, int amount, int expected, int gained)
+        {
+            var health = new Health(150);
+            health.ApplyDamage(150 - current, 1);
+            Assert.That(health.Heal(amount), Is.EqualTo(gained));
+            Assert.That(health.Current, Is.EqualTo(expected));
+        }
+
         [Test]
         public void SetMax_Increase_HealsByDifference()
         {

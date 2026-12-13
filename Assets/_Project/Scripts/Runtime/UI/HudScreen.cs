@@ -1,3 +1,4 @@
+using BuyucuArena.Audio;
 using BuyucuArena.Combat;
 using BuyucuArena.Elements;
 using BuyucuArena.Match;
@@ -13,7 +14,8 @@ namespace BuyucuArena.UI
     /// Match HUD (UIDocument Hud.uxml, Plan 7 layout). Visible only while a match is Playing; the timer
     /// and kill feed stay up while spectating, the player panel only for a living local player.
     /// Six spell slots (HudSlotView/HudSlotViewModel), level badge + XP, and the pulsing
-    /// "Tab · N puan" badge while skill points are unspent. The Tab tree screen is SkillTreeScreen.
+    /// "K · N yetenek puanı" badge while skill points are unspent, match info (time, rank, kills) top left
+    /// and the key hints. The K tree screen is SkillTreeScreen; the Tab table is ScoreboardView.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class HudScreen : MonoBehaviour
@@ -36,10 +38,21 @@ namespace BuyucuArena.UI
 
         private VisualElement _root;
         private Label _timer, _remaining, _reaction, _milestone, _death, _deathSub;
-        private VisualElement _player, _hearts, _healthFill, _xpFill, _statuses;
+        private VisualElement _player, _hearts, _healthFill, _healthLag, _xpFill, _statuses;
+        private Label _rank, _kills;
+        private int _shownRank = -1, _shownRankTotal = -1;
+        private int _scoreSignature = int.MinValue;
+        private int _shownKills = -1;
         private Label _level, _class, _protected, _healthText, _xpText, _power, _pointsText;
         private VisualElement _points;
         private HudSlotView[] _slots;
+        private VisualElement _energyBar, _energyFill;
+        private Label _energyText;
+        private int _shownEnergy = -1, _shownEnergyMax = -1;
+        private float _energyFlashEndsAt, _nextNoEnergySound;
+        private bool _energyFlashing;
+        private const float EnergyFlashSeconds = 0.25f;
+        private const float NoEnergySoundGap = 0.2f;
         private readonly float[] _cooldownTotal = new float[SpellSlots.Count];
         private readonly float[] _cooldownLast = new float[SpellSlots.Count];
         private int _shownPoints = -1;
@@ -103,6 +116,9 @@ namespace BuyucuArena.UI
             _statuses = _root.Q<VisualElement>("hud-statuses");
             _hearts = _root.Q<VisualElement>("hud-hearts");
             _healthFill = _root.Q<VisualElement>("hud-health-fill");
+            _healthLag = _root.Q<VisualElement>("hud-health-lag");
+            _rank = _root.Q<Label>("hud-rank");
+            _kills = _root.Q<Label>("hud-kills");
             _xpFill = _root.Q<VisualElement>("hud-xp-fill");
             _level = _root.Q<Label>("hud-level");
             _class = _root.Q<Label>("hud-class");
@@ -112,6 +128,9 @@ namespace BuyucuArena.UI
             _power = _root.Q<Label>("hud-power");
             _points = _root.Q<VisualElement>("hud-points");
             _pointsText = _root.Q<Label>("hud-points-text");
+            _energyBar = _root.Q<VisualElement>("hud-energy-bar");
+            _energyFill = _root.Q<VisualElement>("hud-energy-fill");
+            _energyText = _root.Q<Label>("hud-energy-text");
             _slots = HudSlotView.CreateRow(_root.Q<VisualElement>("hud-slots"));
 
             _shownVisible = true;
@@ -124,6 +143,7 @@ namespace BuyucuArena.UI
 
         private void OnDisable()
         {
+            BindCaster(null);
             MatchEvents.OnLocalDied -= HandleDied;
             MatchEvents.OnLocalEliminated -= HandleEliminated;
             ReactionEvents.OnReaction -= HandleReaction;
@@ -141,7 +161,7 @@ namespace BuyucuArena.UI
             _dead = false;
             _eliminated = false;
             _combat = null;
-            _caster = null;
+            BindCaster(null);
             _status = null;
             _progression = null;
             _loadout = null;
@@ -154,6 +174,10 @@ namespace BuyucuArena.UI
         private void InvalidateCaches()
         {
             _shownSeconds = _shownRemaining = _shownHealth = _shownMax = -1;
+            _shownEnergy = _shownEnergyMax = -1;
+            _shownRank = _shownRankTotal = -1;
+            _scoreSignature = int.MinValue;
+            _shownKills = -1;
             _shownStocks = _shownTotal = _shownLevel = _shownPower = _shownXp = _shownKit = -1;
             _shownPoints = -1;
             for (int i = 0; i < _cooldownTotal.Length; i++) _cooldownTotal[i] = _cooldownLast[i] = 0f;
@@ -214,6 +238,7 @@ namespace BuyucuArena.UI
             if (showPlayer)
             {
                 UpdateStatus(director);
+                UpdateEnergy();
                 UpdateLevel();
                 UpdateSlots();
                 UpdateStatusBadges();
@@ -235,6 +260,32 @@ namespace BuyucuArena.UI
             {
                 _shownRemaining = left;
                 _remaining.text = "Kalan: " + left + " oyuncu";
+            }
+            UpdateMatchScore(director);
+        }
+
+        private void UpdateMatchScore(MatchDirector director)
+        {
+            if (!director.IsClientStarted) return;
+            int me = director.LocalClientId;
+            var scores = director.Scores;
+            int signature = ScoreboardRules.Signature(scores);
+            if (signature != _scoreSignature)
+            {
+                _scoreSignature = signature;
+                int rank = ScoreboardRules.RankOfClient(scores, me);
+                if (rank != _shownRank || scores.Count != _shownRankTotal)
+                {
+                    _shownRank = rank;
+                    _shownRankTotal = scores.Count;
+                    _rank.text = ScoreboardRules.RankLabel(rank, scores.Count);
+                }
+            }
+            int kills = ScoreboardRules.KillsOf(scores, me);
+            if (kills != _shownKills)
+            {
+                _shownKills = kills;
+                _kills.text = kills.ToString();
             }
         }
 
@@ -286,7 +337,7 @@ namespace BuyucuArena.UI
                 _combat = all[i];
                 _progression = all[i].GetComponent<PlayerProgression>();
                 _loadout = all[i].GetComponent<SpellLoadout>();
-                _caster = all[i].GetComponent<PlayerCaster>();
+                BindCaster(all[i].GetComponent<PlayerCaster>());
                 _status = all[i].GetComponent<PlayerStatus>();
                 _lastLevel = _progression != null ? _progression.Level.Value : 0;
                 InvalidateCaches();
@@ -303,9 +354,9 @@ namespace BuyucuArena.UI
             {
                 // Several levels can arrive at once; announce the highest milestone crossed.
                 _milestoneText = Crossed(_lastLevel, level, ProgressionRules.UltimateLevel) ? "Son büyü hazır: R"
-                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(4)) ? "F slotu açıldı! (Tab)"
-                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(3)) ? "E slotu açıldı! (Tab)"
-                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(2)) ? "Q slotu açıldı! (Tab)"
+                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(4)) ? "F slotu açıldı! (K)"
+                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(3)) ? "E slotu açıldı! (K)"
+                    : Crossed(_lastLevel, level, SpellSlots.UnlockLevel(2)) ? "Q slotu açıldı! (K)"
                     : LevelNames[Mathf.Clamp(level, 1, ProgressionRules.MaxLevel)];
                 _milestoneEndsAt = Time.unscaledTime + MilestoneSeconds;
             }
@@ -325,6 +376,7 @@ namespace BuyucuArena.UI
                 _healthText.text = health + " / " + max;
                 float fill = Mathf.Clamp01(health / (float)max);
                 _healthFill.style.width = new Length(fill * 100f, LengthUnit.Percent);
+                _healthLag.style.width = new Length(fill * 100f, LengthUnit.Percent);
                 bool low = fill < LowHealth;
                 if (low != _shownLow)
                 {
@@ -364,6 +416,41 @@ namespace BuyucuArena.UI
                 _class.text = ClassPalette.NameOf(kit);
                 _class.style.color = ClassPalette.ColorOf(kit);
             }
+        }
+
+        private void BindCaster(PlayerCaster caster)
+        {
+            if (_caster == caster) return;
+            if (_caster != null) _caster.CastRefusedNoEnergy -= HandleNoEnergy;
+            _caster = caster;
+            if (_caster != null) _caster.CastRefusedNoEnergy += HandleNoEnergy;
+        }
+
+        private void HandleNoEnergy(int slot)
+        {
+            _energyFlashEndsAt = Time.unscaledTime + EnergyFlashSeconds;
+            if (Time.unscaledTime < _nextNoEnergySound) return;
+            _nextNoEnergySound = Time.unscaledTime + NoEnergySoundGap;
+            SoundPlayer.Play(SoundEvent.NoEnergy);
+        }
+
+        private void UpdateEnergy()
+        {
+            if (_caster == null || _energyBar == null) return;
+            float max = _caster.MaxEnergy;
+            int whole = EnergyBarModel.Whole(_caster.Energy, max);
+            int cap = Mathf.FloorToInt(max);
+            if (whole != _shownEnergy || cap != _shownEnergyMax)
+            {
+                _shownEnergy = whole;
+                _shownEnergyMax = cap;
+                _energyFill.style.width = new Length(EnergyBarModel.Fraction(whole, max) * 100f, LengthUnit.Percent);
+                _energyText.text = EnergyBarModel.Label(whole, max);
+            }
+            bool flashing = Time.unscaledTime < _energyFlashEndsAt;
+            if (flashing == _energyFlashing) return;
+            _energyFlashing = flashing;
+            _energyBar.EnableInClassList("hud-energy--flash", flashing);
         }
 
         private void UpdateLevel()
@@ -410,15 +497,15 @@ namespace BuyucuArena.UI
                 if (remaining > _cooldownLast[i] + 0.01f) _cooldownTotal[i] = remaining;
                 _cooldownLast[i] = remaining;
                 var spell = i < _caster.SlotCount ? _caster.SpellIn(i) : null;
-                _slots[i].Apply(HudSlotViewModel.Create(i, level, spell, remaining, _cooldownTotal[i]));
+                _slots[i].Apply(HudSlotViewModel.Create(i, level, spell, remaining, _cooldownTotal[i], _caster.CanAfford(i)));
             }
         }
 
-        /// <summary>Pulsing "Tab · N puan" badge; also shown while dead (the tree is editable then).</summary>
+        /// <summary>Pulsing "K · N yetenek puanı" badge; also shown while dead (the tree is editable then).</summary>
         private void UpdatePoints(bool showPlayer)
         {
             int points = _progression != null && !_eliminated ? _progression.UnspentPoints : 0;
-            bool show = points > 0 && (showPlayer || _dead) && !PlayerInputReader.TreeOpen;
+            bool show = HudBadgeRules.ShowPointsBadge(points, showPlayer, _dead, PlayerInputReader.TreeOpen);
             ShowPoints(_points, _pointsText, show ? points : 0, ref _shownPoints);
             if (!show) return;
             if (Time.unscaledTime >= _nextPulse)
@@ -434,7 +521,7 @@ namespace BuyucuArena.UI
             if (badge == null || points == shown) return;
             shown = points;
             badge.EnableInClassList("hidden", points <= 0);
-            if (points > 0 && text != null) text.text = points + " puan";
+            if (points > 0 && text != null) text.text = HudBadgeRules.PointsText(points);
         }
 
         private void UpdateStatusBadges()

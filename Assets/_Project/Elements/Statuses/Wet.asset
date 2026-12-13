@@ -20,4 +20,4 @@ MonoBehaviour:
   moveMultiplier: 1
   locksControl: 0
   tint: {r: 0, g: 0, b: 1, a: 1}
-  visual: {fileID: 2330648330367548416, guid: 557c0dbc82fc4e648a4d963c9e3c3cc1, type: 3}
+  visual: {fileID: 7094241575261830601, guid: f930958ebb463bc49820f50977a649cc, type: 3}

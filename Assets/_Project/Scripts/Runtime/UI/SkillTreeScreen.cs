@@ -1,4 +1,7 @@
+using System;
+using BuyucuArena.Audio;
 using BuyucuArena.Match;
+using BuyucuArena.Progression;
 using BuyucuArena.Player;
 using BuyucuArena.Spells;
 using UnityEngine;
@@ -7,7 +10,7 @@ using UnityEngine.UIElements;
 namespace BuyucuArena.UI
 {
     /// <summary>
-    /// Tab skill tree screen (UIDocument SkillTree.uxml). Owns the Tab toggle (PlayerInputReader.TreeOpen):
+    /// K skill tree screen (UIDocument SkillTree.uxml). Owns the K toggle (PlayerInputReader.TreeOpen):
     /// while open the player still moves but cannot aim or cast, and the cursor is free. Works while
     /// dead (the retained owned player object keeps the tree RPCs). Clicks only send
     /// RequestTake/RequestRelease; the screen repaints from the synchronised state (TreeChanged).
@@ -15,6 +18,11 @@ namespace BuyucuArena.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class SkillTreeScreen : MonoBehaviour
     {
+        public static event Action<SoundEvent> SoundFeedback;
+        private SkillTreeState _soundState;
+        private TreePreview _soundPreview;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSoundFeedback() => SoundFeedback = null;
         [SerializeField] private SpellCatalog catalog;
 
         private const float FindInterval = 0.5f;
@@ -133,6 +141,8 @@ namespace BuyucuArena.UI
             _input = progression.GetComponent<PlayerInputReader>();
             _loadout = progression.GetComponent<SpellLoadout>();
             _progression.TreeChanged += MarkDirty;
+            _soundState = _progression.TreeState;
+            _soundPreview = TreePreview.None;
             _dirty = true;
         }
 
@@ -146,9 +156,34 @@ namespace BuyucuArena.UI
             _loadout = null;
             _model = null;
             _hovered = null;
+            _soundPreview = TreePreview.None;
         }
 
-        private void MarkDirty() => _dirty = true;
+        private void MarkDirty()
+        {
+            _dirty = true;
+            if (_progression == null) return;
+            var director = MatchDirector.Instance;
+            UpdateSoundState(_progression.TreeState, director != null && director.Phase.Value == MatchPhase.Playing);
+        }
+
+        private void UpdateSoundState(SkillTreeState next, bool playing)
+        {
+            if (!playing) _soundPreview = TreePreview.None;
+            if (next.Taken == _soundState.Taken && next.OptionBits == _soundState.OptionBits) return;
+            // Only an acknowledged local request can produce feedback. Resets and unrelated syncs are silent.
+            ulong nodeBit = 1UL << _soundPreview.Node;
+            bool matches = _soundPreview.Valid && (next.Taken == (_soundPreview.Release
+                ? _soundState.Taken & ~_soundPreview.Released
+                : (_soundState.Taken & ~_soundPreview.Released) | nodeBit)) &&
+                (_soundPreview.Release || ((next.OptionBits & nodeBit) != 0) == (_soundPreview.Option != 0));
+            var preview = _soundPreview;
+            _soundState = next;
+            _soundPreview = TreePreview.None;
+            if (!matches) return;
+            SoundFeedback?.Invoke(preview.Release ? SoundEvent.SkillRelease : SoundEvent.SkillTake);
+            if (preview.ChangedSlots != 0) SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+        }
 
         private void Refresh(bool dead)
         {
@@ -190,14 +225,24 @@ namespace BuyucuArena.UI
         private void OnTake(byte node, byte option)
         {
             var view = _model?.Option(node, option);
-            if (view == null || !view.CanTake || _progression == null) return;
+            if (view == null || !view.CanTake || _progression == null)
+            {
+                SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+                return;
+            }
+            _soundPreview = _model.Preview(node, option, false);
             _progression.RequestTake(node, option);
         }
 
         private void OnRelease(byte node, byte option)
         {
             var view = _model?.Option(node, option);
-            if (view == null || view.State != TreeOptionState.Taken || _progression == null) return;
+            if (view == null || view.State != TreeOptionState.Taken || _progression == null)
+            {
+                SoundFeedback?.Invoke(SoundEvent.SkillLocked);
+                return;
+            }
+            _soundPreview = _model.Preview(node, option, true);
             _progression.RequestRelease(node);
         }
     }

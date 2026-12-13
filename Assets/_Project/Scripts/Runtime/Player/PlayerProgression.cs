@@ -14,6 +14,8 @@ namespace BuyucuArena.Player
         public readonly SyncVar<int> Xp = new();
         private readonly SyncVar<SkillTreeState> _treeState = new();
         public event Action TreeChanged;
+        public event Action<byte, byte> LevelChangedClient;
+        private byte _clientLevel;
         public SkillTreeState TreeState => _treeState.Value;
         public BuyucuArena.Spells.SkillTreeAsset Tree => _caster != null ? _caster.Tree : null;
         public int UnspentPoints => SkillTreeRules.UnspentPoints(TreeState, Level.Value);
@@ -61,7 +63,23 @@ namespace BuyucuArena.Player
             base.OnStopNetwork();
         }
 
-        private void OnLevelChanged(byte previous, byte next, bool asServer) => NotifyTreeChanged(asServer);
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            // Spawn payload is already applied; initial OnChange follows OnStartClient.
+            _clientLevel = Level.Value;
+        }
+
+        private void OnLevelChanged(byte previous, byte next, bool asServer)
+        {
+            if (!asServer)
+            {
+                byte before = _clientLevel;
+                _clientLevel = next;
+                if (before != next) LevelChangedClient?.Invoke(before, next);
+            }
+            NotifyTreeChanged(asServer);
+        }
 
         private void OnTreeChanged(SkillTreeState previous, SkillTreeState next, bool asServer) => NotifyTreeChanged(asServer);
 

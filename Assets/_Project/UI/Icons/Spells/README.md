@@ -125,3 +125,84 @@ Input image: FireBolt.png is a STYLE REFERENCE ONLY. Match its chunky flat-shade
 
 For future icons, reuse the shared prompt, supply FireBolt.png as the style reference, replace the Subject line, and append the reference instruction. Keep the element colors and simple silhouettes consistent.
 
+
+## Water and earth additions
+
+Generated with the built-in image_gen tool, one call per icon, using FireBolt.png and RainCloud.png as style references. The exact shared prompt and reference instruction above were reused, changing only the Color palette and Subject lines below. Outputs were downscaled to 256x256 RGBA PNG; dark backgrounds remain opaque.
+
+### WaterBead.png
+
+```text
+Subject: A single round teal water droplet orb flying diagonally with a short splash tail.
+Color palette: water teal #2BC6A5, deep #126D69, foam #BEFFE4, distinct from frost cyan and the old water blue of RainCloud; dark violet frame remains secondary.
+```
+
+### Undertow.png
+
+```text
+Subject: A swirling inward teal whirlpool spiral pulling toward its centre.
+Color palette: water teal #2BC6A5, deep #126D69, foam #BEFFE4, distinct from frost cyan and the old water blue of RainCloud; dark violet frame remains secondary.
+```
+
+### Shallows.png
+
+```text
+Subject: A flat oval puddle with gentle concentric ripples.
+Color palette: water teal #2BC6A5, deep #126D69, foam #BEFFE4, distinct from frost cyan and the old water blue of RainCloud; dark violet frame remains secondary.
+```
+
+### FoamRing.png
+
+```text
+Subject: A flat ring of white-teal foam bursting outward.
+Color palette: water teal #2BC6A5, deep #126D69, foam #BEFFE4, distinct from frost cyan and the old water blue of RainCloud; dark violet frame remains secondary.
+```
+
+### Tide.png
+
+```text
+Subject: A huge curling teal wave crest, the ultimate.
+Color palette: water teal #2BC6A5, deep #126D69, foam #BEFFE4, distinct from frost cyan and the old water blue of RainCloud; dark violet frame remains secondary.
+```
+
+### Pebble.png
+
+```text
+Subject: A small faceted clay stone flying fast with motion streaks.
+Color palette: earth clay #C08E55, dark soil #67513E, cracked surface #F1D6A2; chunky opaque low-poly rock silhouettes; dark violet frame remains secondary.
+```
+
+### RockHammer.png
+
+```text
+Subject: A heavy chunky boulder-headed stone hammer striking.
+Color palette: earth clay #C08E55, dark soil #67513E, cracked surface #F1D6A2; chunky opaque low-poly rock silhouettes; dark violet frame remains secondary.
+```
+
+### FaultStrike.png
+
+```text
+Subject: A circular ground crack splitting open with a glow in the seams.
+Color palette: earth clay #C08E55, dark soil #67513E, cracked surface #F1D6A2; chunky opaque low-poly rock silhouettes; dark violet frame remains secondary.
+```
+
+### RubbleVolley.png
+
+```text
+Subject: Three chunky rocks flying in a narrow fan.
+Color palette: earth clay #C08E55, dark soil #67513E, cracked surface #F1D6A2; chunky opaque low-poly rock silhouettes; dark violet frame remains secondary.
+```
+
+### Collapse.png
+
+```text
+Subject: A small sinkhole with stones falling inward.
+Color palette: earth clay #C08E55, dark soil #67513E, cracked surface #F1D6A2; chunky opaque low-poly rock silhouettes; dark violet frame remains secondary.
+```
+
+### Quake.png
+
+```text
+Subject: A wide shockwave ring of upheaved rock slabs, the ultimate.
+Color palette: earth clay #C08E55, dark soil #67513E, cracked surface #F1D6A2; chunky opaque low-poly rock silhouettes; dark violet frame remains secondary.
+```

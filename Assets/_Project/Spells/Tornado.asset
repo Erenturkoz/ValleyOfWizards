@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: Hortum
   Kind: 1
   Damage: 6
+  EnergyCost: 20
   CooldownSeconds: 6
   Range: 18
   Speed: 0
@@ -28,6 +29,11 @@ MonoBehaviour:
   DelaySeconds: 0.6
   KnockbackStrength: -9
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 8296461648238982343, guid: c4a5926123516724da6b5bf3b7a41980, type: 3}
+  ImpactVisual: {fileID: 6277045855373355379, guid: 26e6d62d5a55cd54bbebf046abfb879b, type: 3}
   TelegraphVisual: {fileID: 2898714461286094719, guid: 1d15e4b65c04795428de450488d5d8a8, type: 3}
+  CastVisual: {fileID: 661238989043796513, guid: 7f56183bbf2e96c4da5111c65db18901, type: 3}
+  CastGroundVisual: {fileID: 4594174245179607384, guid: 08f4009f421f641409bfde55caecb0d3, type: 3}
+  LinkVisual: {fileID: 3725612783006724641, guid: a57326f84c4242b468c371d21c681e5f, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 7045765302464682848, guid: 7c74139929de37c4aba73214a1cc5fe3, type: 3}
   Icon: {fileID: 21300000, guid: 039498d89911f744fa380103b506f5eb, type: 3}

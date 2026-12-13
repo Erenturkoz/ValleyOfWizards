@@ -25,6 +25,7 @@ namespace BuyucuArena.Match
         public readonly SyncVar<MatchEndReason> EndReason = new();
         public readonly SyncList<LobbyEntry> LobbyEntries = new();
         public readonly SyncList<ResultRow> Results = new();
+        public readonly SyncList<ScoreEntry> Scores = new();
         private readonly SyncVar<double> _phaseEndsAt = new();
         private readonly SyncVar<int> _playersWithStocks = new();
         private readonly SyncList<int> _eliminated = new();
@@ -51,6 +52,7 @@ namespace BuyucuArena.Match
         private bool _entriesDirty;
 
         public int PlayersWithStocks => _playersWithStocks.Value;
+        public int LocalClientId => IsClientStarted ? ClientManager.Connection.ClientId : -1;
         public bool IsLocalHost => IsClientStarted && HostClientId.Value >= 0 &&
             ClientManager.Connection.ClientId == HostClientId.Value;
         /// <summary>True for everyone in Lobby/Countdown. Consumers combine this with Phase == Playing.</summary>
@@ -289,6 +291,7 @@ namespace BuyucuArena.Match
                             Ready = member.Ready, InMatch = true
                         });
                     Results.Clear();
+                    Scores.Clear();
                     PublishEntries();
                     break;
                 case MatchPhase.Playing:
@@ -304,6 +307,7 @@ namespace BuyucuArena.Match
                     _playersWithStocks.Value = _players.ServerPlayersWithStocks;
                     if (_players.ServerParticipantCount == 1) _dummies.ServerSpawnDummies();
                     PublishEntries();
+                    PublishScores();
                     break;
                 case MatchPhase.Results:
                     _players.ServerCancelRespawns();
@@ -341,6 +345,7 @@ namespace BuyucuArena.Match
             _players.ServerResetToLobby();
             SpellWorld.Instance?.ServerClearAll();
             ZoneWorld.Instance?.ServerClearAll();
+            BuyucuArena.Pickups.PickupWorld.Instance?.ServerResetAll();
             _dummies.ServerClearDummies();
             _participants.Clear();
             _countdownParticipants.Clear();
@@ -350,6 +355,7 @@ namespace BuyucuArena.Match
             _lobby.ClearReady();
             _lobby.Locked = false;
             Results.Clear();
+            Scores.Clear();
             PublishEntries();
         }
 
@@ -363,6 +369,7 @@ namespace BuyucuArena.Match
                 _players.ServerForfeit(connection);
                 _playersWithStocks.Value = _players.ServerPlayersWithStocks;
                 if (!_eliminated.Contains(id)) _eliminated.Add(id);
+                PublishScores();
                 RpcKillFeed(new KillFeedEntry { Kind = KillFeedKind.Left, ActorName = entry.Name,
                     ActorKit = entry.Kit, TargetName = entry.Name, TargetKit = entry.Kit, Eliminated = true });
             }
@@ -383,7 +390,8 @@ namespace BuyucuArena.Match
                 _eliminated.Add(report.VictimClientId);
             RpcKillFeed(new KillFeedEntry { Kind = kill ? KillFeedKind.Kill : KillFeedKind.Died,
                 ActorName = actor.Name, ActorKit = actor.Kit, TargetName = victim.Name,
-                TargetKit = victim.Kit, Eliminated = report.Eliminated });
+                TargetKit = victim.Kit, Eliminated = report.Eliminated, SpellId = kill ? report.SpellId : (byte)0 });
+            PublishScores();
             // Evaluate early end on the next tick so all deaths in this tick are tallied.
         }
 
@@ -406,6 +414,24 @@ namespace BuyucuArena.Match
         {
             LobbyEntries.Clear();
             foreach (var member in _lobby.Members) LobbyEntries.Add(EntryOf(member));
+        }
+
+        private void PublishScores()
+        {
+            _players.ServerSnapshot(_tallies);
+            Scores.Clear();
+            foreach (var tally in _tallies)
+            {
+                if (!_participants.TryGetValue(tally.ClientId, out var entry)) continue;
+                Scores.Add(new ScoreEntry
+                {
+                    ClientId = tally.ClientId, Name = entry.Name, Kit = entry.Kit,
+                    Level = (byte)Mathf.Clamp(_players.ServerLevelOf(tally.ClientId), 1, 255),
+                    Kills = (ushort)Mathf.Clamp(tally.Kills, 0, ushort.MaxValue),
+                    Deaths = (ushort)Mathf.Clamp(tally.Deaths, 0, ushort.MaxValue),
+                    Stocks = (byte)Mathf.Clamp(tally.Stocks, 0, 255), Left = tally.Left
+                });
+            }
         }
 
         private static LobbyEntry EntryOf(LobbyMember member) => new()

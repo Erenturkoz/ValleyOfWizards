@@ -135,6 +135,15 @@ namespace BuyucuArena.Player
         }
 
         [Server]
+        public bool ServerHeal(int amount)
+        {
+            if (!ServerMatchLive || IsTrainingDummy || _health == null || _health.Heal(amount) == 0)
+                return false;
+            Health.Value = _health.Current;
+            return true;
+        }
+
+        [Server]
         public DamageResult ServerApplyHit(HitInfo hit)
         {
             // 1. Reject self hits and unavailable/protected targets.
@@ -168,7 +177,8 @@ namespace BuyucuArena.Player
                         _spawner.ServerRecordDamageDealt(hit.AttackerClientId, damageDealt);
                 }
                 // A lethal hit on a player awards damage XP after the kill, so the bounty uses the killer's pre-hit level.
-                if (GrantsHitXp && (result != DamageResult.Killed || _dummy != null))
+                // Periodic ticks (burning, zones) give no damage XP: they made damage-over-time kits level far too fast.
+                if (GrantsHitXp && !hit.IsPeriodic && (result != DamageResult.Killed || _dummy != null))
                     _spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);
             }
             if (damageDealt > 0 && _dummy != null) _dummy.RecordDamage();
@@ -212,7 +222,7 @@ namespace BuyucuArena.Player
                     var spawner = _spawner;
                     spawner.ServerHandleDeath(this, new HitInfo(hit.AttackerClientId, damage, knockback,
                         hit.SpellId, hit.Element, hit.Tags, appliedStatus, reactionId, hit.IsPeriodic, hit.VolleyId));
-                    if (hit.AttackerClientId >= 0)
+                    if (hit.AttackerClientId >= 0 && !hit.IsPeriodic)
                         spawner.ServerAwardDamageXp(hit.AttackerClientId, damageDealt);
                 }
             }
@@ -236,7 +246,7 @@ namespace BuyucuArena.Player
             _volleyReactions.Record(hit.VolleyId);
             damage += reaction.BonusDamage;
             if (reaction.KnockbackStrength > 0f)
-                // Catalog strength is the resulting impulse (Shatter: 14), not a bonus of 14.
+                // Catalog strength is the resulting impulse (Shatter), not an added bonus.
                 knockback = hit.Knockback.normalized * reaction.KnockbackStrength;
             // Credit each consumed flag before removing it. Rejected result locks do not undo reactions.
             for (int i = 0; i < _status.Catalog.StatusRules.Count; i++)

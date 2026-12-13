@@ -21,8 +21,10 @@ namespace BuyucuArena.Networking
         public readonly int KillerClientId;
         public readonly int VictimClientId;
         public readonly bool Eliminated;
-        public DeathReport(int killerClientId, int victimClientId, bool eliminated)
+        public readonly byte SpellId;
+        public DeathReport(int killerClientId, int victimClientId, bool eliminated, byte spellId = 0)
         {
+            SpellId = spellId;
             KillerClientId = killerClientId;
             VictimClientId = victimClientId;
             Eliminated = eliminated;
@@ -136,6 +138,24 @@ namespace BuyucuArena.Networking
         {
             if (ServerMatchLive && attacker >= 0 && damageDealt > 0)
                 _progression.AddXp(attacker, damageDealt * _progressionRules.Xp.PerDamage);
+        }
+
+        public void ServerAwardCrateXp(int clientId)
+        {
+            if (ServerMatchLive && clientId >= 0)
+                _progression.AddFlatXp(clientId, BuyucuArena.Pickups.PickupRules.CrateXp);
+        }
+
+        // Only current, connected lives are eligible: no dummies, dead endpoints or spectators.
+        public int ServerCopyLivingPlayers(PlayerCombat[] into)
+        {
+            int count = 0;
+            if (!ServerMatchLive) return count;
+            foreach (var pair in _players)
+                if (pair.Key.IsActive && pair.Value != null && pair.Value.IsServerStarted &&
+                    pair.Value.Health.Value > 0 && count < into.Length)
+                    into[count++] = pair.Value;
+            return count;
         }
 
         public void ServerAwardReactionXp(int attacker)
@@ -315,7 +335,7 @@ namespace BuyucuArena.Networking
                 matchEvents.RpcLocalDied(connection, eliminated ? 0f : delay, eliminated, remainingStocks);
             ServerDeath?.Invoke(new DeathReport(
                 hit.AttackerClientId < 0 || hit.AttackerClientId == connection.ClientId ? -1 : hit.AttackerClientId,
-                connection.ClientId, eliminated));
+                connection.ClientId, eliminated, hit.IsPeriodic ? (byte)0 : hit.SpellId));
         }
 
         private IEnumerator RespawnAfter(NetworkConnection connection, float delay)

@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: Meteor
   Kind: 1
   Damage: 45
+  EnergyCost: 45
   CooldownSeconds: 25
   Range: 30
   Speed: 0
@@ -28,6 +29,11 @@ MonoBehaviour:
   DelaySeconds: 1.2
   KnockbackStrength: 10
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 9159718757433605428, guid: 7bc89423cb418f24eb6d5b9b37716f22, type: 3}
+  ImpactVisual: {fileID: 3561231525736806980, guid: ab82f8e4043d97e4eacebed390ba9617, type: 3}
   TelegraphVisual: {fileID: 2098314949660047372, guid: a1f38046c09dcbe4f92b82dca23de95a, type: 3}
+  CastVisual: {fileID: 455201385898497773, guid: 1b667e250a5a6ff48898d4e7834fb9d2, type: 3}
+  CastGroundVisual: {fileID: 6509386985617221256, guid: c1df6688026ac7245b3916325c5096f4, type: 3}
+  LinkVisual: {fileID: 4403360362624576276, guid: fb556e649215081439ecec23e997e9a4, type: 3}
+  FallVisual: {fileID: 4792295926189108964, guid: bdca117e7ba25cd4eacdf37d66326d2c, type: 3}
+  AreaDecorVisual: {fileID: 6315487592658284197, guid: 315c3d85fc0af25478bbf6ecfc1cf12e, type: 3}
   Icon: {fileID: 21300000, guid: c593271fbb18ead44b4fdf585f47b562, type: 3}

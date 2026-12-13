@@ -21,13 +21,19 @@ MonoBehaviour:
   DisplayName: "R\xFCzg\xE2r Darbesi"
   Kind: 1
   Damage: 6
+  EnergyCost: 20
   CooldownSeconds: 4
   Range: 18
   Speed: 0
   Radius: 3.5
   DelaySeconds: 0.2
-  KnockbackStrength: 12
+  KnockbackStrength: 10
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 5540968210994446107, guid: f201a9dcefbe3d140b45e3a50d6d556c, type: 3}
+  ImpactVisual: {fileID: 928242445183051965, guid: f576bf8926d52e04a9275e5f9707db29, type: 3}
   TelegraphVisual: {fileID: 7622540048071539309, guid: bf867c4c41498ca418a0d92abcf3a9a2, type: 3}
+  CastVisual: {fileID: 641236146919823216, guid: bcdb4356ec78ce049a9153fe4b0d2daa, type: 3}
+  CastGroundVisual: {fileID: 3231712661026712352, guid: b3d1a6a6924585f40ab17b7184ae21d0, type: 3}
+  LinkVisual: {fileID: 7049596387610308779, guid: 02dc52e4611811b42b810a79a4bec357, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
   Icon: {fileID: 21300000, guid: ac34bc3fbc91dc94f9c654476951049a, type: 3}

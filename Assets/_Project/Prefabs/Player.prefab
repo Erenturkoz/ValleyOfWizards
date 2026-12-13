@@ -617,11 +617,13 @@ GameObject:
   - component: {fileID: 7828822062667882826}
   - component: {fileID: 6800250635316519602}
   - component: {fileID: 5893604781891152371}
+  - component: {fileID: 2660340479345958596}
   - component: {fileID: 7314772620311813121}
   - component: {fileID: 8993084022350107173}
   - component: {fileID: 8990619265746708725}
   - component: {fileID: 5875255442392215676}
   - component: {fileID: 2027271071973542205}
+  - component: {fileID: 7048763304363419056}
   - component: {fileID: 1374737005445216009}
   - component: {fileID: 6218081934300409031}
   - component: {fileID: 1528221705698714433}
@@ -797,6 +799,18 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 4717444801061760444}
   _networkObjectCache: {fileID: 0}
   settings: {fileID: 11400000, guid: 33a63774797b44b438cef71d380f5963, type: 2}
+--- !u!114 &2660340479345958596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3321227032216181459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e808c6113ec5dcf4c940b0464e302254, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Audio.CombatSounds
 --- !u!114 &7314772620311813121
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -863,6 +877,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 44ecc72a68496ef48bc46d66812aafa4, type: 2}
   - {fileID: 11400000, guid: 0af83bfed6a66394b8ac12384d8c70d2, type: 2}
   - {fileID: 11400000, guid: b66137f1bebb35f46a95636afa2115f7, type: 2}
+  - {fileID: 11400000, guid: a4d4baa482d40b542b54de9172f651b3, type: 2}
+  - {fileID: 11400000, guid: f7dd10b83a16c7942820a0e51458fb58, type: 2}
 --- !u!114 &2027271071973542205
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -881,6 +897,18 @@ MonoBehaviour:
   _tickCallbacks: 6
   catalog: {fileID: 11400000, guid: 17ec479a9dd34b1408769b4d72e2af4b, type: 2}
   progressionSettings: {fileID: 11400000, guid: 33a63774797b44b438cef71d380f5963, type: 2}
+--- !u!114 &7048763304363419056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3321227032216181459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0488040a6da32145878a71b8d564444, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Player.GroundAimPreview
 --- !u!114 &1374737005445216009
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -909,6 +937,8 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 27cd5b115ec7dfb4c87a1007e0c9dc52, type: 2}
   - {fileID: 2100000, guid: e573c8a7e2c11f34fbbfe9eec6ac59d5, type: 2}
   - {fileID: 2100000, guid: 6fd079385546d9a42b6dba75ba0cec3d, type: 2}
+  - {fileID: 2100000, guid: 3f667e903fe620a48824a2d37d2cfd64, type: 2}
+  - {fileID: 2100000, guid: 8361e15d63ace16488d9ee81bdbee437, type: 2}
 --- !u!114 &6218081934300409031
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1109,10 +1139,10 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   progression: {fileID: 5893604781891152371}
   anchor: {fileID: 1520914646475791660}
-  levelUpEffect: {fileID: 8557150501315279269, guid: a562e3385eac0cb4b9e3a5a3a2bd7ce4, type: 3}
-  milestoneEffect: {fileID: 2231485697412263881, guid: 6b22eeb456216c44b88307476bd81b21, type: 3}
-  auraEffect: {fileID: 4254310802669244863, guid: d56eaffe2a6b87941a4422ae20b8bc26, type: 3}
-  auraMaxEffect: {fileID: 4135063946652118265, guid: ee693d22844f129419ed66477bbcb27b, type: 3}
+  levelUpEffect: {fileID: 4997356651779196500, guid: c276ac45547657143a7ee576aea9e3e4, type: 3}
+  milestoneEffect: {fileID: 6693579438280816913, guid: a3f811210ccd8e7458f232547cfd886d, type: 3}
+  auraEffect: {fileID: 7983090468007810244, guid: 13e46da2d8bad814fb2c79fc63efdbf4, type: 3}
+  auraMaxEffect: {fileID: 3318575669960981673, guid: b701e17439b4987489609b422e2a4425, type: 3}
   milestoneLevels: 03070c0f
   auraLevel: 10
   auraMaxLevel: 15

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Skor tablosu (Tab basılı)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css"><script src="shared.js"></script>
+<style>
+.dimmer{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(8,6,12,.55),rgba(8,6,12,.82))}
+.sb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:1180px}
+.sb .fr{--c:20px;--b:2px}
+.sb .in{padding:30px 40px 26px;background:linear-gradient(180deg,rgba(35,29,47,.95),rgba(18,14,26,.97))}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid rgba(212,165,72,.35);position:relative}
+.hd::after{content:"";position:absolute;left:0;bottom:-3px;width:90px;height:5px;background:var(--gold);clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.hd h1{font:700 40px var(--f-title);letter-spacing:.12em;color:var(--gold-hi)}
+.hd .meta{display:flex;gap:34px;font:600 24px var(--f-ui);color:var(--muted);letter-spacing:.05em}
+.hd .meta b{color:var(--text);margin-left:6px}
+.th,.tr{display:grid;grid-template-columns:56px 64px 1fr 90px 110px 110px 150px 100px;align-items:center;column-gap:8px}
+.th{font:700 19px var(--f-ui);letter-spacing:.14em;color:var(--dim);padding:0 18px 8px;text-transform:uppercase}
+.th .r,.tr .r{text-align:right}.th .c,.tr .c{text-align:center}
+.tr{height:60px;margin-bottom:6px;padding:0 18px;position:relative;font:600 28px var(--f-ui);
+  background:linear-gradient(90deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border-left:4px solid var(--cc)}
+.tr.me{background:linear-gradient(90deg,rgba(92,66,24,.75),rgba(60,42,14,.4));outline:2px solid var(--gold);box-shadow:0 0 22px rgba(212,165,72,.35)}
+.tr.dead{opacity:.5}.tr.dead .nm{text-decoration:line-through;text-decoration-color:var(--bad)}
+.rk{font:700 30px var(--f-title);color:var(--gold)}
+.tr:nth-child(n+1) .rk{color:var(--muted)}
+.tr.first .rk{color:var(--gold-hi);text-shadow:0 0 12px var(--gold)}
+.cls{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--cc);font-size:26px;
+  background:radial-gradient(circle,color-mix(in srgb,var(--cc) 30%,transparent),transparent 70%);border:2px solid var(--cc);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);}
+.nm{display:flex;align-items:center;gap:10px;color:var(--text);letter-spacing:.02em;font-size:30px}
+.nm .crown{color:var(--gold);font-size:22px}.nm .you{font:700 16px var(--f-ui);letter-spacing:.14em;color:#1b1305;background:var(--gold-hi);padding:1px 8px;border-radius:4px}
+.nm .cn{font:600 20px var(--f-ui);color:var(--cc);letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.hearts{justify-content:center;font-size:22px;gap:4px}
+.ping{font-size:22px;color:var(--muted)}
+.ping i{display:inline-block;width:4px;margin-right:2px;background:var(--good);vertical-align:bottom}
+.ft{display:flex;justify-content:space-between;margin-top:14px;font:600 20px var(--f-ui);color:var(--muted);letter-spacing:.04em}
+.kd{color:var(--text)}
+</style></head>
+<body><div id="viewport"><div class="stage c-frost">
+<script>document.write(arenaBg())</script>
+<div class="dimmer"></div>
+<div class="sb"><div class="fr"><div class="in">
+  <div class="hd"><h1>SKOR TABLOSU</h1>
+    <div class="meta"><span>Süre<b class="num">06:42 / 10:00</b></span><span>Hayatta<b class="num">5 / 8</b></span><span>Mod<b>Herkes Tek</b></span></div></div>
+  <div class="th"><span>#</span><span></span><span>Büyücü</span><span class="c">Seviye</span><span class="c">Öldürme</span><span class="c">Ölüm</span><span class="c">Hak</span><span class="r">Ping</span></div>
+  <div id="rows"></div>
+  <div class="ft"><span>Sıralama: öldürme, sonra az ölüm</span><span><span class="keycap">Tab</span>basılı tut</span></div>
+</div></div></div>
+<script>
+const ps=[...PLAYERS].sort((a,b)=>b.k-a.k||a.d-b.d);
+document.getElementById('rows').innerHTML=ps.map((p,i)=>{
+  const bars=p.ping<60?4:p.ping<100?3:2;
+  const hearts=[0,1,2].map(j=>`<span class="${j<p.hak?'on':'off'}">${ico('heart')}</span>`).join('');
+  return `<div class="tr c-${p.c} ${p.me?'me':''} ${p.dead?'dead':''} ${i==0?'first':''}">
+    <span class="rk num">${i+1}</span>
+    <span class="cls">${ico(CLASSES[p.c].ico)}</span>
+    <span class="nm">${p.host?`<span class="crown">${ico('crown')}</span>`:''}<span class="nmt">${p.n}</span>${p.me?'<span class="you">SEN</span>':''}<span class="cn">${CLASSES[p.c].name}</span>${p.dead?`<span style="color:var(--bad);font-size:22px">${ico('skull')}</span>`:''}</span>
+    <span class="c num">${p.lv}</span><span class="c num kd" style="font-size:32px;color:var(--gold-hi)">${p.k}</span><span class="c num">${p.d}</span>
+    <span class="c hearts" style="display:flex">${hearts}</span>
+    <span class="r ping num">${[1,2,3,4].map(j=>`<i style="height:${6+j*4}px;opacity:${j<=bars?1:.25}"></i>`).join('')} ${p.ping}</span></div>`;}).join('');
+</script>
+</div></div></body></html>

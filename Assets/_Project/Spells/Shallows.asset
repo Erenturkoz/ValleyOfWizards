@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: Shallows
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 5
+  appliesStatus: 2
+  tags: 0
+  leavesZone: {fileID: 11400000, guid: a5f0a26b40d8af2479fb76656939cb01, type: 2}
+  BaseModifier: {fileID: 0}
+  Id: 19
+  DisplayName: "S\u0131\u011Fl\u0131k"
+  Kind: 1
+  Damage: 6
+  EnergyCost: 20
+  CooldownSeconds: 6
+  Range: 25
+  Speed: 0
+  Radius: 4
+  DelaySeconds: 0.5
+  KnockbackStrength: 0
+  ProjectileVisual: {fileID: 0}
+  ImpactVisual: {fileID: 1829399646588892209, guid: 9007fa40fc52f1c4cb1992127e6cca01, type: 3}
+  TelegraphVisual: {fileID: 5079618868428545025, guid: 27658164be437a94ab0c8c6ce288fa4a, type: 3}
+  CastVisual: {fileID: 2586201572987526419, guid: c9046fb087b6b054786c9b263a9cb6e7, type: 3}
+  CastGroundVisual: {fileID: 3987534439844257083, guid: 2e3373016cee4e945b8f4fb3a0ea3667, type: 3}
+  LinkVisual: {fileID: 5871632075355114975, guid: da126e9eb311eb94984c4e892d360c5c, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
+  Icon: {fileID: 21300000, guid: 2ec393097ce7a384184880ef712ec869, type: 3}

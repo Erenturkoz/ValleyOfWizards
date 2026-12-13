@@ -67,7 +67,7 @@ namespace BuyucuArena.Match
 
         public bool SetKit(int clientId, byte kit)
         {
-            if (Locked || kit >= 3 || !TryGet(clientId, out var member))
+            if (Locked || kit >= BuyucuArena.UI.ClassPalette.KitCount || !TryGet(clientId, out var member))
                 return false;
             member.Kit = kit;
             return true;

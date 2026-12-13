@@ -21,13 +21,19 @@ MonoBehaviour:
   DisplayName: "K\u0131v\u0131lc\u0131m"
   Kind: 0
   Damage: 10
+  EnergyCost: 20
   CooldownSeconds: 1
   Range: 20
   Speed: 25
   Radius: 0.25
   DelaySeconds: 0
   KnockbackStrength: 2
-  ProjectileVisual: {fileID: 4276362842183641382, guid: 7e1df928d5c01114faf49d1508ff779f, type: 3}
-  ImpactVisual: {fileID: 3996556886730566992, guid: 2e2777feacb1c8c479c7c83dff720a71, type: 3}
+  ProjectileVisual: {fileID: 2792655268366144331, guid: 0e945914029f2ce498ebe29ebc27e0cf, type: 3}
+  ImpactVisual: {fileID: 5439382715810342776, guid: 4c4c891fdaef6204286ca8f8dfac6bb7, type: 3}
   TelegraphVisual: {fileID: 0}
+  CastVisual: {fileID: 3224103461304937953, guid: 527ce4dec27f13845830580862373d8b, type: 3}
+  CastGroundVisual: {fileID: 0}
+  LinkVisual: {fileID: 0}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
   Icon: {fileID: 21300000, guid: 726844c26a6912a458ce08d5032dd91a, type: 3}

@@ -19,4 +19,4 @@ MonoBehaviour:
   damagePerHit: 6
   periodSeconds: 0.5
   appliesStatus: 1
-  visual: {fileID: 4403519655907408166, guid: 2ae9cb5414c21594cbfc9216a5745b33, type: 3}
+  visual: {fileID: 1853956763760137737, guid: b4e8abf6495ec794ab827d1860ad4bbc, type: 3}

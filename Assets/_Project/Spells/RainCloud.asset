@@ -20,7 +20,8 @@ MonoBehaviour:
   Id: 5
   DisplayName: "Ya\u011Fmur Bulutu"
   Kind: 1
-  Damage: 0
+  Damage: 6
+  EnergyCost: 20
   CooldownSeconds: 5
   Range: 25
   Speed: 0
@@ -28,6 +29,11 @@ MonoBehaviour:
   DelaySeconds: 0.5
   KnockbackStrength: 0
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 3537467124309330798, guid: 23575286ca7d8604fa4c9ae14141171c, type: 3}
+  ImpactVisual: {fileID: 1470929966149828801, guid: a098473de73212541a24fb6f718b5873, type: 3}
   TelegraphVisual: {fileID: 8334465588681597858, guid: 0d7eb9a8336f41747af95113f39ff046, type: 3}
+  CastVisual: {fileID: 6540822275440260373, guid: 90d40dd20b1f46448935f0b09ad02fa8, type: 3}
+  CastGroundVisual: {fileID: 5644856485853862794, guid: f1bb4a9f2f226ee439932ef2e4fe0cbf, type: 3}
+  LinkVisual: {fileID: 5919386709163172819, guid: 45a6d13c1319bc24dbe9d3c01a904297, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
   Icon: {fileID: 21300000, guid: d04c40502ee4799419fee7138686a59f, type: 3}

@@ -205,8 +205,8 @@ namespace BuyucuArena.Editor
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MageVisualBuilder.PrefabPath)
                 ?? throw new System.InvalidOperationException($"Missing {MageVisualBuilder.PrefabPath}");
-            var classMaterials = new Material[3];
-            for (int kit = 0; kit < 3; kit++)
+            var classMaterials = new Material[ClassPalette.KitCount];
+            for (int kit = 0; kit < ClassPalette.KitCount; kit++)
             {
                 string path = ClassTextureBuilder.ClassMaterialPath(kit);
                 classMaterials[kit] = AssetDatabase.LoadAssetAtPath<Material>(path)
@@ -216,7 +216,8 @@ namespace BuyucuArena.Editor
             float[] yawJitter = { 0f, 14f, -12f };
             float[] startTimes = { 0f, 0.37f, 0.71f };
             float[] speeds = { 1f, 0.93f, 1.06f };
-            for (int kit = 0; kit < 3; kit++)
+            // The menu composition has three placed figures, independent of the playable kit count.
+            for (int kit = 0; kit < MageSpots.Length; kit++)
             {
                 var mage = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
                 mage.name = "Mage_" + kit;

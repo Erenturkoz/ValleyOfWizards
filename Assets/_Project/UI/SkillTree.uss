@@ -304,13 +304,13 @@
     -unity-text-align: middle-center;
 }
 
-/* Available: violet action rim, bright text, "Al · 1 puan". */
+/* Available: gold action rim, bright text, "Al · 1 puan". */
 .tree-card--available {
-    border-color: var(--ba-primary-rim);
+    border-color: var(--ba-gold);
 }
 
 .tree-card--available .tree-card__state {
-    color: #FFFFFF;
+    color: var(--ba-primary-text);
     background-color: var(--ba-primary);
 }
 
@@ -339,7 +339,7 @@
 
 /* Switch: the sibling of a taken option; quieter, "Değiştir". */
 .tree-card--switch {
-    background-color: rgba(48, 40, 72, 0.7);
+    background-color: rgba(58, 51, 70, 0.7);
 }
 
 .tree-card--switch .tree-card__state {

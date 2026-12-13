@@ -1,16 +1,23 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <!--
-        Match HUD (Plan 7 layout). Names are looked up by HudScreen.cs, HudSlotView.cs, KillFeedView.cs
-        and MenuCapture.cs; keep them in sync. Colours come from Common.uss; Hud.uss adds layout and
-        the few HUD-only accents (amber points badge, slot frames) built from Common.uss variables.
-        The six spell slots are created in code (HudSlotView) inside hud-slots.
+        Match HUD (Plan 10 layout, mockup hud-a.html). Names are looked up by HudScreen.cs, HudSlotView.cs,
+        KillFeedView.cs, ScoreboardView.cs and MenuCapture.cs; keep them in sync. Colours come from Common.uss;
+        Hud.uss adds layout and the HUD-only frames built from Common.uss variables.
+        The six spell slots are created in code (HudSlotView) inside hud-slots; scoreboard rows inside scoreboard-rows.
     -->
     <Style src="Hud.uss" />
     <ui:VisualElement name="hud-root" class="hud hidden" picking-mode="Ignore">
 
-        <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
+        <ui:VisualElement name="hud-top" class="hud-match" picking-mode="Ignore">
+            <ui:VisualElement class="hud-rune" picking-mode="Ignore" />
             <ui:Label name="hud-timer" text="0:00" class="hud-timer numeric" picking-mode="Ignore" />
-            <ui:Label name="hud-remaining" text="" class="label hud-remaining" picking-mode="Ignore" />
+            <ui:VisualElement class="row hud-match__sub" picking-mode="Ignore">
+                <ui:Label text="Sıra" class="hud-match__key" picking-mode="Ignore" />
+                <ui:Label name="hud-rank" text="-" class="numeric hud-match__val" picking-mode="Ignore" />
+                <ui:Label text="Öldürme" class="hud-match__key hud-match__key--gap" picking-mode="Ignore" />
+                <ui:Label name="hud-kills" text="0" class="numeric hud-match__val" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="hud-remaining" text="" class="label-muted hud-remaining" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <ui:VisualElement name="hud-killfeed" class="hud-killfeed" picking-mode="Ignore" />
@@ -22,42 +29,95 @@
             <ui:Label name="hud-death-sub" text="" class="label hud-death-sub hidden" picking-mode="Ignore" />
         </ui:VisualElement>
 
+        <ui:VisualElement name="hud-hints" class="hud-hints" picking-mode="Ignore">
+            <ui:VisualElement class="row hud-hint" picking-mode="Ignore">
+                <ui:Label text="Tab" class="hud-keycap" picking-mode="Ignore" />
+                <ui:Label text="Skor tablosu" class="hud-hint__text" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row hud-hint" picking-mode="Ignore">
+                <ui:Label text="K" class="hud-keycap" picking-mode="Ignore" />
+                <ui:Label text="Yetenek ağacı" class="hud-hint__text" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row hud-hint" picking-mode="Ignore">
+                <ui:Label text="Esc" class="hud-keycap" picking-mode="Ignore" />
+                <ui:Label text="Duraklat" class="hud-hint__text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="hud-bottom" class="hud-bottom" picking-mode="Ignore">
-            <ui:VisualElement name="hud-statuses" class="row hud-statuses" picking-mode="Ignore" />
-
             <ui:VisualElement name="hud-dock" class="hud-dock" picking-mode="Ignore">
-            <ui:VisualElement name="hud-points" class="row hud-points hidden" picking-mode="Ignore">
-                <ui:Label text="Tab" class="hud-points__key" picking-mode="Ignore" />
-                <ui:Label name="hud-points-text" text="1 puan" class="hud-points__text" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement name="hud-player" class="hud-player" picking-mode="Ignore">
 
-                <ui:VisualElement class="row hud-info" picking-mode="Ignore">
-                    <ui:Label name="hud-class" text="" class="label hud-class" picking-mode="Ignore" />
-                    <ui:VisualElement name="hud-hearts" class="row hud-hearts" picking-mode="Ignore" />
-                    <ui:Label name="hud-protected" text="Korumalı" class="label hud-protected hidden" picking-mode="Ignore" />
+                <ui:VisualElement class="row hud-toprow" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-statuses" class="row hud-statuses" picking-mode="Ignore" />
                     <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                    <ui:Label name="hud-health-text" text="" class="numeric hud-health-text" picking-mode="Ignore" />
-                </ui:VisualElement>
-
-                <ui:VisualElement name="hud-health-bar" class="bar hud-health-bar" picking-mode="Ignore">
-                    <ui:VisualElement name="hud-health-fill" class="bar__fill bar__fill--health" picking-mode="Ignore" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="row hud-progress" picking-mode="Ignore">
-                    <ui:VisualElement name="hud-level-badge" class="hud-level-badge" picking-mode="Ignore">
-                        <ui:Label text="Lv" class="hud-level-badge__lv" picking-mode="Ignore" />
-                        <ui:Label name="hud-level" text="1" class="numeric hud-level-badge__num" picking-mode="Ignore" />
+                    <ui:VisualElement name="hud-points" class="row hud-points hidden" picking-mode="Ignore">
+                        <ui:Label text="K" class="hud-points__key" picking-mode="Ignore" />
+                        <ui:Label name="hud-points-text" text="1 yetenek puanı" class="hud-points__text" picking-mode="Ignore" />
                     </ui:VisualElement>
-                    <ui:VisualElement name="hud-xp-bar" class="bar hud-xp-bar" picking-mode="Ignore">
-                        <ui:VisualElement name="hud-xp-fill" class="bar__fill bar__fill--xp" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:Label name="hud-xp-text" text="" class="numeric hud-xp-text" picking-mode="Ignore" />
-                    <ui:Label name="hud-power" text="" class="label-muted hud-power hidden" picking-mode="Ignore" />
                 </ui:VisualElement>
 
-                <ui:VisualElement name="hud-slots" class="row hud-slots" picking-mode="Ignore" />
+                <ui:VisualElement name="hud-player" class="hud-player" picking-mode="Ignore">
+
+                    <ui:VisualElement class="row hud-info" picking-mode="Ignore">
+                        <ui:Label name="hud-class" text="" class="label hud-class" picking-mode="Ignore" />
+                        <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                        <ui:Label name="hud-protected" text="Korumalı" class="label hud-protected hidden" picking-mode="Ignore" />
+                        <ui:VisualElement name="hud-hearts" class="row hud-hearts" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="hud-health-bar" class="bar hud-health-bar" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-health-lag" class="hud-health-lag" picking-mode="Ignore" />
+                        <ui:VisualElement name="hud-health-fill" class="bar__fill bar__fill--health" picking-mode="Ignore" />
+                        <ui:Label name="hud-health-text" text="" class="numeric hud-health-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="hud-energy-bar" class="bar hud-energy-bar" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-energy-fill" class="bar__fill bar__fill--energy" picking-mode="Ignore" />
+                        <ui:Label name="hud-energy-text" text="" class="numeric hud-energy-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="hud-slots" class="row hud-slots" picking-mode="Ignore" />
+
+                    <ui:VisualElement class="row hud-progress" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-level-badge" class="hud-level-badge" picking-mode="Ignore">
+                            <ui:Label name="hud-level" text="1" class="numeric hud-level-badge__num" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="hud-xp-bar" class="bar hud-xp-bar" picking-mode="Ignore">
+                            <ui:VisualElement name="hud-xp-fill" class="bar__fill bar__fill--xp" picking-mode="Ignore" />
+                            <ui:Label name="hud-xp-text" text="" class="numeric hud-xp-text" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="hud-power" text="" class="label-muted hud-power hidden" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
             </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="scoreboard-root" class="scoreboard hidden" picking-mode="Ignore">
+            <ui:VisualElement class="scoreboard__panel" picking-mode="Ignore">
+                <ui:VisualElement class="row scoreboard__head" picking-mode="Ignore">
+                    <ui:Label text="SKOR TABLOSU" class="scoreboard__title" picking-mode="Ignore" />
+                    <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                    <ui:Label text="Süre" class="scoreboard__meta-key" picking-mode="Ignore" />
+                    <ui:Label name="scoreboard-time" text="0:00" class="numeric scoreboard__meta-val" picking-mode="Ignore" />
+                    <ui:Label text="Hayatta" class="scoreboard__meta-key scoreboard__meta-key--gap" picking-mode="Ignore" />
+                    <ui:Label name="scoreboard-alive" text="0 / 0" class="numeric scoreboard__meta-val" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="row scoreboard__cols" picking-mode="Ignore">
+                    <ui:Label text="#" class="sb-col sb-col--rank" picking-mode="Ignore" />
+                    <ui:VisualElement class="sb-col sb-col--class" picking-mode="Ignore" />
+                    <ui:Label text="BÜYÜCÜ" class="sb-col sb-col--name" picking-mode="Ignore" />
+                    <ui:Label text="SEVİYE" class="sb-col sb-col--level" picking-mode="Ignore" />
+                    <ui:Label text="ÖLDÜRME" class="sb-col sb-col--kills" picking-mode="Ignore" />
+                    <ui:Label text="ÖLÜM" class="sb-col sb-col--deaths" picking-mode="Ignore" />
+                    <ui:Label text="HAK" class="sb-col sb-col--stocks" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="scoreboard-rows" class="scoreboard__rows" picking-mode="Ignore" />
+                <ui:VisualElement class="row scoreboard__foot" picking-mode="Ignore">
+                    <ui:Label text="Sıralama: kalan hak, sonra öldürme" class="scoreboard__hint" picking-mode="Ignore" />
+                    <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                    <ui:Label text="Tab" class="hud-keycap" picking-mode="Ignore" />
+                    <ui:Label text="basılı tut" class="scoreboard__hint" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 

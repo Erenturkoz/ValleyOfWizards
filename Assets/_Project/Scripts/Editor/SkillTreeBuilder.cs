@@ -22,6 +22,8 @@ namespace BuyucuArena.Editor
             BuildTree("Fire", 1, 2, new byte[][] { new byte[] { 11, 12 }, new byte[] { 7, 3 }, new byte[] { 12, 3 } });
             BuildTree("Frost", 3, 4, new byte[][] { new byte[] { 13, 14 }, new byte[] { 5, 6 }, new byte[] { 14, 6 } });
             BuildTree("Storm", 6, 7, new byte[][] { new byte[] { 5, 15 }, new byte[] { 15, 16 }, new byte[] { 16, 5 } });
+            BuildTree("Water", 17, 18, new byte[][] { new byte[] { 19, 20 }, new byte[] { 5, 6 }, new byte[] { 20, 6 } });
+            BuildTree("Earth", 22, 23, new byte[][] { new byte[] { 24, 25 }, new byte[] { 13, 3 }, new byte[] { 26, 24 } });
         }
 
         private static void BuildTree(string name, byte left, byte right, byte[][] candidates)
@@ -51,32 +53,35 @@ namespace BuyucuArena.Editor
                 nodes[c * 5 + r] = new SkillTreeAsset.Node { Id = (byte)(c * 5 + r), Column = c, Row = r,
                     Option0 = r % 2 == 0 ? power : wide, Option1 = r % 2 == 0 ? quick : focused };
             for (int c = 2; c < 5; c++) { nodes[c * 5].Option0 = null; nodes[c * 5].Option1 = null; }
-            var old = new SpellModifier[12];
-            int[] tiers = { 2, 4, 5, 6, 7, 9 };
-            for (int i = 0; i < old.Length; i++)
+            if (name == "Fire" || name == "Frost" || name == "Storm")
             {
-                string suffix = i % 2 == 0 ? "Z" : "X";
-                string modifierPath = Root + "Modifiers/" + name + "_" + tiers[i / 2] + "_" + suffix + ".asset";
-                old[i] = AssetDatabase.LoadAssetAtPath<SpellModifier>(modifierPath);
-                if (old[i] == null) throw new InvalidOperationException("Missing tree modifier: " + modifierPath);
-            }
-            Pair(nodes[0], old[0], old[1]);
-            Pair(nodes[1], old[6], old[7]);
-            if (name == "Storm")
-            {
-                Pair(nodes[5], old[4], old[5]);
-                Pair(nodes[6], old[10], old[11]);
-                Pair(nodes[11], old[2], old[3]);
-                Pair(nodes[12], old[8], old[9]);
-            }
-            else
-            {
-                Pair(nodes[5], old[2], old[3]);
-                Pair(nodes[6], old[8], old[9]);
-                Pair(nodes[2], name == "Fire" ? old[10] : old[11], quick);
-                Pair(nodes[11], name == "Fire" ? old[11] : old[10], power);
-                // Legacy grant options now describe the guest spell choice, never a tier modifier.
-                Pair(nodes[15], old[4], old[5]);
+                var old = new SpellModifier[12];
+                int[] tiers = { 2, 4, 5, 6, 7, 9 };
+                for (int i = 0; i < old.Length; i++)
+                {
+                    string suffix = i % 2 == 0 ? "Z" : "X";
+                    string modifierPath = Root + "Modifiers/" + name + "_" + tiers[i / 2] + "_" + suffix + ".asset";
+                    old[i] = AssetDatabase.LoadAssetAtPath<SpellModifier>(modifierPath);
+                    if (old[i] == null) throw new InvalidOperationException("Missing tree modifier: " + modifierPath);
+                }
+                Pair(nodes[0], old[0], old[1]);
+                Pair(nodes[1], old[6], old[7]);
+                if (name == "Storm")
+                {
+                    Pair(nodes[5], old[4], old[5]);
+                    Pair(nodes[6], old[10], old[11]);
+                    Pair(nodes[11], old[2], old[3]);
+                    Pair(nodes[12], old[8], old[9]);
+                }
+                else
+                {
+                    Pair(nodes[5], old[2], old[3]);
+                    Pair(nodes[6], old[8], old[9]);
+                    Pair(nodes[2], name == "Fire" ? old[10] : old[11], quick);
+                    Pair(nodes[11], name == "Fire" ? old[11] : old[10], power);
+                    // Legacy grant options now describe the guest spell choice, never a tier modifier.
+                    Pair(nodes[15], old[4], old[5]);
+                }
             }
             string path = Root + "Trees/" + name + "Tree.asset";
             var tree = AssetDatabase.LoadAssetAtPath<SkillTreeAsset>(path);

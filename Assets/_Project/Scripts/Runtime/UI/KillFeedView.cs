@@ -1,14 +1,20 @@
 using System.Collections.Generic;
 using BuyucuArena.Match;
+using BuyucuArena.Spells;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BuyucuArena.UI
 {
-    /// <summary>Top-right kill feed: at most 5 rows, each fades after 6 seconds.</summary>
+    /// <summary>
+    /// Top-right kill feed: at most 5 rows, each fades after 6 seconds. A kill shows the killing spell's
+    /// icon in an element-coloured frame between killer and victim; rows involving the local player are gold-edged.
+    /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class KillFeedView : MonoBehaviour
     {
+        [SerializeField] private SpellCatalog spells;
+
         public const int MaxRows = 5;
         public const float RowSeconds = 6f;
         private const float FadeSeconds = 1f;
@@ -72,7 +78,7 @@ namespace BuyucuArena.UI
         private void OnKillFeed(KillFeedEntry entry)
         {
             if (_container == null) return;
-            var element = BuildRow(entry);
+            var element = BuildRow(entry, spells, LocalName());
             _container.Add(element);
             _rows.Add(new Row { Element = element, ExpiresAt = Time.unscaledTime + RowSeconds });
             while (_rows.Count > MaxRows)
@@ -82,29 +88,33 @@ namespace BuyucuArena.UI
             }
         }
 
-        private static VisualElement BuildRow(KillFeedEntry entry)
+        private static string LocalName()
+        {
+            var director = MatchDirector.Instance;
+            return director != null && director.TryGetEntry(director.LocalClientId, out var local) ? local.Name : null;
+        }
+
+        public static VisualElement BuildRow(KillFeedEntry entry, SpellCatalog spells, string localName)
         {
             var row = new VisualElement();
             row.AddToClassList("killfeed__row");
             row.pickingMode = PickingMode.Ignore;
+            if (localName != null && (entry.TargetName == localName || (entry.Kind == KillFeedKind.Kill && entry.ActorName == localName)))
+                row.AddToClassList("killfeed__row--me");
 
             switch (entry.Kind)
             {
                 case KillFeedKind.Kill:
-                    row.Add(Dot(entry.ActorKit));
                     row.Add(Part(entry.ActorName, ClassPalette.ColorOf(entry.ActorKit)));
-                    row.Add(Arrow());
-                    row.Add(Dot(entry.TargetKit));
+                    row.Add(SpellIcon(entry.SpellId, spells));
                     row.Add(Part(entry.TargetName, ClassPalette.ColorOf(entry.TargetKit)));
                     if (entry.Eliminated) row.Add(Tail("elendi"));
                     break;
                 case KillFeedKind.Died:
-                    row.Add(Dot(entry.TargetKit));
                     row.Add(Part(entry.TargetName, ClassPalette.ColorOf(entry.TargetKit)));
                     row.Add(Tail(entry.Eliminated ? "elendi" : "öldü"));
                     break;
                 default:
-                    row.Add(Dot(entry.TargetKit));
                     row.Add(Part(entry.TargetName, ClassPalette.ColorOf(entry.TargetKit)));
                     row.Add(Tail("ayrıldı"));
                     break;
@@ -112,12 +122,21 @@ namespace BuyucuArena.UI
             return row;
         }
 
-        private static VisualElement Dot(byte kit)
+        private static VisualElement SpellIcon(byte spellId, SpellCatalog spells)
         {
-            var dot = new VisualElement { pickingMode = PickingMode.Ignore };
-            dot.AddToClassList("killfeed__dot");
-            dot.AddToClassList(ClassPalette.UssClassOf(kit));
-            return dot;
+            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("killfeed__spell");
+            if (spells != null && spellId != 0 && spells.TryGet(spellId, out var spell))
+            {
+                icon.style.borderTopColor = icon.style.borderBottomColor =
+                    icon.style.borderLeftColor = icon.style.borderRightColor = ClassPalette.ColorOfElement(spell.Element);
+                if (spell.Icon != null) icon.style.backgroundImage = new StyleBackground(spell.Icon);
+            }
+            else
+            {
+                icon.AddToClassList("killfeed__spell--none");
+            }
+            return icon;
         }
 
         private static Label Part(string text, Color color)
@@ -125,14 +144,6 @@ namespace BuyucuArena.UI
             var label = Make(text);
             label.AddToClassList("killfeed__part");
             label.style.color = color;
-            return label;
-        }
-
-        private static Label Arrow()
-        {
-            var label = Make("➜");
-            label.AddToClassList("killfeed__part");
-            label.AddToClassList("killfeed__arrow");
             return label;
         }
 

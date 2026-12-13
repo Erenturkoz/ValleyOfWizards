@@ -21,6 +21,7 @@ MonoBehaviour:
   DisplayName: "Kar F\u0131rt\u0131nas\u0131"
   Kind: 1
   Damage: 10
+  EnergyCost: 20
   CooldownSeconds: 6
   Range: 25
   Speed: 0
@@ -28,6 +29,11 @@ MonoBehaviour:
   DelaySeconds: 0.8
   KnockbackStrength: 0
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 7385316652742029407, guid: cf95321c6d31e20418296a3f9079dcca, type: 3}
+  ImpactVisual: {fileID: 1248805076693771760, guid: 98ebccd5839ccdf4ca3829eebba57e90, type: 3}
   TelegraphVisual: {fileID: 1417046735050637699, guid: e4bbe9502eca5284eac0d57a2038b956, type: 3}
+  CastVisual: {fileID: 7403081109116987223, guid: f3199919396f07743a54403623619df5, type: 3}
+  CastGroundVisual: {fileID: 8620646454991832279, guid: f07060350224d8649af737dfefc0a4a0, type: 3}
+  LinkVisual: {fileID: 6762098139765766443, guid: 44e5772034bfa684cbd1d597ab4ae028, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
   Icon: {fileID: 21300000, guid: d81971ff7505db34c82276ee8761956c, type: 3}

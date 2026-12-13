@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Büyücü Arena - HUD ve Lobi taslakları</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0B12;color:#EDE3CC;font:500 18px/1.5 'Barlow',sans-serif;padding:48px 8vw}
+h1{font:700 40px 'Cinzel',serif;letter-spacing:.1em;color:#FFE9B8;margin:0 0 6px}
+.sub{color:#A49BB5;margin-bottom:36px}
+h2{font:700 24px 'Cinzel',serif;letter-spacing:.1em;color:#D4A548;margin:40px 0 14px;border-bottom:1px solid #4a3d1f;padding-bottom:8px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px}
+a.c{display:block;text-decoration:none;color:inherit;background:#1A1622;border:1.5px solid #3A3346;padding:20px 24px;transition:.15s}
+a.c:hover{border-color:#D4A548;box-shadow:0 0 22px rgba(212,165,72,.3)}
+a.c h3{font:700 28px 'Barlow Condensed',sans-serif;letter-spacing:.06em;color:#FFE9B8;margin:0 0 8px}
+a.c ol{margin:0;padding-left:20px;color:#CFC6BC}
+.rec{display:inline-block;background:#D4A548;color:#1b1305;font:700 14px 'Barlow Condensed';letter-spacing:.15em;padding:1px 8px;margin-left:8px;vertical-align:middle}
+.box{background:#17121f;border-left:4px solid #D4A548;padding:14px 20px;margin-top:30px}
+code{background:#0d0a13;padding:1px 6px;color:#FFE9B8}
+</style></head><body>
+<h1>HUD ve Lobi taslakları</h1>
+<div class="sub">Statik HTML, 1920x1080, tarayıcıya sığar. Oyun simgeleri <code>Assets/_Project/UI/Icons/Spells</code> yolundan okunur, yani bu klasörde açın (git deposunda). İnternet yoksa yazı tipleri sistem yazısına düşer.</div>
+
+<h2>HUD</h2>
+<div class="g">
+<a class="c" href="hud-a.html"><h3>HUD A - Alt orta bar <span class="rec">ÖNERİLEN</span></h3><ol>
+<li>Her şey ekranın altında tek sütunda: can, büyü barı, XP. Göz hep merkezde kalır, kenarlar boş.</li>
+<li>Mevcut Unity yerleşimine (600 px'lik alt panel) en yakını. Çevirmesi en ucuz ve en az risk.</li>
+<li>Diablo IV / Battlerite okunurluğu; 8 kişilik kaosta tek bakış noktası.</li></ol></a>
+<a class="c" href="hud-b.html"><h3>HUD B - Bölünmüş yerleşim</h3><ol>
+<li>Sol altta portre küresi (can + XP halkası), sağ altta yay şeklinde yuvarlak büyü slotları.</li>
+<li>Daha dramatik ve "oyun gibi" görünür; Spellbreak / Smite hissi, ulti sağ köşede büyük.</li>
+<li>Göz iki köşe arasında gidip gelir; yuvarlak maske, kavis ve XP halkası Unity'de daha zahmetli.</li></ol></a>
+<a class="c" href="hud-scoreboard.html"><h3>Skor tablosu (Tab basılı)</h3><ol>
+<li>8 satır, sıralı; kendi satırın altın çerçeve, elenenler soluk ve üstü çizili.</li>
+<li>Sütunlar: seviye, öldürme, ölüm, hak kalpleri, ping. Tab basılı tut; yetenek ağacı K'ya taşınır.</li>
+<li>Her iki HUD yönü için ortak.</li></ol></a>
+</div>
+
+<h2>Lobi <span style="font:500 16px Barlow;color:#A49BB5;letter-spacing:0">(C tuşu: tam ekran geri sayım önizlemesi)</span></h2>
+<div class="g">
+<a class="c" href="lobby-a.html"><h3>Lobi A - Sahne ortada, kartlar iki yanda <span class="rec">ÖNERİLEN</span></h3><ol>
+<li>Sol 4 + sağ 4 oyuncu kartı, ortada büyük sınıf adı, 3D model, büyüler ve 5'li sınıf seçici.</li>
+<li>Araştırma önerisindeki ASCII taslağın birebir hali; sahne odak, kartlar eşit ağırlıkta.</li>
+<li>Her kart içinde ayrı durum (hazır / seçiyor / bekliyor); mevcut Lobby.uxml'e uyar.</li></ol></a>
+<a class="c" href="lobby-b.html"><h3>Lobi B - Büyük sahne solda, liste sağda</h3><ol>
+<li>Valorant / Deadlock ajan seçimi gibi: dev model ve arka plan yazısı solda, 8 satırlık liste sağda.</li>
+<li>Daha sinematik ve karakter odaklı; geri sayım üst banner olarak kalır, oyun akışı kesilmez.</li>
+<li>Kartlar yerine kompakt satırlar: bilgi yoğunluğu yüksek, görsel ağırlık sahnede (daha çok katman gerektirir).</li></ol></a>
+</div>
+
+<div class="box"><b>Tavsiye:</b> HUD A + Lobi A. Mevcut Unity ağacıyla örtüşüyor, USS'te kolay ve uygulanabilir; premium görünümü çerçeve, altın kenar, sınıf parıltısı ve tipografiden alır. HUD B ve Lobi B, bu temel oturduktan sonra "ikinci cila turu" olarak bölünebilir. Ayrıntılar: <code>style.md</code>.</div>
+</body></html>

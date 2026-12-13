@@ -1,42 +1,54 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <!--
-        Lobby panel + countdown. Names are looked up by LobbyScreen.cs and CountdownView.cs; keep them in sync.
+        Lobby (mockup lobby-a.html) + countdown. Names are looked up by LobbyView.cs and CountdownView.cs; keep them in sync.
+        The middle of the screen stays empty: the 3D LobbyShowcase shows through there.
         Colours come from Common.uss; Lobby.uss only adds layout.
     -->
     <Style src="Lobby.uss" />
-    <ui:VisualElement name="lobby-root" class="overlay hidden">
-        <ui:VisualElement class="panel lobby__panel">
-            <ui:Label name="lobby-header" text="LOBİ" class="subtitle lobby__header" />
-            <ui:VisualElement class="lobby__body">
-                <ui:VisualElement class="lobby__left">
-                    <ui:Label text="Oyuncular" class="subtitle" />
-                    <ui:VisualElement name="lobby-players" class="lobby__players" />
-                    <ui:Button name="lobby-invite" text="Arkadaş davet et" class="button lobby__invite hidden" />
-                </ui:VisualElement>
-                <ui:VisualElement class="lobby__right">
-                    <ui:Label text="Class'ın" class="subtitle" />
-                    <ui:VisualElement name="lobby-classes" class="row lobby__classes" />
-                    <ui:VisualElement name="lobby-slots" class="lobby__slots" />
-                </ui:VisualElement>
+    <ui:VisualElement name="lobby-root" class="lobby hidden" picking-mode="Ignore">
+        <ui:VisualElement class="lobby-top">
+            <ui:VisualElement class="lobby-top__title">
+                <ui:Label text="LOBİ" class="lobby-title" />
+                <ui:Label name="lobby-header" text="BÜYÜCÜ ARENA" class="lobby-subtitle" />
             </ui:VisualElement>
-            <ui:VisualElement class="row lobby__settings">
-                <ui:Label text="Hak" class="label lobby__setting-label" />
+            <ui:VisualElement class="lobby-chip">
+                <ui:Label text="Hak" class="lobby-chip__key" />
                 <ui:VisualElement name="lobby-stocks" class="row" />
-                <ui:Label name="lobby-stocks-value" text="3" class="label numeric lobby__setting-value" />
-                <ui:Label text="Süre" class="label lobby__setting-label lobby__setting-label--second" />
+                <ui:Label name="lobby-stocks-value" text="3" class="lobby-chip__value numeric" />
+            </ui:VisualElement>
+            <ui:VisualElement class="lobby-chip">
+                <ui:Label text="Süre" class="lobby-chip__key" />
                 <ui:VisualElement name="lobby-durations" class="row" />
-                <ui:Label name="lobby-duration-value" text="8 dk" class="label numeric lobby__setting-value" />
+                <ui:Label name="lobby-duration-value" text="8 dk" class="lobby-chip__value numeric" />
             </ui:VisualElement>
-            <ui:VisualElement class="row lobby__footer">
-                <ui:Button name="lobby-ready" text="Hazırım" class="button button--primary" />
-                <ui:Button name="lobby-start" text="Başlat" class="button button--primary hidden" />
-                <ui:VisualElement class="spacer" />
-                <ui:Button name="lobby-leave" text="Ayrıl" class="button button--danger" />
+            <ui:VisualElement class="spacer" />
+            <ui:Button name="lobby-invite" text="Steam daveti" class="button lobby-invite hidden" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="lobby-col-left" class="lobby-col lobby-col--left" picking-mode="Ignore" />
+        <ui:VisualElement name="lobby-col-right" class="lobby-col lobby-col--right" picking-mode="Ignore" />
+
+        <ui:VisualElement class="lobby-mid" picking-mode="Ignore">
+            <ui:VisualElement class="lobby-mid__head" picking-mode="Ignore">
+                <ui:Label name="lobby-cname" text="BUZ" class="lobby-cname" picking-mode="Ignore" />
+                <ui:Label name="lobby-ctag" text="" class="lobby-ctag" picking-mode="Ignore" />
             </ui:VisualElement>
+            <ui:VisualElement class="spacer" picking-mode="Ignore" />
+            <ui:VisualElement name="lobby-spells" class="lobby-spells" picking-mode="Ignore" />
+            <ui:VisualElement name="lobby-classes" class="lobby-classes" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="lobby-bottom">
+            <ui:Button name="lobby-leave" text="Ayrıl" class="button button--danger lobby-leave" />
+            <ui:VisualElement class="spacer" picking-mode="Ignore" />
+            <ui:Label name="lobby-ready-hint" text="" class="lobby-ready-hint" picking-mode="Ignore" />
+            <ui:Button name="lobby-ready" text="Hazırım" class="button lobby-ready" />
+            <ui:Button name="lobby-start" text="Başlat" class="button button--primary lobby-start hidden" />
         </ui:VisualElement>
     </ui:VisualElement>
 
     <ui:VisualElement name="countdown-root" picking-mode="Ignore" class="countdown hidden">
-        <ui:Label name="countdown-number" text="3" picking-mode="Ignore" class="label-big" />
+        <ui:Label text="MAÇ BAŞLIYOR" picking-mode="Ignore" class="countdown__title" />
+        <ui:Label name="countdown-number" text="3" picking-mode="Ignore" class="label-big countdown__number" />
     </ui:VisualElement>
 </ui:UXML>

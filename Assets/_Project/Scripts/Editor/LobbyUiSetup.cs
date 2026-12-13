@@ -27,8 +27,8 @@ namespace BuyucuArena.Editor
             var resultsUxml = Load<VisualTreeAsset>(ResultsUxmlPath);
             var catalog = Load<SpellCatalog>(CatalogPath);
             var progression = Load<ProgressionSettings>(ProgressionPath);
-            var kits = new SpellKit[3];
-            string[] names = { "FireKit", "FrostKit", "StormKit" };
+            var kits = new SpellKit[ClassPalette.KitCount];
+            string[] names = { "FireKit", "FrostKit", "StormKit", "WaterKit", "EarthKit" };
             for (int i = 0; i < kits.Length; i++)
                 kits[i] = Load<SpellKit>($"Assets/_Project/Spells/Kits/{names[i]}.asset");
 

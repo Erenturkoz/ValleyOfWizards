@@ -106,6 +106,7 @@ namespace BuyucuArena.Editor
             EditorUtility.SetDirty(blastDef);
 
             BuildElementVisuals(additive, smoke, trail, shockwave, softDot, telegraphTex);
+            ApplyPackVfx();
 
             AssetDatabase.SaveAssets();
             Debug.Log("[FeedbackAssetBuilder] Effect prefabs built and assigned to spell definitions.");

@@ -79,12 +79,17 @@ namespace BuyucuArena.Editor
             samples.skillTree = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(HudSetup.SkillTreeUxmlPath);
             samples.spells = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellCatalog>(SpellAssetBuilder.CatalogPath);
             samples.sampleKit = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellKit>("Assets/_Project/Spells/Kits/FireKit.asset");
+            string[] kitNames = { "FireKit", "FrostKit", "StormKit", "WaterKit", "EarthKit" };
+            samples.kits = new BuyucuArena.Spells.SpellKit[kitNames.Length];
+            for (int i = 0; i < kitNames.Length; i++)
+                samples.kits[i] = AssetDatabase.LoadAssetAtPath<BuyucuArena.Spells.SpellKit>($"Assets/_Project/Spells/Kits/{kitNames[i]}.asset");
             samples.lobby = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(UiAssetBuilder.UiFolder + "/Lobby.uxml");
             samples.results = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(UiAssetBuilder.UiFolder + "/Results.uxml");
 
             // Live dungeon vignette behind the menu (plain GameObjects; DefaultGameObjects gave us the camera).
             MainMenuVignetteBuilder.ConfigureSceneLighting(Object.FindFirstObjectByType<Camera>());
             MainMenuVignetteBuilder.CreateVignette();
+            AudioAssetBuilder.ConfigureScene(true);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new System.InvalidOperationException($"Could not save {ScenePath}.");

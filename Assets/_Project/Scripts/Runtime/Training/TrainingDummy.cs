@@ -36,6 +36,7 @@ namespace BuyucuArena.Training
         private CharacterController _body;
         private DummyAppearance _appearance;
         private DummyCycle _cycle;
+        private KnockbackGate _knockbackGate;
         private Vector3 _origin, _axis, _knockback;
         private float _verticalVelocity;
         private bool _strafes;
@@ -60,6 +61,7 @@ namespace BuyucuArena.Training
             _body = GetComponent<CharacterController>();
             _appearance = GetComponent<DummyAppearance>();
             _cycle = new DummyCycle();
+            _knockbackGate = new KnockbackGate((float)TimeManager.TickDelta);
             _knockback = Vector3.zero;
             _verticalVelocity = 0f;
             TimeManager.OnTick += OnServerTick;
@@ -77,8 +79,7 @@ namespace BuyucuArena.Training
         internal void ApplyKnockback(Vector3 impulse)
         {
             if (!IsServerStarted || !float.IsFinite(impulse.x) || !float.IsFinite(impulse.z)) return;
-            impulse.y = 0f;
-            _knockback += impulse;
+            _knockback = KnockbackGate.Strongest(_knockback, _knockbackGate.Filter(impulse, TimeManager.LocalTick));
         }
 
         internal void ResetAfterKill()
@@ -86,6 +87,7 @@ namespace BuyucuArena.Training
             if (_appearance != null) _appearance.ServerPlayKilled(transform.position);
             _combat.ServerResetDummyHealth();
             _status.ServerResetDummyStatuses();
+            _knockbackGate.Reset();
             _knockback = Vector3.zero;
             _verticalVelocity = 0f;
             _body.enabled = false;

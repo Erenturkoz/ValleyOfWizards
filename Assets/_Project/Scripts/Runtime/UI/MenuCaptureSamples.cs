@@ -18,5 +18,7 @@ namespace BuyucuArena.UI
         public SpellCatalog spells;
         /// <summary>Kit whose tree and spells the samples show (Ateş).</summary>
         public SpellKit sampleKit;
+        /// <summary>Ateş, Buz, Fırtına, Su, Toprak kits for the lobby class panel sample.</summary>
+        public SpellKit[] kits = new SpellKit[ClassPalette.KitCount];
     }
 }

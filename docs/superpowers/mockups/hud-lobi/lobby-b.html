@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Lobi B - Büyük sahne solda, liste sağda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css"><script src="shared.js"></script>
+<style>
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse 55% 75% at 33% 55%,color-mix(in srgb,var(--cd) 55%,#120e1a) 0,#120e1a 55%,#07050b 100%)}
+.bg::before{content:"";position:absolute;left:0;top:0;width:1200px;height:100%;background:repeating-linear-gradient(115deg,transparent 0 120px,rgba(255,255,255,.018) 120px 122px)}
+.bg::after{content:"";position:absolute;left:1210px;top:0;bottom:0;right:0;background:linear-gradient(90deg,rgba(7,5,11,.2),rgba(7,5,11,.9) 12%);border-left:2px solid var(--gold-lo)}
+.giant{position:absolute;left:30px;top:150px;font:700 330px/1 var(--f-title);letter-spacing:.04em;color:transparent;-webkit-text-stroke:2px color-mix(in srgb,var(--cc) 40%,transparent);white-space:nowrap;opacity:.5}
+.top{position:absolute;left:0;right:0;top:0;height:92px;display:flex;align-items:center;gap:26px;padding:0 44px}
+.top h1{font:700 34px var(--f-title);letter-spacing:.14em;color:var(--gold-hi)}
+.top h1 small{display:block;font:600 18px var(--f-ui);color:var(--muted);letter-spacing:.2em}
+.chip{display:flex;align-items:center;gap:10px;height:46px;padding:0 20px;background:#17121f;border:1.5px solid var(--stone2);font:600 22px var(--f-ui);color:var(--muted);letter-spacing:.05em;
+  clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px)}
+.chip b{color:var(--gold-hi);font-size:26px}
+.banner{position:absolute;left:50%;top:104px;transform:translateX(-62%);display:flex;align-items:center;gap:20px;height:64px;padding:0 36px;z-index:5;
+  background:linear-gradient(90deg,transparent,rgba(92,66,24,.92) 15%,rgba(92,66,24,.92) 85%,transparent);border-top:2px solid var(--gold);border-bottom:2px solid var(--gold)}
+.banner span{font:700 28px var(--f-title);letter-spacing:.2em;color:var(--gold-hi)}.banner b{font:700 46px var(--f-ui);color:#fff}
+.info{position:absolute;left:60px;top:140px;width:520px}
+.info h2{font:700 84px/1 var(--f-title);letter-spacing:.1em;color:var(--ch);text-shadow:0 0 36px var(--cc),0 4px 0 #000}
+.info p{font:600 28px var(--f-ui);letter-spacing:.2em;color:var(--muted);margin:8px 0 30px;text-transform:uppercase}
+.sp{display:flex;align-items:center;gap:20px;margin-bottom:26px}
+.sp .nmx{font:700 28px var(--f-ui);color:var(--text);letter-spacing:.04em}.sp .nmx small{display:block;font:600 19px var(--f-ui);color:var(--cc);letter-spacing:.12em}
+.stage3d{position:absolute;left:560px;top:150px;width:600px;height:700px}
+.stage3d .circ{position:absolute;left:50%;bottom:20px;width:560px;height:130px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--cc) 50%,transparent),transparent 68%);border:2px solid color-mix(in srgb,var(--cc) 70%,transparent);box-shadow:0 0 60px color-mix(in srgb,var(--cc) 45%,transparent)}
+.stage3d .circ::after{content:"";position:absolute;inset:20px 60px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--ch) 60%,transparent)}
+.stage3d svg{position:absolute;left:50%;bottom:62px;width:290px;height:610px;transform:translateX(-50%);fill:#090710;filter:drop-shadow(0 0 3px var(--ch)) drop-shadow(0 0 30px var(--cc))}
+.stage3d .ph{position:absolute;left:50%;top:260px;transform:translateX(-50%);font:600 16px var(--f-ui);letter-spacing:.2em;color:#fff3;white-space:nowrap}
+.tiles{position:absolute;left:60px;top:830px;display:flex;gap:16px}
+.tile{position:relative;width:140px;height:112px;--c:12px}
+.tile .fr{width:100%;height:100%}
+.tile .in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(180deg,color-mix(in srgb,var(--cd) 55%,#1a1622),var(--panel))}
+.tile .e{font-size:42px;color:var(--cc);filter:drop-shadow(0 0 8px var(--cc))}
+.tile .n{font:700 20px var(--f-title);letter-spacing:.08em}
+.tile.sel{transform:translateY(-10px);filter:drop-shadow(0 0 16px var(--cc))}
+.tile.sel .fr{background:linear-gradient(155deg,var(--ch),var(--cc) 40%,var(--gold))}
+.tile.soon .fr{background:#3a3346}.tile.soon .in{background:#120e19;filter:grayscale(1)}.tile.soon .e,.tile.soon .n{opacity:.4}
+.tile .sn{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:700 15px var(--f-ui);letter-spacing:.18em;color:var(--gold);z-index:2}
+.tile .lk{position:absolute;right:10px;top:8px;color:var(--dim);font-size:18px;z-index:2}
+/* roster */
+.roster{position:absolute;left:1256px;top:112px;width:620px}
+.rh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.rh h3{font:700 28px var(--f-title);letter-spacing:.14em;color:var(--gold-hi)}.rh span{font:600 22px var(--f-ui);color:var(--muted);letter-spacing:.08em}
+.row{position:relative;height:80px;margin-bottom:8px;display:flex;align-items:center;gap:16px;padding:0 20px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--cd) 40%,#1a1622),rgba(26,22,34,.7) 60%);border:1.5px solid #2c2539;border-left:6px solid var(--cc)}
+.row .n0{width:44px;text-align:center;font:700 22px var(--f-ui);color:var(--dim)}
+.row .em{width:50px;height:50px;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--cc);border:2px solid var(--cc);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:radial-gradient(circle,color-mix(in srgb,var(--cc) 35%,#000),#0d0a13)}
+.row .nm{flex:1;display:flex;flex-direction:column;font:700 32px/1.05 var(--f-ui);color:var(--text)}
+.row .nm small{font:600 20px var(--f-ui);color:var(--cc);letter-spacing:.1em;text-transform:uppercase}.row .nm small i{font-style:normal;color:var(--muted);margin-left:10px}
+.row .crown{color:var(--gold);margin-right:6px;font-size:22px}
+.st{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;font:700 20px var(--f-ui);letter-spacing:.12em}
+.st.ok{color:var(--gold-hi);background:rgba(212,165,72,.2);border:1.5px solid var(--gold)}
+.st.wait{color:var(--muted);border:1.5px solid var(--stone2);background:#201a2b}
+.st.pick{color:var(--muted);border:1.5px dashed var(--stone2)}
+.row.me{border-color:var(--gold);border-left-color:var(--cc);box-shadow:0 0 22px rgba(212,165,72,.4);background:linear-gradient(90deg,rgba(92,66,24,.7),rgba(26,22,34,.7) 70%)}
+.row.me .tag{position:absolute;right:-1px;top:-11px;font:700 14px var(--f-ui);letter-spacing:.2em;background:var(--gold-hi);color:#1b1305;padding:0 8px}
+.row.empty{border:1.5px dashed #3a3346;border-left:6px solid #3a3346;background:rgba(18,14,26,.5);padding-left:0}
+.row.empty .nm{color:var(--dim);font-size:24px;letter-spacing:.14em;font-weight:600}
+.row.empty .inv{color:var(--gold);font:700 24px var(--f-ui);letter-spacing:.1em;display:flex;align-items:center;gap:8px}
+.lobbyinfo{display:flex;gap:14px;margin-top:16px;align-items:center}
+.cd{white-space:nowrap;font:700 28px var(--f-ui);letter-spacing:.2em;color:var(--gold-hi);background:#0d0a13;border:1.5px dashed var(--gold-lo);padding:6px 16px}
+.bottom{position:absolute;left:0;right:0;bottom:0;height:110px;display:flex;align-items:center;gap:26px;padding:0 44px;border-top:1px solid rgba(212,165,72,.25);background:linear-gradient(0deg,rgba(7,5,11,.95),rgba(7,5,11,.6))}
+.grow{flex:1}.startwrap{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#cdo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle,rgba(8,6,12,.5),rgba(5,3,8,.93));z-index:20}
+#cdo.on{display:flex}#cdo .n{font:700 360px/1 var(--f-title);color:var(--gold-hi);text-shadow:0 0 60px var(--gold),0 8px 0 #000}#cdo .t{font:700 36px var(--f-title);letter-spacing:.3em;color:var(--muted)}
+</style></head>
+<body><div id="viewport"><div class="stage c-frost" id="root">
+<div class="bg"></div><div class="giant" id="giant">BUZ</div>
+
+<div class="top">
+  <h1>LOBİ<small>BÜYÜCÜ ARENA</small></h1>
+  <div class="chip">Hak <b class="num">3</b></div><div class="chip">Süre <b class="num">8 dk</b></div><div class="chip">Harita <b>Arena</b></div>
+</div>
+
+<div class="banner" id="bn"><span>MAÇ BAŞLIYOR</span><b class="num">00:03</b></div>
+
+<div class="info"><h2 id="cn">BUZ</h2><p id="ct">Nişan al, yavaşlat, kır</p><div id="sps"></div></div>
+<div class="stage3d"><div class="circ"></div><svg viewBox="0 0 200 420"><use href="#wizard"/></svg><div class="ph">3D MODEL ALANI (yer tutucu)</div></div>
+<div class="tiles" id="tl"></div>
+
+<div class="roster">
+  <div class="rh"><h3>BÜYÜCÜLER</h3><span class="num">6 / 8</span></div>
+  <div id="rows"></div>
+  <div class="lobbyinfo"><span class="hint">Lobi kodu</span><span class="cd num">ARCN-7F3K</span>
+    <div class="btn small" style="margin-left:auto"><span data-ico="steam"></span><span>Steam daveti</span></div></div>
+</div>
+
+<div class="bottom">
+  <div class="btn danger"><span>Ayrıl</span></div>
+  <div class="grow"></div>
+  <div class="hint">5 / 6 oyuncu hazır &nbsp;|&nbsp; <span class="keycap" style="margin-left:8px">C</span> tam ekran geri sayım</div>
+  <div class="btn ready-on"><span data-ico="check"></span><span>Hazırım</span></div>
+  <div class="startwrap"><div class="reason"><span data-ico="lock"></span>Işıl hazır değil</div><div class="btn disabled"><span>Başlat</span></div></div>
+</div>
+<div id="cdo"><div class="t">MAÇ BAŞLIYOR</div><div class="n num">3</div></div>
+
+<script>
+const NM={IceLance:['Buz Mızrağı','Q'],IceShards:['Buz Kıymıkları','E'],Blizzard:['Kar Fırtınası','F'],GlacialAge:['Buzul Çağı','R'],
+ FireBolt:['Ateş Oku','Q'],Meteor:['Meteor','E'],LavaPool:['Lav Havuzu','F'],Blast:['Patlama','R'],
+ Lightning:['Yıldırım','Q'],Spark:['Kıvılcım','E'],Tornado:['Kasırga','F'],WindBlast:['Rüzgâr Darbesi','R']};
+const six=PLAYERS.slice(0,6).map(p=>Object.assign({},p));six[3].pick=1;
+document.getElementById('rows').innerHTML=[...Array(8).keys()].map(i=>{const p=six[i];
+ if(!p)return `<div class="row empty"><span class="n0">${i+1}</span><span class="nm">BEKLENİYOR</span><span class="inv">${ico('plus')}Davet et</span></div>`;
+ const C=CLASSES[p.c];const st=p.pick?'<span class="st pick">SEÇİYOR...</span>':p.ready?`<span class="st ok">${ico('check')}HAZIR</span>`:'<span class="st wait">BEKLİYOR</span>';
+ return `<div class="row c-${p.c} ${p.me?'me':''}">${p.me?'<span class="tag">SEN</span>':''}<span class="n0">${i+1}</span><span class="em">${ico(C.ico)}</span>
+  <span class="nm"><span>${p.host?`<span class="crown">${ico('crown')}</span>`:''}${p.n}</span><small>${C.name}<i class="num">Sv ${p.lv}</i></small></span>${st}</div>`}).join('');
+const order=['fire','frost','storm','water','earth'];
+document.getElementById('tl').innerHTML=order.map(k=>{const C=CLASSES[k];
+ return `<div class="tile c-${k} ${k=='frost'?'sel':''} ${C.soon?'soon':''}" data-k="${k}"><div class="fr el"><div class="in"><span class="e">${ico(C.ico)}</span><span class="n">${C.name.toUpperCase()}</span></div></div>${C.soon?`<span class="lk">${ico('lock')}</span><span class="sn">YAKINDA</span>`:''}</div>`}).join('');
+function showClass(k){const C=CLASSES[k];if(C.soon)return;document.getElementById('root').className='stage c-'+k;
+ document.getElementById('cn').textContent=document.getElementById('giant').textContent=C.name.toUpperCase();document.getElementById('ct').textContent=C.tag;
+ document.querySelectorAll('.tile').forEach(e=>e.classList.toggle('sel',e.dataset.k==k));
+ document.getElementById('sps').innerHTML=C.spells.map((s,i)=>`<div class="sp">${slotHtml({k:NM[s][1],icon:s,ult:i==3,size:72,cls:'c-'+k})}<div class="nmx">${NM[s][0]}<small>${i==3?'NİHAİ BÜYÜ':'BÜYÜ'}</small></div></div>`).join('')}
+document.querySelectorAll('.tile').forEach(e=>e.onclick=()=>showClass(e.dataset.k));showClass('frost');
+const o=document.getElementById('cdo');addEventListener('keydown',e=>{if(e.key.toLowerCase()=='c')o.classList.toggle('on')});
+if(location.hash=='#countdown')o.classList.add('on');if(location.hash=='#normal')document.getElementById('bn').style.display='none';
+</script>
+</div></div></body></html>

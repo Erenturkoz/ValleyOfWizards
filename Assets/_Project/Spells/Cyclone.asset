@@ -21,13 +21,19 @@ MonoBehaviour:
   DisplayName: "Kas\u0131rga"
   Kind: 1
   Damage: 25
+  EnergyCost: 45
   CooldownSeconds: 25
   Range: 30
   Speed: 0
   Radius: 6
   DelaySeconds: 0.5
-  KnockbackStrength: 16
+  KnockbackStrength: 13
   ProjectileVisual: {fileID: 0}
-  ImpactVisual: {fileID: 8740792807984237929, guid: edc2344a10dcf9842aee3140cd77fa9a, type: 3}
+  ImpactVisual: {fileID: 6477772788364152526, guid: 5da94f0bd24e1674eb55907008df6c58, type: 3}
   TelegraphVisual: {fileID: 8841993485103623628, guid: 1b6e19f8573332e4b9d6e3f62e9c52a0, type: 3}
+  CastVisual: {fileID: 304814734657067107, guid: d95be24830ac8524cadd12988895dd96, type: 3}
+  CastGroundVisual: {fileID: 1629236925366394423, guid: d5ab1ea82e2de9443ae968ea1474d8df, type: 3}
+  LinkVisual: {fileID: 2020308270677026886, guid: 6d1bb14e3fde167498622bbd127bec43, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 7045765302464682848, guid: 7c74139929de37c4aba73214a1cc5fe3, type: 3}
   Icon: {fileID: 21300000, guid: 9f75059620f86534f98907f46336cd16, type: 3}

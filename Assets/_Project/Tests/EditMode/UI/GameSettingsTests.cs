@@ -118,9 +118,9 @@ namespace BuyucuArena.Tests.UI
             Assert.That(ClassPalette.UssClassOf(1), Is.EqualTo("class-frost"));
             Assert.That(ClassPalette.UssClassOf(2), Is.EqualTo("class-storm"));
 
-            Assert.That(ColorUtility.ToHtmlStringRGB(ClassPalette.ColorOf(0)), Is.EqualTo("E5533D"));
-            Assert.That(ColorUtility.ToHtmlStringRGB(ClassPalette.ColorOf(1)), Is.EqualTo("4FA3E8"));
-            Assert.That(ColorUtility.ToHtmlStringRGB(ClassPalette.ColorOf(2)), Is.EqualTo("F2C94C"));
+            Assert.That(ColorUtility.ToHtmlStringRGB(ClassPalette.ColorOf(0)), Is.EqualTo("FF782E"));
+            Assert.That(ColorUtility.ToHtmlStringRGB(ClassPalette.ColorOf(1)), Is.EqualTo("91CDFF"));
+            Assert.That(ColorUtility.ToHtmlStringRGB(ClassPalette.ColorOf(2)), Is.EqualTo("A678F2"));
             Assert.That(ClassPalette.ColorOf(7), Is.Not.EqualTo(ClassPalette.ColorOf(0)));
             Assert.That(ClassPalette.ColorOf(7).r, Is.EqualTo(ClassPalette.ColorOf(7).b).Within(0.1f), "unknown is grey");
         }

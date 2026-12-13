@@ -65,6 +65,7 @@ namespace BuyucuArena.UI
                 return;
             }
             if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
+            if (PlayerCaster.TryCancelLocalGroundAim()) return;
 
             if (PlayerInputReader.TreeOpen)
             {

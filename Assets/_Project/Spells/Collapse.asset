@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: Collapse
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 6
+  appliesStatus: 0
+  tags: 0
+  leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
+  Id: 26
+  DisplayName: "\xC7\xF6kme"
+  Kind: 1
+  Damage: 15
+  EnergyCost: 20
+  CooldownSeconds: 4
+  Range: 18
+  Speed: 0
+  Radius: 3
+  DelaySeconds: 0.2
+  KnockbackStrength: 6
+  ProjectileVisual: {fileID: 0}
+  ImpactVisual: {fileID: 692674585355069450, guid: 120cf65e2d444444ea2aee04058017e5, type: 3}
+  TelegraphVisual: {fileID: 2015043562069865105, guid: c2c699b1f2fe6794fa17c2490c78ba90, type: 3}
+  CastVisual: {fileID: 4999329524629866152, guid: 8c2a5ed30dbdb5e4783e8ebc28b8848c, type: 3}
+  CastGroundVisual: {fileID: 5071343969285948665, guid: cff2e1d1e53c1c547a0a8a4e3ea4ad0d, type: 3}
+  LinkVisual: {fileID: 4394536161905506061, guid: 2fe205b155778374080be18e69073519, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
+  Icon: {fileID: 21300000, guid: 4e513930fcd07aa4fab7d7473a575a49, type: 3}

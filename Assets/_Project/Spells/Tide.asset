@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: Tide
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 5
+  appliesStatus: 2
+  tags: 0
+  leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
+  Id: 21
+  DisplayName: Gelgit
+  Kind: 1
+  Damage: 30
+  EnergyCost: 45
+  CooldownSeconds: 25
+  Range: 30
+  Speed: 0
+  Radius: 7
+  DelaySeconds: 1.2
+  KnockbackStrength: 13
+  ProjectileVisual: {fileID: 0}
+  ImpactVisual: {fileID: 4663542596076500898, guid: a086951daa9d73d48bd018f13c61ecea, type: 3}
+  TelegraphVisual: {fileID: 4431951833587822816, guid: 6af8de997b657614993b851ce14ec8d2, type: 3}
+  CastVisual: {fileID: 82474371982362423, guid: 633c67c84424aaf4dabb3da04089f467, type: 3}
+  CastGroundVisual: {fileID: 6090915719780327533, guid: 47317e44d3c068847a1ff758ffcbbf34, type: 3}
+  LinkVisual: {fileID: 2613783231044643207, guid: 606ac4b1e8c506f478d3ceba9aa717cc, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 3611208075485924755, guid: ca05ef340d9d58941ab9ed6edc95f5a2, type: 3}
+  Icon: {fileID: 21300000, guid: 909cb2449042a0144a5994154252a698, type: 3}

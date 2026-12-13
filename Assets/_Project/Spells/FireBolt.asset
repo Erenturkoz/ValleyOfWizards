@@ -21,13 +21,19 @@ MonoBehaviour:
   DisplayName: "Ate\u015F Topu"
   Kind: 0
   Damage: 20
+  EnergyCost: 6
   CooldownSeconds: 0.6
   Range: 40
   Speed: 25
   Radius: 0.3
   DelaySeconds: 0
   KnockbackStrength: 4
-  ProjectileVisual: {fileID: 9132425801179425942, guid: 2636dc2eef3cc784dbaf29d390acc1b8, type: 3}
-  ImpactVisual: {fileID: 8093791194562605854, guid: 966b84556d1a379489f19edcdcecea95, type: 3}
+  ProjectileVisual: {fileID: 4315913341380361733, guid: e22dd85d01ab705439641fcc45d79a60, type: 3}
+  ImpactVisual: {fileID: 4450048827208838655, guid: f3ccb642c39e9e742b1714e9a12338a5, type: 3}
   TelegraphVisual: {fileID: 0}
+  CastVisual: {fileID: 5689747892703357371, guid: 115110d8269138e4ca88b3bc47bdf4b8, type: 3}
+  CastGroundVisual: {fileID: 0}
+  LinkVisual: {fileID: 0}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
   Icon: {fileID: 21300000, guid: a029e231ec03ffe49878334294869d1a, type: 3}

@@ -67,6 +67,7 @@ namespace BuyucuArena.Editor
             var motor = root.AddComponent<NetworkPlayerMotor>();
             var combat = root.AddComponent<PlayerCombat>();
             var progression = root.AddComponent<PlayerProgression>();
+            root.AddComponent<BuyucuArena.Audio.CombatSounds>();
             SetField(progression, "settings", p => p.objectReferenceValue = progressionSettings);
             var status = root.AddComponent<PlayerStatus>();
             SetField(status, "catalog", p => p.objectReferenceValue = elementCatalog);
@@ -74,6 +75,7 @@ namespace BuyucuArena.Editor
             root.AddComponent<PlayerAim>();
             root.AddComponent<SpellLoadout>();
             var caster = root.AddComponent<PlayerCaster>();
+            root.AddComponent<GroundAimPreview>();
             var appearance = root.AddComponent<PlayerAppearance>();
             var animationDriver = root.AddComponent<PlayerAnimationDriver>();
             SetField(caster, "catalog", p => p.objectReferenceValue = AssetDatabase.LoadAssetAtPath<SpellCatalog>("Assets/_Project/Spells/SpellCatalog.asset"));

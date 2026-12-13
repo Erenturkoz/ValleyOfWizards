@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: Quake
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 6
+  appliesStatus: 0
+  tags: 0
+  leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
+  Id: 27
+  DisplayName: "Yer Sars\u0131nt\u0131s\u0131"
+  Kind: 1
+  Damage: 45
+  EnergyCost: 45
+  CooldownSeconds: 25
+  Range: 30
+  Speed: 0
+  Radius: 6
+  DelaySeconds: 1.2
+  KnockbackStrength: 12
+  ProjectileVisual: {fileID: 0}
+  ImpactVisual: {fileID: 6570288511999695965, guid: bfe99d5e38c6b3f4691db5c7a6c7bf06, type: 3}
+  TelegraphVisual: {fileID: 8694439732036055813, guid: 991705995ddd010439ab55c406af8e22, type: 3}
+  CastVisual: {fileID: 5289427309028974041, guid: a9ad174cdddd219478d2a3f5417076d3, type: 3}
+  CastGroundVisual: {fileID: 1914169148509016718, guid: 6a7a13755b9145e44b90645cb9fe0d79, type: 3}
+  LinkVisual: {fileID: 4052846401593432644, guid: e551b56b53c7532418abe55b851f5e0e, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 447915355985267474, guid: d920685e4254b614bbc4e76756479aeb, type: 3}
+  Icon: {fileID: 21300000, guid: 8f41d85ab9fdb9a4390d62dd8c95f2ae, type: 3}

@@ -76,8 +76,17 @@ namespace BuyucuArena.UI
         /// <summary>Seconds left: "12", "3,4"; empty when ready.</summary>
         public string CooldownText { get; }
         public bool OnCooldown => CooldownText.Length > 0;
+        /// <summary>Ready by cooldown but not enough energy: shown pale blue.</summary>
+        public bool Unaffordable { get; }
 
-        private HudSlotViewModel(int slot, bool locked, bool empty, string name, Sprite icon, float fraction, string text)
+        public const string StateLocked = "locked", StateEmpty = "empty", StateCooling = "cooling",
+            StateNoPower = "nopower", StateReady = "ready";
+
+        public string State => Locked ? StateLocked : Empty ? StateEmpty : OnCooldown ? StateCooling
+            : Unaffordable ? StateNoPower : StateReady;
+
+        private HudSlotViewModel(int slot, bool locked, bool empty, string name, Sprite icon, float fraction, string text,
+            bool unaffordable = false)
         {
             Slot = slot;
             Key = SpellSlots.ShortKeys[slot];
@@ -88,11 +97,13 @@ namespace BuyucuArena.UI
             Icon = icon;
             CooldownFraction = fraction;
             CooldownText = text;
+            Unaffordable = unaffordable && !locked && !empty && text.Length == 0;
         }
 
         /// <param name="remaining">Seconds of cooldown left.</param>
         /// <param name="total">Length of the cooldown currently running (largest remaining seen since it started).</param>
-        public static HudSlotViewModel Create(int slot, int level, SpellDefinition spell, float remaining, float total)
+        public static HudSlotViewModel Create(int slot, int level, SpellDefinition spell, float remaining, float total,
+            bool affordable = true)
         {
             if (slot < 0 || slot >= SpellSlots.Count) throw new ArgumentOutOfRangeException(nameof(slot));
             bool locked = !SkillTreeRules.SlotUnlocked(slot, level);
@@ -100,7 +111,7 @@ namespace BuyucuArena.UI
             if (spell == null) return new HudSlotViewModel(slot, false, true, string.Empty, null, 0f, string.Empty);
             string text = CooldownLabel(remaining);
             float fraction = text.Length == 0 ? 0f : Mathf.Clamp01(remaining / Mathf.Max(total, remaining, 0.01f));
-            return new HudSlotViewModel(slot, false, false, spell.DisplayName ?? string.Empty, spell.Icon, fraction, text);
+            return new HudSlotViewModel(slot, false, false, spell.DisplayName ?? string.Empty, spell.Icon, fraction, text, !affordable);
         }
 
         /// <summary>Whole seconds from 10 up, one decimal (Turkish comma) below.</summary>

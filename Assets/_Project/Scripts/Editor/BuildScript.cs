@@ -16,6 +16,12 @@ namespace BuyucuArena.Editor
         [MenuItem("Buyucu Arena/Build Windows")]
         public static void BuildWindows()
         {
+            // The Steam overlay (Shift+Tab, invite dialog) often fails to hook D3D12 when the
+            // game is started outside Steam; Direct3D 11 is the reliable choice for friend tests.
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64,
+                new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
+
             var options = new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),

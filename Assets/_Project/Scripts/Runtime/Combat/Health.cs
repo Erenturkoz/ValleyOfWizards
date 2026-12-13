@@ -34,6 +34,14 @@ namespace BuyucuArena.Combat
             return IsDead ? DamageResult.Killed : DamageResult.Damaged;
         }
 
+        public int Heal(int amount)
+        {
+            if (amount <= 0 || IsDead) return 0;
+            int gained = Math.Min(amount, Max - Current);
+            Current += gained;
+            return gained;
+        }
+
         public void SetMax(int newMax)
         {
             if (IsDead) return;

@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace BuyucuArena.Editor
 {
-    /// <summary>Adds the match HUD, Tab skill tree, kill feed, name tags, crosshair and ESC menu to the open scene.</summary>
+    /// <summary>Adds the match HUD, scoreboard (hold Tab), K skill tree, kill feed, name tags, crosshair and ESC menu to the open scene.</summary>
     public static class HudSetup
     {
         public const string HudUxmlPath = UiAssetBuilder.UiFolder + "/Hud.uxml";
@@ -18,6 +18,7 @@ namespace BuyucuArena.Editor
         public const int SkillTreeSortingOrder = 8;
         public const int PauseSortingOrder = 50;
 
+        private const string PlayerControlsPath = "Assets/_Project/Input/PlayerControls.inputactions";
         private const string ProgressionPath = "Assets/_Project/Progression/ProgressionSettings.asset";
         private const string CatalogPath = "Assets/_Project/Elements/ElementCatalog.asset";
 
@@ -39,7 +40,8 @@ namespace BuyucuArena.Editor
             var hudGo = new GameObject("Hud");
             AddDocument(hudGo, panelSettings, HudUxmlPath, HudSortingOrder);
             var hud = hudGo.AddComponent<HudScreen>();
-            hudGo.AddComponent<KillFeedView>();
+            var killFeed = hudGo.AddComponent<KillFeedView>();
+            var scoreboard = hudGo.AddComponent<ScoreboardView>();
             hudGo.AddComponent<Crosshair>();
             var labels = hudGo.AddComponent<OverheadLabels>();
 
@@ -54,6 +56,14 @@ namespace BuyucuArena.Editor
 
             var spells = AssetDatabase.LoadAssetAtPath<SpellCatalog>(SpellAssetBuilder.CatalogPath)
                 ?? throw new System.InvalidOperationException($"Missing {SpellAssetBuilder.CatalogPath}.");
+            var feedSo = new SerializedObject(killFeed);
+            feedSo.FindProperty("spells").objectReferenceValue = spells;
+            feedSo.ApplyModifiedPropertiesWithoutUndo();
+            var controls = AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>(PlayerControlsPath)
+                ?? throw new System.InvalidOperationException($"Missing {PlayerControlsPath}.");
+            var scoreSo = new SerializedObject(scoreboard);
+            scoreSo.FindProperty("actions").objectReferenceValue = controls;
+            scoreSo.ApplyModifiedPropertiesWithoutUndo();
             var treeGo = new GameObject("SkillTree");
             AddDocument(treeGo, panelSettings, SkillTreeUxmlPath, SkillTreeSortingOrder);
             var treeScreen = treeGo.AddComponent<SkillTreeScreen>();

@@ -20,8 +20,8 @@ namespace BuyucuArena.Editor
             var so = new SerializedObject(showcase);
             so.FindProperty("magePrefab").objectReferenceValue = prefab;
             var materials = so.FindProperty("classMaterials");
-            materials.arraySize = 3;
-            for (int kit = 0; kit < 3; kit++)
+            materials.arraySize = ClassPalette.KitCount;
+            for (int kit = 0; kit < ClassPalette.KitCount; kit++)
             {
                 string path = ClassTextureBuilder.ClassMaterialPath(kit);
                 materials.GetArrayElementAtIndex(kit).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(path)

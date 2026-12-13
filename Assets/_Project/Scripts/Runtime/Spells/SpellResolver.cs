@@ -50,7 +50,7 @@ namespace BuyucuArena.Spells
             int damage = spell.Damage > 0
                 ? Math.Max(1, (int)Math.Floor(spell.Damage * (double)damageMultiplier + 0.5d)) : 0;
             return new ResolvedSpell(spell.Id, spell.Kind, damage, cooldown, speed, radius, range,
-                delay, knockback, count, spread, element, status, spell.Tags, spell.LeavesZone);
+                delay, knockback, count, spread, element, status, spell.Tags, spell.LeavesZone, spell.EnergyCost);
         }
 
         /// <summary>

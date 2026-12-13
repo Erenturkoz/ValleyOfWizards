@@ -14,7 +14,7 @@ namespace BuyucuArena.Editor
             if (loadout == null)
                 throw new InvalidOperationException("Player root is missing SpellLoadout.");
 
-            string[] names = { "FireKit", "FrostKit", "StormKit" };
+            string[] names = { "FireKit", "FrostKit", "StormKit", "WaterKit", "EarthKit" };
             var kits = new SpellKit[names.Length];
             for (int i = 0; i < names.Length; i++)
             {

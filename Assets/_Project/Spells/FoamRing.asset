@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0e1cc3f7a7cd541a702f47f872b4a0, type: 3}
+  m_Name: FoamRing
+  m_EditorClassIdentifier: BuyucuArena.Runtime::BuyucuArena.Spells.SpellDefinition
+  element: 5
+  appliesStatus: 0
+  tags: 0
+  leavesZone: {fileID: 0}
+  BaseModifier: {fileID: 0}
+  Id: 20
+  DisplayName: "K\xF6p\xFCk Halkas\u0131"
+  Kind: 1
+  Damage: 14
+  EnergyCost: 20
+  CooldownSeconds: 5
+  Range: 18
+  Speed: 0
+  Radius: 4
+  DelaySeconds: 0.9
+  KnockbackStrength: 10
+  ProjectileVisual: {fileID: 0}
+  ImpactVisual: {fileID: 6762989251857798106, guid: fc494956ec0110b44860a0c33f738bfb, type: 3}
+  TelegraphVisual: {fileID: 3026751393386085248, guid: ea0d5a960d63f8c49923f022696330f6, type: 3}
+  CastVisual: {fileID: 8404933470618786625, guid: 23ca0bcbb7734d948bd11df3d007d273, type: 3}
+  CastGroundVisual: {fileID: 6130855769490813525, guid: 68a25fb27405b09479fd00f5e57e53e1, type: 3}
+  LinkVisual: {fileID: 8521649197218817749, guid: afbded24202f22d469b1b7c35ea46551, type: 3}
+  FallVisual: {fileID: 0}
+  AreaDecorVisual: {fileID: 0}
+  Icon: {fileID: 21300000, guid: 2b91d516790904c49a0ed1e3f33597c7, type: 3}

@@ -4,6 +4,6 @@ namespace BuyucuArena.Spells
 {
     public sealed class SpellLoadout : MonoBehaviour
     {
-        public SpellKit[] Kits = new SpellKit[3];
+        public SpellKit[] Kits = new SpellKit[BuyucuArena.UI.ClassPalette.KitCount];
     }
 }
